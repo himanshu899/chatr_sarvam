@@ -76,12 +76,12 @@ def test_child_recovers_with_recent_correct_answers():
 def test_weak_topic_steps_back_to_its_missing_prerequisite():
     history = answers("sub_borrow", False, False, False) + answers("add_basic", True, True, True)
     history += answers("sub_basic", True, True, True)
-    assert next_concept(history, 3) == ("add_carry", "check this before subtraction with borrowing")
+    assert next_concept(history, 3) == ("add_carry", "check_first", "sub_borrow")
 
 
 def test_weak_topic_is_practised_once_prerequisites_are_learnt():
     history = answers("add_basic", True, True, True) + answers("add_carry", False, True, False)
-    assert next_concept(history, 3) == ("add_carry", "needs more practice")
+    assert next_concept(history, 3) == ("add_carry", "practise", "add_carry")
 
 
 def test_new_child_starts_at_the_beginning_and_finishes_their_class():

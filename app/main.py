@@ -4,10 +4,13 @@ There is no login yet, so run it only on your own computer.
 """
 import json
 import logging
+import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from typing import Literal
+
+from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -17,7 +20,7 @@ from learning.marking import mark
 from learning.practice import practice
 from learning.progress import next_concept, status
 
-from . import reader, store
+from . import reader, store, voice
 
 MAX_PHOTO = 8 * 1024 * 1024
 STATIC = Path(__file__).parent / "static"
@@ -89,9 +92,9 @@ def show_student(student_id: int):
     step = next_concept(history, student["class_level"])
     return student | {
         "pages": pages,
-        "topics": [{"name": CONCEPTS[c][0], "state": state} for c, state in states.items()
+        "topics": [{"id": c, "name": CONCEPTS[c][0], "state": state} for c, state in states.items()
                    if CONCEPTS[c][1] <= student["class_level"]],
-        "next": step and {"name": CONCEPTS[step[0]][0], "reason": step[1],
+        "next": step and {"id": step[0], "reason": step[1], "weak": step[2],
                           "practice": practice(step[0], seed=f"{student_id}-{len(history)}")},
     }
 
@@ -107,7 +110,9 @@ def read_photo(page_id, media_type):
 
 
 @app.post("/api/students/{student_id}/pages", status_code=201)
-async def add_page(student_id: int, request: Request, tasks: BackgroundTasks):
+async def add_page(student_id: int, request: Request, tasks: BackgroundTasks,
+                   x_upload_id: str | None = Header(None, max_length=64)):
+    """Save a photo. A phone that never heard our reply can safely send it again with the same id."""
     photo = bytearray()
     async for chunk in request.stream():
         photo += chunk
@@ -121,8 +126,13 @@ async def add_page(student_id: int, request: Request, tasks: BackgroundTasks):
         raise HTTPException(415, "Send a JPEG or PNG photo")
     with store.connect() as db:
         find(db, "students", student_id)
-        page_id = db.execute("INSERT INTO pages (student_id, media_type, status) VALUES (?, ?, 'reading')",
-                             (student_id, media_type)).lastrowid
+        try:
+            page_id = db.execute(
+                "INSERT INTO pages (student_id, media_type, status, upload_id) VALUES (?, ?, 'reading', ?)",
+                (student_id, media_type, x_upload_id)).lastrowid
+        except sqlite3.IntegrityError:
+            page = db.execute("SELECT id, status FROM pages WHERE upload_id = ?", (x_upload_id,)).fetchone()
+            return dict(page)
         store.photo_path(page_id).write_bytes(photo)
     tasks.add_task(read_photo, page_id, media_type)
     return {"id": page_id, "status": "reading"}
@@ -180,6 +190,16 @@ def confirm_page(page_id: int, body: Answers):
                         result.concept if result else None, correct))
             saved, right = saved + 1, right + correct
     return {"student_id": page["student_id"], "saved": saved, "right": right}
+
+
+@app.get("/api/voice")
+def speak(language: Literal["mr", "hi", "en"], text: str = Query(min_length=1, max_length=400)):
+    try:
+        path = voice.speak(language, text)
+    except voice.VoiceError:
+        log.exception("Could not make speech")
+        raise HTTPException(502, "Voice is not available") from None
+    return FileResponse(path, media_type="audio/mpeg")
 
 
 app.mount("/", StaticFiles(directory=STATIC, html=True))

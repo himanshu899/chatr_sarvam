@@ -1,7 +1,9 @@
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0 auto; max-width: 960px; font: 18px/1.4 system-ui, sans-serif; color: #17301f; background: #f6f7f2; }
 header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #14532d; color: #fff; }
-header button { color: #14532d; }
+header button, header select { color: #14532d; padding: 8px 10px; }
+header h1 { flex: 1; overflow-wrap: anywhere; }
 h1 { font-size: 22px; margin: 0; }
 h2 { font-size: 19px; margin: 24px 0 8px; }
 main { padding: 16px; }
@@ -17,6 +19,9 @@ form { display: grid; gap: 8px; }
 .file { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .muted { color: #55645a; }
 .card { background: #fff; border: 1px solid #d5dcd3; border-radius: 12px; padding: 14px; }
+.speak { min-width: 48px; padding: 4px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.practice li { margin-bottom: 6px; }
 .practice { font-size: 22px; margin: 8px 0 0; padding-left: 28px; }
 .check { display: grid; gap: 16px; }
 .photo { position: sticky; top: 0; z-index: 1; height: 38vh; overflow: auto; background: #222; border-radius: 10px; }
