@@ -5,6 +5,7 @@ A draft for a teacher to correct: the order is a starting point, not a syllabus.
 
 # id: (name, class level, concepts to learn first)
 CONCEPTS = {
+    "compare_whole": ("Comparing and ordering whole numbers", 3, []),
     "add_basic": ("Addition without carrying", 3, []),
     "sub_basic": ("Subtraction without borrowing", 3, ["add_basic"]),
     "add_carry": ("Addition with carrying", 3, ["add_basic"]),
@@ -14,7 +15,9 @@ CONCEPTS = {
     "mul_multi": ("Multiplying larger numbers", 4, ["mul_tables", "add_carry"]),
     "div_long": ("Long division", 4, ["div_facts", "sub_borrow"]),
     "frac_same": ("Fractions with the same denominator", 4, ["add_basic", "sub_basic"]),
+    "compare_frac": ("Comparing fractions", 4, ["compare_whole", "frac_same"]),
     "frac_diff": ("Fractions with different denominators", 5, ["frac_same", "mul_tables", "div_facts"]),
+    "frac_mixed": ("Fraction sums with brackets and 'of'", 5, ["frac_diff"]),
 }
 
 
