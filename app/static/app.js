@@ -1,6 +1,13 @@
+import { LANGUAGES, language, setLanguage, spoken, t, topic } from "./text.js";
+import { addPhoto, removePhoto, sendPhotos, waitingPhotos } from "./queue.js";
+
 const main = document.getElementById("main");
 const notice = document.getElementById("notice");
 const back = document.getElementById("back");
+const listen = document.getElementById("listen");
+const picker = document.getElementById("language");
+let draft = null; // answers being checked, kept while the language changes
+let reopen = null; // shows the current screen again, for example in a new language
 let screen = 0; // goes up on every screen change, so late replies are ignored
 
 function el(tag, props = {}, ...children) {
@@ -37,45 +44,65 @@ async function during(button, message, work) {
   }
 }
 
-function open(title, goBack, ...content) {
+const player = new Audio();
+
+async function say(text) {
+  warn("");
+  player.src = `/api/voice?${new URLSearchParams({ language, text })}`;
+  try {
+    await player.play();
+  } catch (error) {
+    if (error.name !== "AbortError") warn(t("no_voice")); // AbortError: another recording was started
+  }
+}
+
+const speaker = (text) => el("button", { type: "button", className: "speak", ariaLabel: t("listen"), onclick: () => say(text) }, "🔊");
+
+function open(title, goBack, help, ...content) {
+  player.pause();
+  listen.textContent = `🔊 ${t("listen")}`;
+  listen.onclick = () => say(help);
+  back.ariaLabel = t("back");
   document.getElementById("title").textContent = title;
   back.hidden = !goBack;
   back.onclick = goBack && (() => go(goBack));
-  main.replaceChildren(...content);
+  main.replaceChildren(...content.filter((part) => part != null));
   window.scrollTo(0, 0);
 }
 
 async function go(show, ...args) {
   const mine = ++screen;
+  if (show !== pageScreen) draft = null;
+  reopen = () => go(show, ...args);
   warn("");
   try {
     await show(() => mine === screen, ...args);
   } catch (error) {
     console.error(error);
-    if (mine === screen) warn("Could not load this. Check the connection and try again.");
+    if (mine === screen) warn(t("no_load"));
   }
 }
 
 async function classScreen(current) {
   const students = await api("/students");
   if (!current()) return;
-  const name = el("input", { placeholder: "Child's name", required: true, maxLength: 60, ariaLabel: "Child's name" });
-  const level = el("select", { ariaLabel: "Class" }, ...[3, 4, 5].map((n) => el("option", { value: n }, `Class ${n}`)));
-  const add = el("button", { className: "main" }, "Add child");
+  const name = el("input", { placeholder: t("child_name"), required: true, maxLength: 60, ariaLabel: t("child_name") });
+  const level = el("select", { ariaLabel: t("class") }, ...[3, 4, 5].map((n) => el("option", { value: n }, t("class_n", { n }))));
+  const add = el("button", { className: "main" }, t("add_child"));
   const form = el("form", {}, name, level, add);
   form.onsubmit = (event) => {
     event.preventDefault();
-    during(add, "Could not add the child. Try again.", async () => {
+    during(add, t("no_save"), async () => {
       await api("/students", { json: { name: name.value, class_level: Number(level.value) } });
       go(classScreen);
     });
   };
   const list = el("ul", { className: "list" }, ...students.map((student) =>
     el("li", {}, el("button", { onclick: () => go(studentScreen, student.id) },
-      student.name, el("span", { className: "muted" }, `Class ${student.class_level}`)))));
-  open("My class", null,
-    students.length ? list : el("p", { className: "muted" }, "Add the first child to begin."),
-    el("h2", {}, "Add a child"), form);
+      student.name, el("span", { className: "muted" }, t("class_n", { n: student.class_level }))))));
+  open(t("my_class"), null, t("help_class"),
+    students.length ? list : el("p", { className: "muted" }, t("first_child")),
+    el("h2", {}, t("add_a_child")), form);
 }
 
 // A phone photo can be 5 MB. This keeps writing readable at a fraction of the data.
@@ -85,41 +112,45 @@ async function shrink(file) {
   const canvas = el("canvas", { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
   canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
   return new Promise((done, fail) =>
-    canvas.toBlob((blob) => (blob ? done(blob) : fail(new Error("Could not read the photo"))), "image/jpeg", 0.85));
+    canvas.toBlob((blob) => (blob ? done(blob) : fail(new Error("Could not shrink the photo"))), "image/jpeg", 0.85));
 }
 
-const PAGE_STATE = { reading: "Reading…", ready: "Check answers", failed: "Could not read", checked: "Done" };
-const TOPIC_STATE = { learnt: "Learnt", weak: "Needs practice", unknown: "Not enough answers yet" };
-
 async function studentScreen(current, id) {
-  const student = await api(`/students/${id}`);
+  const [student, waiting] = await Promise.all([api(`/students/${id}`), waitingPhotos(id)]);
   if (!current()) return;
 
   const file = el("input", { type: "file", accept: "image/*", className: "file" });
-  const upload = el("label", { className: "button main" }, "📷 Add homework photo", file);
+  const upload = el("label", { className: "button main" }, "📷 ", t("add_photo"), file);
   file.onchange = () => {
     if (!file.files[0]) return;
-    during(file, "The photo was not sent. Check the connection and try again.", async () => {
-      const photo = await shrink(file.files[0]);
-      const page = await api(`/students/${id}/pages`, { method: "POST", body: photo });
-      if (current()) go(pageScreen, page.id, id);
+    during(file, t("no_photo"), async () => {
+      const photo = await addPhoto(id, await shrink(file.files[0]));
+      const page = (await sendPhotos())[photo];
+      if (!current()) return;
+      if (page) return go(pageScreen, page, id);
+      await go(studentScreen, id);
+      if ((await waitingPhotos(id)).some((p) => p.id === photo && !p.refused)) warn(t("saved_offline"));
     }).then(() => { file.value = ""; });
   };
 
   const next = student.next
     ? el("div", { className: "card" },
-        el("strong", {}, student.next.name), el("div", { className: "muted" }, student.next.reason),
-        el("ol", { className: "practice" }, ...student.next.practice.map((q) => el("li", {}, q))))
-    : el("p", {}, "Every topic for this class is learnt.");
-  open(student.name, classScreen, upload,
-    el("h2", {}, "Practise next"), next,
-    student.pages.length ? el("h2", {}, "Homework") : null,
-    el("ul", { className: "list" }, ...student.pages.map((page) =>
+        el("strong", {}, topic(student.next.id)),
+        el("div", { className: "muted" }, t(student.next.reason, { topic: student.next.weak && topic(student.next.weak) })),
+        el("ol", { className: "practice" }, ...student.next.practice.map((q) => el("li", {}, q, " ", spoken(q) && speaker(spoken(q))))))
+    : el("p", {}, t("all_learnt"));
+  const waitingRows = waiting.map((photo) => el("li", { className: "card row" },
+    t(photo.refused ? "refused" : "waiting"),
+    photo.refused ? el("button", { onclick: async () => { await removePhoto(photo.id); reopen(); } }, t("remove")) : null));
+  open(student.name, classScreen, t("help_student"), upload,
+    el("h2", {}, t("practise_next")), next,
+    student.pages.length + waiting.length ? el("h2", {}, t("homework")) : null,
+    el("ul", { className: "list" }, ...waitingRows, ...student.pages.map((page) =>
       el("li", {}, el("button", { onclick: () => go(pageScreen, page.id, id), disabled: page.status === "checked" },
-        `Page ${page.id}`, el("span", { className: "muted" }, PAGE_STATE[page.status]))))),
-    el("h2", {}, "Topics"),
-    el("ul", { className: "list" }, ...student.topics.map((topic) =>
-      el("li", { className: "card" }, topic.name, el("div", { className: "muted" }, TOPIC_STATE[topic.state])))));
+        t("page_n", { n: page.id }), el("span", { className: "muted" }, t(page.status)))))),
+    el("h2", {}, t("topics")),
+    el("ul", { className: "list" }, ...student.topics.map((item) =>
+      el("li", { className: "card" }, topic(item.id), el("div", { className: "muted" }, t(item.state))))));
 }
 
 function answerRow(item) {
@@ -128,15 +159,15 @@ function answerRow(item) {
   const question = el("input", { value: item.question });
   const answer = el("input", { value: item.answer });
   const ticks = el("div", { className: "ticks" });
-  const state = { correct: item.correct, automatic: item.correct !== null, expected: item.expected };
+  const state = { correct: item.correct, automatic: item.automatic ?? item.correct !== null, expected: item.expected };
 
   function draw() {
     row.classList.toggle("right", state.correct === true);
     row.classList.toggle("wrong", state.correct === false);
-    verdict.textContent = state.correct === null ? "Please mark this one"
-      : state.correct ? "✓ Right" : state.automatic ? `✗ Wrong, should be ${state.expected}` : "✗ Wrong";
+    verdict.textContent = state.correct === null ? t("mark_this")
+      : state.correct ? `✓ ${t("right")}` : `✗ ${state.automatic ? t("wrong_should", { answer: state.expected }) : t("wrong")}`;
     ticks.hidden = state.automatic;
-    ticks.replaceChildren(...[[true, "✓ Right"], [false, "✗ Wrong"]].map(([value, label]) =>
+    ticks.replaceChildren(...[[true, `✓ ${t("right")}`], [false, `✗ ${t("wrong")}`]].map(([value, label]) =>
       el("button", { type: "button", ariaPressed: String(state.correct === value),
         onclick: () => { state.correct = state.correct === value ? null : value; draw(); } }, label)));
   }
@@ -151,11 +182,11 @@ function answerRow(item) {
     if (result.correct !== null) Object.assign(state, { correct: result.correct, automatic: true, expected: result.expected });
     draw();
   }
-  question.onchange = answer.onchange = () => markAgain().catch(() => warn("Could not mark that answer. Check the connection."));
+  question.onchange = answer.onchange = () => markAgain().catch(() => warn(t("no_load")));
 
-  const remove = el("button", { type: "button", onclick: () => row.remove() }, "Remove");
-  row.append(el("label", {}, "Question", question), el("label", {}, "Child wrote", answer), verdict, ticks, remove);
-  row.read = () => ({ question: question.value, answer: answer.value, correct: state.correct });
+  const remove = el("button", { type: "button", onclick: () => row.remove() }, t("remove"));
+  row.append(el("label", {}, t("question"), question), el("label", {}, t("child_wrote"), answer), verdict, ticks, remove);
+  row.read = () => ({ question: question.value, answer: answer.value, ...state });
   draw();
   return row;
 }
@@ -166,39 +197,59 @@ async function pageScreen(current, id, studentId) {
   const toStudent = (isCurrent) => studentScreen(isCurrent, studentId);
 
   if (page.status === "reading") {
-    open(page.student, toStudent, el("p", {}, "Reading the page. This takes about 10 seconds. You can go back and add more photos."));
+    open(page.student, toStudent, t("reading_page"), el("p", {}, t("reading_page")));
     setTimeout(() => current() && go(pageScreen, id, studentId), 3000);
     return;
   }
 
-  const image = el("img", { src: `/api/pages/${id}/photo`, alt: "Homework photo" });
+  const image = el("img", { src: `/api/pages/${id}/photo`, alt: t("photo") });
   const frame = el("div", { className: "photo" }, image);
   image.onclick = () => frame.classList.toggle("big");
-  const rows = el("ul", { className: "list" }, ...page.answers.map(answerRow));
-  const add = el("button", { type: "button", onclick: () => rows.append(answerRow({ question: "", answer: "", correct: null })) }, "+ Add a missed question");
-  const save = el("button", { className: "main" }, "Everything matches the photo. Save");
-  save.onclick = () => during(save, "Not saved. Check the connection and try again.", async () => {
+  const rows = el("ul", { className: "list" }, ...(draft ?? page.answers).map(answerRow));
+  draft = null;
+  const add = el("button", { type: "button", onclick: () => rows.append(answerRow({ question: "", answer: "", correct: null })) }, `+ ${t("add_missed")}`);
+  const save = el("button", { className: "main" }, t("save"));
+  save.onclick = () => during(save, t("no_save"), async () => {
     const answers = [...rows.children].map((row) => row.read()).filter((a) => a.question.trim());
     const unmarked = answers.filter((a) => a.correct === null).length;
     if (unmarked) {
-      warn(`${unmarked} still to mark. Tap ✓ or ✗, or remove them.`);
+      warn(t("still_to_mark", { n: unmarked }));
       rows.querySelector("li:not(.right):not(.wrong)")?.scrollIntoView();
       return;
     }
     await api(`/pages/${id}/confirm`, { json: { answers } });
     if (current()) go(studentScreen, studentId);
   });
-  const retry = el("button", {}, "Read the photo again");
-  retry.onclick = () => during(retry, "Could not try again.", async () => {
+  const retry = el("button", {}, t("read_again"));
+  retry.onclick = () => during(retry, t("no_load"), async () => {
     await api(`/pages/${id}/retry`, { method: "POST" });
     go(pageScreen, id, studentId);
   });
 
-  const advice = page.status === "failed"
-    ? "The photo could not be read. Try again, or type the answers yourself."
-    : "Compare each answer with the photo. The reader sometimes corrects a child's mistake. Tap the photo to zoom.";
-  open(page.student, toStudent, el("div", { className: "check" }, frame,
+  const advice = t(page.status === "failed" ? "failed_help" : "compare");
+  open(page.student, toStudent, advice, el("div", { className: "check" }, frame,
     el("div", {}, el("p", {}, advice), page.status === "failed" ? retry : null, rows, el("p", {}, add), save)));
 }
 
-go(classScreen);
+async function sendWaiting() {
+  if (!(await waitingPhotos()).some((photo) => !photo.refused)) return;
+  const before = screen;
+  const sent = await sendPhotos();
+  // Refresh a child's page so the photo moves from waiting to reading. Never disturb an answer check.
+  if (Object.keys(sent).length && before === screen && !main.querySelector(".check")) reopen();
+}
+const sendQuietly = () => sendWaiting().catch((error) => console.error(error));
+
+picker.append(...Object.entries(LANGUAGES).map(([code, name]) => el("option", { value: code }, name)));
+picker.value = language;
+picker.onchange = () => {
+  draft = main.querySelector(".check") && [...main.querySelectorAll(".answer")].map((row) => row.read());
+  setLanguage(picker.value);
+  reopen();
+};
+setLanguage(language);
+
+window.addEventListener("online", sendQuietly);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sendQuietly(); });
+navigator.serviceWorker?.register("/sw.js").catch((error) => console.error(error));
+go(classScreen).then(sendQuietly);

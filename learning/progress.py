@@ -19,7 +19,9 @@ def status(history):
 
 
 def next_concept(history, class_level):
-    """Return (concept, reason), or None when everything up to this class is learnt.
+    """Return (concept, reason, weak concept), or None when everything up to this class is learnt.
+
+    The reason is "practise", "check_first" (needed for the weak concept) or "new".
 
     For a weak concept, step back to the earliest prerequisite not yet shown to be learnt:
     the child may be failing A because B was never understood.
@@ -37,9 +39,9 @@ def next_concept(history, class_level):
         if states[concept] == "weak":
             gap = first_gap(concept)
             if gap == concept:
-                return concept, "needs more practice"
-            return gap, f"check this before {CONCEPTS[concept][0].lower()}"
+                return concept, "practise", concept
+            return gap, "check_first", concept
     for concept in order:
         if states[concept] == "unknown":
-            return concept, "next new topic"
+            return concept, "new", None
     return None

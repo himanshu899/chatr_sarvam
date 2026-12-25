@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS students (
     id INTEGER PRIMARY KEY, name TEXT NOT NULL, class_level INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS pages (
     id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id),
-    media_type TEXT NOT NULL, status TEXT NOT NULL, readings TEXT NOT NULL DEFAULT '[]',
+    media_type TEXT NOT NULL, status TEXT NOT NULL, readings TEXT NOT NULL DEFAULT '[]', upload_id TEXT,
     created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS answers (
     id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id),
@@ -40,6 +40,9 @@ def connect():
 def set_up():
     with connect() as db:
         db.executescript(SCHEMA)
+        if "upload_id" not in {row["name"] for row in db.execute("PRAGMA table_info(pages)")}:
+            db.execute("ALTER TABLE pages ADD COLUMN upload_id TEXT")
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS one_page_per_upload ON pages (upload_id)")
         # A page still being read when the server stopped will never finish.
         db.execute("UPDATE pages SET status = 'failed' WHERE status = 'reading'")
 
