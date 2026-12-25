@@ -24,15 +24,18 @@ async function run(mode, work) {
 
 export const removePhoto = (id) => run("readwrite", (store) => store.delete(id));
 
+let owner = null; // the signed-in teacher; on a shared phone each sees and sends only their own photos
+export const setOwner = (teacherId) => { owner = teacherId; };
+
 export async function waitingPhotos(studentId) {
   const photos = await run("readonly", (store) => store.getAll());
-  return photos.filter((photo) => studentId === undefined || photo.studentId === studentId).sort((a, b) => a.added - b.added);
+  return photos.filter((photo) => photo.owner === owner).filter((photo) => studentId === undefined || photo.studentId === studentId).sort((a, b) => a.added - b.added);
 }
 
 export async function addPhoto(studentId, blob) {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   const id = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-  await run("readwrite", (store) => store.put({ id, studentId, blob, added: Date.now(), refused: false }));
+  await run("readwrite", (store) => store.put({ id, owner, studentId, blob, added: Date.now(), refused: false }));
   return id;
 }
 

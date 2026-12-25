@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: chatr-sarvam
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.5"
+      - key: SIGNUP_CODE
+        generateValue: true
+      # Shared with the pakka app. This app keeps to its own schema, see app/store.py.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pakka-db
+          property: connectionString
+      - key: SARVAM_API_KEY
+        sync: false
