@@ -87,9 +87,9 @@ def end_session(request, response):
 def signed_in(request: Request):
     """The teacher making this request."""
     with store.connect() as db:
-        row = db.execute("""SELECT teachers.id, teachers.name FROM sessions JOIN teachers ON teachers.id = teacher_id
+        row = db.execute("""SELECT teachers.id, teachers.name, demo_until FROM sessions JOIN teachers ON teachers.id = teacher_id
                             WHERE token = ? AND expires > ?""",
                          (_token_hash(request.cookies.get(COOKIE, "")), int(time.time()))).fetchone()
     if row is None:
         raise HTTPException(401, "Please sign in")
-    return dict(row)
+    return {"id": row["id"], "name": row["name"], "demo": row["demo_until"] > 0}

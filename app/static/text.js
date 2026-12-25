@@ -3,6 +3,11 @@ export const LANGUAGES = { mr: "मराठी", hi: "हिन्दी", en: 
 
 const TEXT = {
   en: {
+    too_many_photos: "You have sent the most photos allowed today. The rest will be sent tomorrow.",
+    try_demo: "Try the demo",
+    demo_note: "This is a demo with made-up children. It is deleted after a day. Please do not add real children here.",
+    sample_page: "Use a sample page",
+    demo_full: "The demo has reached its limit for today. Please try again tomorrow.",
     class_progress: "Class progress",
     score: "First {before} of {size} right, now {after} of {size}",
     class_score: "First {before}% right, now {after}% (children: {n})",
@@ -44,6 +49,11 @@ const TEXT = {
     help_student: "Tap the green button and take a photo of the homework. Below it is the topic to practise next.",
   },
   mr: {
+    too_many_photos: "आजची फोटोंची मर्यादा संपली आहे. उरलेले फोटो उद्या पाठवले जातील.",
+    try_demo: "डेमो पहा",
+    demo_note: "हा डेमो आहे आणि यातील मुले काल्पनिक आहेत. एका दिवसानंतर तो काढून टाकला जातो. इथे खऱ्या मुलांची माहिती भरू नका.",
+    sample_page: "नमुना पान वापरा",
+    demo_full: "आजची डेमोची मर्यादा संपली आहे. कृपया उद्या पुन्हा प्रयत्न करा.",
     class_progress: "वर्गाची प्रगती",
     score: "सुरुवातीला {size} पैकी {before} बरोबर, आता {size} पैकी {after}",
     class_score: "सुरुवातीला {before}% बरोबर, आता {after}% (मुले: {n})",
@@ -85,6 +95,11 @@ const TEXT = {
     help_student: "हिरवे बटण दाबा आणि गृहपाठाचा फोटो काढा. त्याखाली पुढे कशाचा सराव करायचा ते दिले आहे.",
   },
   hi: {
+    too_many_photos: "आज की फोटो सीमा पूरी हो गई है। बाकी फोटो कल भेजी जाएँगी।",
+    try_demo: "डेमो देखें",
+    demo_note: "यह डेमो है और इसके बच्चे काल्पनिक हैं। एक दिन बाद इसे हटा दिया जाता है। यहाँ असली बच्चों की जानकारी न डालें।",
+    sample_page: "नमूना पन्ना इस्तेमाल करें",
+    demo_full: "आज की डेमो सीमा पूरी हो गई है। कृपया कल फिर कोशिश करें।",
     class_progress: "कक्षा की प्रगति",
     score: "शुरू में {size} में से {before} सही, अब {size} में से {after}",
     class_score: "शुरू में {before}% सही, अब {after}% (बच्चे: {n})",

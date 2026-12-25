@@ -13,24 +13,24 @@ LANGUAGES = {"mr": "mr-IN", "hi": "hi-IN", "en": "en-IN"}
 
 
 NEW_A_DAY = 1000  # recordings, so nobody can use up the Sarvam credits
-_made = []
+_made = {"teachers": [], "demo": []}
 
 
 class VoiceError(Exception):
     pass
 
 
-def speak(language, text):
-    """Return the path of an MP3 of the text."""
+def speak(language, text, who="teachers", limit=NEW_A_DAY):
+    """Return the path of an MP3 of the text. Teachers and demo visitors have separate daily limits."""
     voices = store.folder() / "voice"
     voices.mkdir(exist_ok=True)
     path = voices / (hashlib.sha256(f"{language}:{text}".encode()).hexdigest() + ".mp3")
     if path.exists():
         return path
-    _made[:] = [made for made in _made if time.monotonic() - made < 86400]
-    if len(_made) >= NEW_A_DAY:
+    recent = _made[who] = [made for made in _made[who] if time.monotonic() - made < 86400]
+    if len(recent) >= limit:
         raise VoiceError("Too many new recordings today")
-    _made.append(time.monotonic())
+    recent.append(time.monotonic())
     try:
         response = requests.post(
             "https://api.sarvam.ai/text-to-speech", timeout=30,

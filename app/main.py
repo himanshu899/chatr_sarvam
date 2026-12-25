@@ -16,7 +16,7 @@ from learning.marking import mark
 from learning.practice import practice
 from learning.progress import before_and_after, next_concept, status
 
-from . import accounts, reader, store, voice
+from . import accounts, demo, reader, store, voice
 
 MAX_PHOTO = 8 * 1024 * 1024
 PAGES_A_DAY = 150  # for each teacher, so one account cannot use up the Sarvam credits
@@ -99,6 +99,12 @@ def sign_up(body: SignUp, request: Request, response: Response):
 def sign_in(body: SignIn, request: Request, response: Response):
     accounts.start_session(request, response, accounts.check_password(body.name.strip(), body.password))
     return {"name": body.name.strip()}
+
+
+@app.post("/api/demo", status_code=201)
+def try_demo(request: Request, response: Response):
+    accounts.start_session(request, response, demo.create())
+    return {}
 
 
 @app.post("/api/sign-out")
@@ -198,9 +204,11 @@ async def add_page(student_id: int, request: Request, tasks: BackgroundTasks, te
         raise HTTPException(415, "Send a JPEG or PNG photo")
     with store.connect() as db:
         find_student(db, teacher, student_id)
-        today = db.execute("""SELECT count(*) AS total FROM pages JOIN students ON students.id = student_id
-                              WHERE teacher_id = ? AND created > ?""", (teacher["id"], store.time_text(days_ago=1))).fetchone()["total"]
-        if today >= PAGES_A_DAY:
+        whose = "teacher_id IN (SELECT id FROM teachers WHERE demo_until > 0)" if teacher["demo"] else "teacher_id = ?"
+        today = db.execute(f"""SELECT count(*) AS total FROM pages JOIN students ON students.id = student_id
+                               WHERE created > ? AND {whose}""",
+                           (store.time_text(days_ago=1), *([] if teacher["demo"] else [teacher["id"]]))).fetchone()["total"]
+        if today >= (demo.PAGES_A_DAY if teacher["demo"] else PAGES_A_DAY):
             raise HTTPException(429, "Too many photos today")
         row = db.execute("""INSERT INTO pages (student_id, media_type, status, upload_id, created)
                             VALUES (?, ?, 'reading', ?, ?) ON CONFLICT (upload_id) DO NOTHING RETURNING id""",
@@ -277,9 +285,10 @@ def confirm_page(page_id: int, body: Answers, teacher: Teacher):
 
 
 @app.get("/api/voice")
-def speak(_: Teacher, language: Literal["mr", "hi", "en"], text: str = Query(min_length=1, max_length=400)):
+def speak(teacher: Teacher, language: Literal["mr", "hi", "en"], text: str = Query(min_length=1, max_length=400)):
     try:
-        path = voice.speak(language, text)
+        path = (voice.speak(language, text, "demo", demo.VOICES_A_DAY) if teacher["demo"]
+                else voice.speak(language, text))
     except voice.VoiceError:
         log.exception("Could not make speech")
         raise HTTPException(502, "Voice is not available") from None

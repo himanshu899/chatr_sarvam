@@ -1,5 +1,5 @@
 import { LANGUAGES, language, setLanguage, spoken, t, topic } from "./text.js";
-import { addPhoto, removePhoto, sendPhotos, setOwner, waitingPhotos } from "./queue.js";
+import { addPhoto, limited, removePhoto, sendPhotos, setOwner, waitingPhotos } from "./queue.js";
 
 const main = document.getElementById("main");
 const notice = document.getElementById("notice");
@@ -7,6 +7,7 @@ const back = document.getElementById("back");
 const listen = document.getElementById("listen");
 const picker = document.getElementById("language");
 let draft = null; // answers being checked, kept while the language changes
+let isDemo = false;
 let reopen = null; // shows the current screen again, for example in a new language
 let screen = 0; // goes up on every screen change, so late replies are ignored
 
@@ -96,6 +97,7 @@ async function forgetClass() {
 async function start(current) {
   const teacher = await api("/me");
   setOwner(teacher.id);
+  isDemo = teacher.demo;
   if (!current()) return;
   sendQuietly();
   await go(classScreen);
@@ -122,9 +124,14 @@ async function signInScreen(current, isNew = false) {
       await go(start);
     });
   };
+  const demo = el("button", { type: "button" }, t("try_demo"));
+  demo.onclick = () => during(demo, ({ status }) => t(status === 429 || status === 403 ? "demo_full" : "no_load"), async () => {
+    await api("/demo", { method: "POST" });
+    await go(start);
+  });
   open(t(isNew ? "sign_up" : "sign_in"), isNew ? signInScreen : null, null, form,
     isNew ? null : el("p", {}, el("button", { type: "button", onclick: () => go(signInScreen, true) }, t("sign_up"))),
-    el("p", { className: "muted" }, t("help_sign_in")));
+    el("p", { className: "muted" }, t("help_sign_in")), isNew ? null : el("p", {}, demo));
 }
 
 async function classScreen(current) {
@@ -152,6 +159,7 @@ async function classScreen(current) {
     el("li", {}, el("button", { onclick: () => go(studentScreen, student.id) },
       student.name, el("span", { className: "muted" }, t("class_n", { n: student.class_level }))))));
   open(t("my_class"), null, t("help_class"),
+    isDemo ? el("p", { className: "card" }, t("demo_note")) : null,
     students.length ? el("p", {}, el("button", { onclick: () => go(progressScreen) }, `📈 ${t("class_progress")}`)) : null,
     students.length ? list : el("p", { className: "muted" }, t("first_child")),
     el("h2", {}, t("add_a_child")), form, el("p", {}, leave));
@@ -185,17 +193,17 @@ async function studentScreen(current, id) {
 
   const file = el("input", { type: "file", accept: "image/*", className: "file" });
   const upload = el("label", { className: "button main" }, "📷 ", t("add_photo"), file);
-  file.onchange = () => {
-    if (!file.files[0]) return;
-    during(file, t("no_photo"), async () => {
-      const photo = await addPhoto(id, await shrink(file.files[0]));
-      const page = (await sendPhotos())[photo];
-      if (!current()) return;
-      if (page) return go(pageScreen, page, id);
-      await go(studentScreen, id);
-      if ((await waitingPhotos(id)).some((p) => p.id === photo && !p.refused)) warn(t("saved_offline"));
-    }).then(() => { file.value = ""; });
-  };
+  const send = (button, getPhoto) => during(button, t("no_photo"), async () => {
+    const photo = await addPhoto(id, await shrink(await getPhoto()));
+    const page = (await sendPhotos())[photo];
+    if (!current()) return;
+    if (page) return go(pageScreen, page, id);
+    await go(studentScreen, id);
+    if ((await waitingPhotos(id)).some((p) => p.id === photo && !p.refused)) warn(t(limited ? (isDemo ? "demo_full" : "too_many_photos") : "saved_offline"));
+  });
+  file.onchange = () => file.files[0] && send(file, () => file.files[0]).then(() => { file.value = ""; });
+  const sample = el("button", {}, t("sample_page"));
+  sample.onclick = () => send(sample, async () => (await fetch("/sample.jpg")).blob());
 
   const next = student.next
     ? el("div", { className: "card" },
@@ -206,7 +214,7 @@ async function studentScreen(current, id) {
   const waitingRows = waiting.map((photo) => el("li", { className: "card row" },
     t(photo.refused ? "refused" : "waiting"),
     photo.refused ? el("button", { onclick: async () => { await removePhoto(photo.id); reopen(); } }, t("remove")) : null));
-  open(student.name, classScreen, t("help_student"), upload,
+  open(student.name, classScreen, t("help_student"), upload, isDemo ? el("p", {}, sample) : null,
     el("h2", {}, t("practise_next")), next,
     student.pages.length + waiting.length ? el("h2", {}, t("homework")) : null,
     el("ul", { className: "list" }, ...waitingRows, ...student.pages.map((page) =>

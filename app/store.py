@@ -16,7 +16,8 @@ from psycopg.rows import dict_row
 PG_SCHEMA = "chatr_sarvam"
 TABLES = """
 CREATE TABLE IF NOT EXISTS teachers (
-    id INTEGER PRIMARY KEY, name TEXT NOT NULL, salt BLOB NOT NULL, password BLOB NOT NULL);
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, salt BLOB NOT NULL, password BLOB NOT NULL,
+    demo_until INTEGER NOT NULL DEFAULT 0);
 CREATE UNIQUE INDEX IF NOT EXISTS one_teacher_per_name ON teachers (lower(name));
 CREATE TABLE IF NOT EXISTS sessions (
     token TEXT PRIMARY KEY, teacher_id INTEGER NOT NULL REFERENCES teachers(id), expires INTEGER NOT NULL);
@@ -78,12 +79,14 @@ def set_up():
             tables = tables.replace("page_id SERIAL", "page_id INTEGER")
         for statement in tables.split(";"):
             db.execute(statement)
-        if not isinstance(db, _Postgres):
-            # Columns added since the first version, which only ever ran on SQLite.
-            for table, column, kind in (("pages", "upload_id", "TEXT"),
-                                        ("students", "teacher_id", "INTEGER REFERENCES teachers(id)")):
-                if column not in {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}:
-                    db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+        # Columns added since the first version.
+        for table, column, kind in (("pages", "upload_id", "TEXT"),
+                                    ("students", "teacher_id", "INTEGER REFERENCES teachers(id)"),
+                                    ("teachers", "demo_until", "INTEGER NOT NULL DEFAULT 0")):
+            if isinstance(db, _Postgres):
+                db.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {kind}")
+            elif column not in {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}:
+                db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS one_page_per_upload ON pages (upload_id)")
         # A page still being read when the server stopped will never finish.
         db.execute("UPDATE pages SET status = 'failed' WHERE status = 'reading'")
