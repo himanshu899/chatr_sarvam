@@ -1,6 +1,7 @@
 // The teacher's side: scan the pile, settle doubts, see today's groups, and look at each child.
 import { activityPath, api, art, button, childOf, during, el, go, header, nameOf, notice, read, saved, saveScan, state, sync } from "./core.js";
 import { openCamera, takePhoto } from "./camera.js";
+import * as home from "./home.js";
 import { face, icon, LOOKS, topicMap } from "./draw.js";
 import { canListen, listen, stopListening, voiceUrl } from "./sound.js";
 import { language, spoken, t } from "./text.js";
@@ -26,7 +27,7 @@ const classChoice = (level) => el("select", {}, CLASSES.map((n) => el("option", 
 
 // A button that listens, then hands over what it heard.
 function microphone(onHeard, label = t("speak"), kind = "name") {
-  if (!canListen) return null;
+  if (!canListen || state.school.teacher.home) return null;
   const control = el("button", { type: "button", className: "mic", "aria-label": label }, art(icon("mic")));
   control.onclick = async () => {
     if (stopListening) return stopListening(true);
@@ -297,7 +298,8 @@ async function tellParents(student) {
 
 function child(id) {
   const student = childOf(id);
-  if (!student) return children();
+  if (!student) return state.school.teacher.home ? home.family() : children();
+  const isHome = state.school.teacher.home;
   const looks = el("div", { className: "pick", hidden: true }, Array.from({ length: LOOKS }, (_, look) => {
     const one = el("button", { type: "button", "aria-label": `${look + 1}`, onclick: () => during(one, async () => {
       await api(`/students/${student.id}`, { json: { look } });
@@ -315,7 +317,7 @@ function child(id) {
   const steps = student.path.map(([skill, when], n) => el("div", { className: "step" }, el("span", { className: `dot ${when}` }, when === "known" ? "✓" : String(n + 1)),
     el("div", {}, nameOf(skill), " ", when === "now" ? el("span", { className: "tag start" }, t(student.next.kind === "check" ? "now_check" : "now_teach"))
       : el("span", { className: "tag" }, t(when)))));
-  return { parts: [header(student.name, { back: "children", lines: () => [student.name, student.next ? nameOf(student.next.skill) : t("all_known"), student.next?.slip] }), ...straps(), el("main", {},
+  return { parts: [header(student.name, { back: isHome ? "parents" : "children", lines: () => [student.name, student.next ? nameOf(student.next.skill) : t("all_known"), student.next?.slip] }), ...straps(), el("main", {},
     el("div", { className: "row" }, art(face(student.look)), el("div", { className: "grow", style: "display: grid; gap: 8px" }, level,
       button("plain", t("change_picture"), () => { looks.hidden = !looks.hidden; }))), looks,
     student.next ? el("div", { className: "card" }, el("h2", {}, t("needs_first")), steps,
@@ -323,8 +325,8 @@ function child(id) {
     student.next ? button("go", t("five_minutes"), () => go(`lesson/${student.id}`), "play") : null,
     el("div", { className: "card" }, el("h2", {}, t("helping")), student.gains.length ? student.gains.map((gain) => el("div", { className: "card" }, el("h3", {}, nameOf(gain.skill)),
       bar(t("first_time"), gain.before, gain.size), bar(t("latest"), gain.after, gain.size))) : el("p", { className: "soft" }, t("not_yet"))),
-    student.page ? button("plain", t("last_page"), () => go(`page/${student.page}/${student.id}`)) : null,
-    student.next ? parents : null), nav("children")] };
+    !isHome && student.page ? button("plain", t("last_page"), () => go(`page/${student.page}/${student.id}`)) : null,
+    !isHome && student.next ? parents : null), isHome ? null : nav("children")].filter(Boolean) };
 }
 
 function page(scanId, studentId) {
@@ -391,4 +393,7 @@ function teach(level = usualClass()) {
   return { parts: [header(t("teach"), { back: "who", lines: () => [t("what_topic"), t("any_topic")] }), ...straps(), el("main", {}, working, map, form, ready), nav("teach")] };
 }
 
-export const screens = { today, scan, doubts, group, children, add, child, page, teach };
+// A home has only the child's own page.
+const inSchool = (screen) => (...rest) => (state.school.teacher.home ? home.family() : screen(...rest));
+export const screens = { child, ...Object.fromEntries(Object.entries({ today, scan, doubts, group, children, add, page, teach })
+  .map(([name, screen]) => [name, inSchool(screen)])) };

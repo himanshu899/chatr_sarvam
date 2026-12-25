@@ -4,8 +4,9 @@ import hmac
 import os
 import secrets
 import time
+from typing import Annotated
 
-from fastapi import HTTPException, Request
+from fastapi import Depends, HTTPException, Request
 
 from . import store
 
@@ -68,14 +69,14 @@ def check_password(name, password):
     return row["id"]
 
 
-def start_session(request, response, teacher_id):
+def start_session(request, response, teacher_id, days=SESSION_DAYS):
     token = secrets.token_urlsafe(32)
     with store.connect() as db:
         db.execute("DELETE FROM sessions WHERE expires < ?", (int(time.time()),))
         db.execute("INSERT INTO sessions (token, teacher_id, expires) VALUES (?, ?, ?)",
-                   (_token_hash(token), teacher_id, int(time.time()) + SESSION_DAYS * 86400))
+                   (_token_hash(token), teacher_id, int(time.time()) + days * 86400))
     secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
-    response.set_cookie(COOKIE, token, max_age=SESSION_DAYS * 86400, httponly=True, secure=secure, samesite="lax")
+    response.set_cookie(COOKIE, token, max_age=days * 86400, httponly=True, secure=secure, samesite="lax")
 
 
 def end_session(request, response):
@@ -87,9 +88,16 @@ def end_session(request, response):
 def signed_in(request: Request):
     """The teacher making this request."""
     with store.connect() as db:
-        row = db.execute("""SELECT teachers.id, teachers.name, demo_until FROM sessions JOIN teachers ON teachers.id = teacher_id
+        row = db.execute("""SELECT teachers.id, teachers.name, demo_until, home_seen FROM sessions JOIN teachers ON teachers.id = teacher_id
                             WHERE token = ? AND expires > ?""",
                          (_token_hash(request.cookies.get(COOKIE, "")), int(time.time()))).fetchone()
     if row is None:
         raise HTTPException(401, "Please sign in")
-    return {"id": row["id"], "name": row["name"], "demo": row["demo_until"] > 0}
+    return {"id": row["id"], "name": row["name"], "demo": row["demo_until"] > 0, "home": row["home_seen"] > 0}
+
+
+def in_school(teacher: Annotated[dict, Depends(signed_in)]):
+    """A signed-in teacher, and not a home, which may not send photos or recordings or ask AI for anything new."""
+    if teacher["home"]:
+        raise HTTPException(403, "Only for schools")
+    return teacher

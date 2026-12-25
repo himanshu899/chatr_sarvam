@@ -26,6 +26,10 @@ One teacher may have a whole class of children at different levels, a basic phon
 
 Tap your picture, listen, and answer five questions. A wrong answer gets a hint. Two wrong answers bring an easier step first. Then pass the phone to a friend. All of this works without internet.
 
+**At home, with no teacher**
+
+A parent taps **घरी शिका** (Learn at home), gives a nickname and a class, and the child starts. There is no password or code. The lessons are the same, and the next one comes from the child's own answers. A home can't scan notebooks or ask for new topics.
+
 ## How it knows what a child needs next
 
 - **Nothing about a topic is written in the code.** AI breaks a topic into small skills and says which ones each skill needs. The code only checks the map (no circles, no missing skills) and follows it. New topics join the same map, so what is known about a child carries over.
@@ -70,6 +74,7 @@ See [`learning/memory.py`](learning/memory.py) and [`app/topics.py`](app/topics.
 - Each teacher signs in and sees only their own class.
 - Homework photos are deleted after 3 days, or sooner if the server is short of space. This happens when a new page arrives. Only the marks stay.
 - Photos and voice recordings are sent to Sarvam to be read. The app doesn't keep recordings of people.
+- A home saves only a nickname, class, picture and answers. It sends no photos or recordings. A parent can delete everything at once, and a home that nobody uses for 3 months may be deleted.
 - Children are shown as drawn faces. We left out attendance by face photo, because it needs children's biometric data.
 
 ## What it doesn't do yet
@@ -78,7 +83,8 @@ See [`learning/memory.py`](learning/memory.py) and [`app/topics.py`](app/topics.
 - The maps, and the Marathi and Hindi wording, still need a teacher's review.
 - It starts with 26 maths skills for Class 1 to 5. Other topics can be mapped, but are less tested.
 - A new topic, a new lesson and the first listening each need internet once.
-- There is no password reset.
+- There is no password reset. A home belongs to one phone, so its history is lost with the phone.
+- The app asks a grown-up to say they are the parent, but can't check it.
 
 ## Run it
 

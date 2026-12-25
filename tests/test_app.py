@@ -8,7 +8,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from app import accounts, ai, demo, main, pages, reading, store, topics, voice
+from app import accounts, ai, demo, home, main, pages, reading, store, topics, voice
 
 JPEG = b"\xff\xd8\xff" + b"0" * 20
 
@@ -52,6 +52,7 @@ def client(request, tmp_path, monkeypatch):
     monkeypatch.setenv("SIGNUP_CODE", "neem")
     accounts._failures.clear()
     voice._used.clear()
+    home._starts.clear()
     replies.update(first=PAGE, second=SECOND)
     with TestClient(main.app) as client:
         assert join(client, "Sunita").status_code == 201
@@ -425,7 +426,7 @@ def test_every_language_has_every_text():
     text = (main.STATIC / "text.js").read_text(encoding="utf-8")
     keys = [set(re.findall(r"^    (\w+): ", block, re.M)) for block in re.findall(r"^  (?:en|mr|hi): \{\n(.*?)^  \},", text, re.M | re.S)]
     assert len(keys) == 3 and keys[0] == keys[1] == keys[2]
-    used = {key for name in ("app", "core", "teacher", "learner") for key in re.findall(r'\bt\("(\w+)"', (main.STATIC / f"{name}.js").read_text(encoding="utf-8"))}
+    used = {key for name in ("app", "core", "home", "teacher", "learner") for key in re.findall(r'\bt\("(\w+)"', (main.STATIC / f"{name}.js").read_text(encoding="utf-8"))}
     assert used <= keys[0]
 
 
@@ -491,6 +492,90 @@ def test_guessing_is_slowed_down(client):
 def test_photos_are_limited_each_day(client, monkeypatch):
     monkeypatch.setattr(main, "PAGES_A_DAY", 1)
     assert [upload(client).status_code for _ in range(2)] == [201, 429]
+
+
+def start_home(client, name="Chhoti"):
+    assert client.post("/api/home").status_code == 201
+    return client.post("/api/students", json={"names": [name], "class_level": 3}).json()["ids"][0]
+
+
+def lesson(number, answers=5):
+    return {"id": f"lesson-{number}", "skill": "counting_objects", "answers": [{"item": n, "correct": True} for n in range(answers)]}
+
+
+def test_a_child_can_learn_at_home_without_a_code(client, monkeypatch):
+    monkeypatch.delenv("SIGNUP_CODE")
+    student = start_home(client)
+    assert school(client)["teacher"]["home"] and child(client, student)["next"]
+    assert client.get("/api/lesson?skill=counting_objects&language=mr").json()["questions"]
+    assert client.post("/api/results", json={**lesson(1), "student_id": student}).status_code == 200
+    assert child(client, student)["states"] == {"counting_objects": "known"}
+    assert client.post("/api/sign-in", json={"name": client.get("/api/me").json()["name"], "password": "x"}).status_code == 403
+
+
+def test_a_home_cannot_send_photos_or_recordings_or_ask_ai(client):
+    store.save_skills({"new_skill": {"en": "New", "mr": "New", "hi": "New", "level": 1, "needs": []}})
+    start_home(client)
+    assert upload(client).status_code == 403
+    assert client.post("/api/hear?language=mr&kind=maths", content=b"x", headers={"Content-Type": "audio/webm"}).status_code == 403
+    assert client.post("/api/topics", json={"topic": "Plants", "class_level": 3}).status_code == 403
+    for path in ("lesson", "activity"):
+        assert client.get(f"/api/{path}?skill=new_skill&language=en").status_code == 404
+
+
+def test_homes_have_limits(client, monkeypatch):
+    monkeypatch.setattr(home, "ANSWERS_A_DAY", 5)
+    student = start_home(client)
+    assert [client.post("/api/results", json={**lesson(n), "student_id": student}).status_code for n in (1, 2)] == [200, 429]
+    assert client.post("/api/students", json={"names": ["x"] * home.MAX_CHILDREN, "class_level": 3}).status_code == 429
+    monkeypatch.setattr(home, "STARTS_A_DAY", 2)
+    assert [client.post("/api/home").status_code for _ in range(2)] == [201, 429]
+    home._starts.clear()
+    monkeypatch.setattr(home, "MAX_HOMES", 2)
+    assert client.post("/api/home").status_code == 429
+
+
+def test_home_recordings_do_not_use_up_the_schools(client, monkeypatch):
+    class Reply:
+        def raise_for_status(self): pass
+        def json(self): return {"audios": ["bXAz"]}
+    monkeypatch.setattr(voice.requests, "post", lambda *_, **__: Reply())
+    monkeypatch.setattr(home, "VOICES_A_DAY", 1)
+    start_home(client)
+    say = lambda text: client.get("/api/voice", params={"language": "mr", "text": text}).status_code
+    assert [say("a"), say("b"), say("a")] == [200, 502, 200]
+    client.post("/api/sign-in", json={"name": "Sunita", "password": "mango-tree"})
+    assert say("b") == 200
+
+
+def count(table):
+    with store.connect() as db:
+        return db.execute(f"SELECT count(*) AS total FROM {table}").fetchone()["total"]
+
+
+def test_a_parent_can_delete_everything_and_a_teacher_cannot(client, student):
+    assert client.post("/api/home/delete").status_code == 403
+    at_home = start_home(client)
+    client.post("/api/results", json={**lesson(1), "student_id": at_home})
+    assert client.post("/api/home/delete").status_code == 200
+    assert (count("teachers"), count("students"), count("evidence")) == (1, 1, 0)
+    assert client.get("/api/me").status_code == 401
+
+
+def test_unused_homes_are_deleted_and_used_ones_kept(client, student, monkeypatch):
+    start_home(client, "Forgotten")
+    client.post("/api/home")  # nobody was added to this one
+    start_home(client, "Used")
+    later = home.time.time() + (home.DAYS_KEPT - 1) * home.DAY
+    monkeypatch.setattr(home.time, "time", lambda: later)
+    with store.connect() as db:
+        db.execute("UPDATE sessions SET expires = ?", (int(later) + 10 ** 6,))
+    school(client)
+    monkeypatch.setattr(home.time, "time", lambda: later + 2 * home.DAY)
+    client.post("/api/home")
+    with store.connect() as db:
+        assert {row["name"] for row in db.execute("SELECT name FROM students")} == {"Asha", "Used"}
+    assert count("teachers") == 3
 
 
 def test_demo_has_made_up_children_and_no_way_back_in(client):

@@ -22,15 +22,6 @@ CHILDREN = [("Asha", 3, 7, ["0010111"]), ("Kabir", 3, 5, ["00100"]), ("Meera", 4
             ("Rahul", 3, 7, ["0100"]), ("Sunita", 4, 10, ["10"]), ("Onkar", 3, 5, ["010"]), ("Priya", 4, 13, ["1011"])]
 
 
-def _delete_old(db):
-    old = "SELECT id FROM teachers WHERE demo_until > 0 AND demo_until < ?"
-    now = (int(time.time()),)
-    db.execute(f"DELETE FROM evidence WHERE student_id IN (SELECT id FROM students WHERE teacher_id IN ({old}))", now)
-    for table in ("scans", "goals", "students", "sessions"):
-        db.execute(f"DELETE FROM {table} WHERE teacher_id IN ({old})", now)
-    db.execute("DELETE FROM teachers WHERE demo_until > 0 AND demo_until < ?", now)
-
-
 def create():
     """Make a demo teacher with a class, and return the teacher's id."""
     if os.environ.get("DEMO", "on") == "off":
@@ -39,7 +30,7 @@ def create():
     road = order({skill: body["needs"] for skill, body in skills.items()}) or []
     road.sort(key=lambda skill: skills[skill]["level"])  # stays in map order within a class
     with store.connect() as db:
-        _delete_old(db)
+        store.delete_accounts(db, "demo_until > 0 AND demo_until < ?", (int(time.time()),))
         if db.execute("SELECT count(*) AS total FROM teachers WHERE demo_until > 0").fetchone()["total"] >= MAX_VISITORS:
             raise HTTPException(429, "Too many demo visitors today")
         # An empty password never matches, so nobody can sign in to a demo by name.

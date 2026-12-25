@@ -1,7 +1,7 @@
 // Opens the app from the phone, so it starts at once and works without internet.
 const APP = "app-3";
 const VOICE = "voice-1";
-const FILES = ["/", "/style.css", "/app.js", "/core.js", "/teacher.js", "/learner.js", "/text.js", "/db.js", "/draw.js", "/camera.js", "/sound.js", "/baloo.woff2",
+const FILES = ["/", "/style.css", "/app.js", "/core.js", "/teacher.js", "/learner.js", "/home.js", "/text.js", "/db.js", "/draw.js", "/camera.js", "/sound.js", "/baloo.woff2",
   "/manifest.webmanifest", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
