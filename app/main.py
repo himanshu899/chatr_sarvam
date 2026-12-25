@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -19,6 +20,7 @@ from learning.progress import before_and_after, next_concept, status
 from . import accounts, demo, reader, store, voice
 
 MAX_PHOTO = 8 * 1024 * 1024
+MAX_SPEECH = 512 * 1024  # the app records at most 10 seconds
 PAGES_A_DAY = 150  # for each teacher, so one account cannot use up the Sarvam credits
 STATIC = Path(__file__).parent / "static"
 log = logging.getLogger(__name__)
@@ -177,6 +179,15 @@ def class_progress(teacher: Teacher):
             for t in sorted(seen, key=lambda t: -len(t["weak"]))]
 
 
+async def read_body(request, most):
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > most:
+            raise HTTPException(413, "This file is too large")
+    return bytes(body)
+
+
 def read_photo(page_id, media_type):
     try:
         readings = reader.read_page(store.photo(page_id), media_type)
@@ -191,11 +202,7 @@ def read_photo(page_id, media_type):
 async def add_page(student_id: int, request: Request, tasks: BackgroundTasks, teacher: Teacher,
                    x_upload_id: str | None = Header(None, max_length=64)):
     """Save a photo. A phone that never heard our reply can safely send it again with the same id."""
-    photo = bytearray()
-    async for chunk in request.stream():
-        photo += chunk
-        if len(photo) > MAX_PHOTO:
-            raise HTTPException(413, "Photo is too large")
+    photo = await read_body(request, MAX_PHOTO)
     if photo.startswith(b"\xff\xd8\xff"):
         media_type = "image/jpeg"
     elif photo.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -220,7 +227,7 @@ async def add_page(student_id: int, request: Request, tasks: BackgroundTasks, te
                 raise HTTPException(409, "This upload id is in use")
             return dict(page)
         page_id = row["id"]
-        db.execute("INSERT INTO photos (page_id, photo) VALUES (?, ?)", (page_id, bytes(photo)))
+        db.execute("INSERT INTO photos (page_id, photo) VALUES (?, ?)", (page_id, photo))
     tasks.add_task(read_photo, page_id, media_type)
     return {"id": page_id, "status": "reading"}
 
@@ -293,6 +300,22 @@ def speak(teacher: Teacher, language: Literal["mr", "hi", "en"], text: str = Que
         log.exception("Could not make speech")
         raise HTTPException(502, "Voice is not available") from None
     return FileResponse(path, media_type="audio/mpeg")
+
+
+@app.post("/api/hear")
+async def hear(teacher: Teacher, request: Request, language: Literal["mr", "hi", "en"], kind: Literal["name", "maths"]):
+    """Turn a short recording into text for the teacher to check. Empty text means nothing was understood."""
+    media_type = request.headers.get("content-type", "").split(";")[0]
+    if media_type not in ("audio/webm", "audio/mp4", "audio/ogg"):
+        raise HTTPException(415, "Send a WebM, MP4 or Ogg recording")
+    audio = await read_body(request, MAX_SPEECH)
+    who = ("demo", demo.VOICES_A_DAY) if teacher["demo"] else ()
+    try:
+        text = await run_in_threadpool(voice.hear, language, audio, media_type, kind == "maths", *who)
+    except voice.VoiceError:
+        log.exception("Could not hear speech")
+        raise HTTPException(502, "Listening is not available") from None
+    return {"text": text}
 
 
 app.mount("/", StaticFiles(directory=STATIC, html=True))

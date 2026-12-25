@@ -60,8 +60,90 @@ async function say(text) {
 
 const speaker = (text) => el("button", { type: "button", className: "speak", ariaLabel: t("listen"), onclick: () => say(text) }, "🔊");
 
+// Speak instead of typing. The words go into the box, where the teacher can check and change them.
+const SPEECH = ["audio/webm", "audio/mp4", "audio/ogg"].find((type) => window.MediaRecorder?.isTypeSupported(type));
+let stopRecording = null; // ends the recording in progress, if there is one
+
+// Speech recognition can invent a word for silence, so a silent recording is never sent.
+async function isSilent(recording) {
+  const context = new AudioContext();
+  try {
+    const sound = (await context.decodeAudioData(await recording.arrayBuffer())).getChannelData(0);
+    return !sound.some((level) => Math.abs(level) > 0.02);
+  } catch {
+    return false; // this phone cannot check
+  } finally {
+    context.close();
+  }
+}
+
+// Resolves with the recording when the teacher taps again or 10 seconds pass, or null if they leave the screen.
+function record(microphone) {
+  return new Promise((done) => {
+    const recorder = new MediaRecorder(microphone, { mimeType: SPEECH, audioBitsPerSecond: 32000 });
+    const parts = [];
+    let keep = true;
+    const timer = setTimeout(() => stopRecording(true), 10000);
+    recorder.ondataavailable = (event) => parts.push(event.data);
+    recorder.onstop = () => {
+      microphone.getTracks().forEach((track) => track.stop());
+      done(keep ? new Blob(parts, { type: SPEECH }) : null);
+    };
+    stopRecording = (wanted) => {
+      clearTimeout(timer);
+      stopRecording = null;
+      keep = wanted;
+      recorder.stop();
+    };
+    recorder.start();
+  });
+}
+
+function withMic(input, kind) {
+  if (!SPEECH || !navigator.mediaDevices) return input;
+  const button = el("button", { type: "button", className: "speak" });
+  const draw = (icon, label) => Object.assign(button, { textContent: icon, ariaLabel: t(label) });
+  draw("🎤", "speak");
+  button.onclick = async () => {
+    if (button.classList.contains("recording")) return stopRecording?.(true);
+    stopRecording?.(false);
+    player.pause();
+    warn("");
+    const mine = screen;
+    button.disabled = true;
+    try {
+      const microphone = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null);
+      if (!microphone) return warn(t("no_mic"));
+      if (mine !== screen || stopRecording) return microphone.getTracks().forEach((track) => track.stop());
+      button.disabled = false;
+      button.classList.add("recording");
+      draw("⏹", "stop");
+      const recording = await record(microphone);
+      button.classList.remove("recording");
+      button.disabled = true;
+      draw("…", "speak");
+      if (!recording) return;
+      const { text } = await isSilent(recording) ? { text: "" }
+        : await api(`/hear?${new URLSearchParams({ language, kind })}`, { method: "POST", headers: { "Content-Type": SPEECH }, body: recording });
+      if (mine !== screen) return;
+      if (!text) return warn(t("not_heard"));
+      input.value = text.slice(0, input.maxLength > 0 ? input.maxLength : undefined);
+      input.dispatchEvent(new Event("change"));
+    } catch (error) {
+      console.error(error);
+      if (mine === screen) warn(t("no_hearing"));
+    } finally {
+      button.disabled = false;
+      button.classList.remove("recording");
+      draw("🎤", "speak");
+    }
+  };
+  return el("div", { className: "with-mic" }, input, button);
+}
+
 function open(title, goBack, help, ...content) {
   player.pause();
+  stopRecording?.(false);
   listen.textContent = `🔊 ${t("listen")}`;
   listen.hidden = !help; // voice needs an account
   listen.onclick = () => say(help);
@@ -140,7 +222,7 @@ async function classScreen(current) {
   const name = el("input", { placeholder: t("child_name"), required: true, maxLength: 60, ariaLabel: t("child_name") });
   const level = el("select", { ariaLabel: t("class") }, ...[3, 4, 5].map((n) => el("option", { value: n }, t("class_n", { n }))));
   const add = el("button", { className: "main" }, t("add_child"));
-  const form = el("form", {}, name, level, add);
+  const form = el("form", {}, withMic(name, "name"), level, add);
   form.onsubmit = (event) => {
     event.preventDefault();
     during(add, t("no_save"), async () => {
@@ -258,7 +340,10 @@ function answerRow(item) {
   question.onchange = answer.onchange = () => markAgain().catch(() => warn(t("no_load")));
 
   const remove = el("button", { type: "button", onclick: () => row.remove() }, t("remove"));
-  row.append(el("label", {}, t("question"), question), el("label", {}, t("child_wrote"), answer), verdict, ticks, remove);
+  question.ariaLabel = t("question");
+  answer.ariaLabel = t("child_wrote");
+  row.append(el("div", { className: "field" }, t("question"), withMic(question, "maths")),
+    el("div", { className: "field" }, t("child_wrote"), withMic(answer, "maths")), verdict, ticks, remove);
   row.read = () => ({ question: question.value, answer: answer.value, ...state });
   draw();
   return row;

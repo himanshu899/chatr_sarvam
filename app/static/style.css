@@ -12,7 +12,7 @@ button, .button { cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible, .button:focus-within { outline: 3px solid #d97706; outline-offset: 2px; }
 .main { display: block; width: 100%; background: #14532d; border-color: #14532d; color: #fff; font-weight: 600; text-align: center; }
 .main:disabled { opacity: .6; }
-#notice { margin: 16px 16px 0; padding: 12px; border-radius: 10px; background: #fde8e8; color: #7f1d1d; }
+#notice { position: sticky; top: 8px; z-index: 2; margin: 16px 16px 0; padding: 12px; border-radius: 10px; background: #fde8e8; color: #7f1d1d; }
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .list > li > button { width: 100%; text-align: left; display: flex; justify-content: space-between; gap: 12px; }
 form { display: grid; gap: 12px; }
@@ -21,6 +21,9 @@ form label { display: grid; gap: 4px; }
 .muted { color: #55645a; }
 .card { background: #fff; border: 1px solid #d5dcd3; border-radius: 12px; padding: 14px; }
 .speak { min-width: 48px; padding: 4px; }
+.with-mic { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.with-mic input { width: 100%; }
+.recording { background: #b91c1c; border-color: #b91c1c; color: #fff; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .practice li { margin-bottom: 6px; }
 .practice { font-size: 22px; margin: 8px 0 0; padding-left: 28px; }
@@ -31,7 +34,7 @@ form label { display: grid; gap: 4px; }
 .answer { scroll-margin-top: 42vh; display: grid; gap: 6px; border-left: 6px solid #d97706; }
 .answer.right { border-left-color: #15803d; }
 .answer.wrong { border-left-color: #b91c1c; }
-.answer label { display: grid; font-size: 15px; color: #55645a; }
+.answer .field { display: grid; font-size: 15px; color: #55645a; }
 .answer input { color: #17301f; font-size: 18px; width: 100%; }
 .verdict { font-weight: 600; margin: 0; }
 .ticks { display: flex; gap: 8px; flex-wrap: wrap; }
