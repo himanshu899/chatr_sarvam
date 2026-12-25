@@ -5,7 +5,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from app import accounts, main, reader, store, voice
+from app import accounts, demo, main, reader, store, voice
 from learning.concepts import CONCEPTS
 
 JPEG = b"\xff\xd8\xff" + b"0" * 20
@@ -32,6 +32,7 @@ def client(request, tmp_path, monkeypatch):
     ])
     monkeypatch.setenv("SIGNUP_CODE", "neem")
     accounts._failures.clear()
+    voice._made.update(teachers=[], demo=[])
     with TestClient(main.app) as client:
         assert join(client, "Sunita").status_code == 201
         yield client
@@ -128,7 +129,7 @@ def test_a_database_from_the_first_version_still_opens(tmp_path, monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     with store.connect() as db:
-        db.executescript(store.TABLES.replace(" upload_id TEXT,", "").replace(" teacher_id INTEGER REFERENCES teachers(id),", ""))
+        db.executescript(store.TABLES.replace(" upload_id TEXT,", "").replace(",\n    demo_until INTEGER NOT NULL DEFAULT 0", "").replace(" teacher_id INTEGER REFERENCES teachers(id),", ""))
         db.execute("INSERT INTO students (name, class_level) VALUES ('Asha', 4)")
     monkeypatch.setenv("SIGNUP_CODE", "neem")
     with TestClient(main.app) as client:
@@ -220,3 +221,54 @@ def test_class_progress_covers_only_this_teachers_class(client, student):
     assert topics["add_basic"] == [1, 3, 3] and topics["sub_basic"] is None
     join(client, "Ravi")
     assert client.get("/api/progress").json() == []
+
+
+def test_demo_has_made_up_children_and_no_way_back_in(client):
+    assert client.post("/api/demo").status_code == 201
+    me = client.get("/api/me").json()
+    assert me["demo"] and len(client.get("/api/students").json()) == len(demo.CHILDREN)
+    progress = client.get("/api/progress").json()
+    assert any(topic["measured"] and topic["after"] > topic["before"] for topic in progress)
+    assert client.post("/api/sign-in", json={"name": me["name"], "password": "x"}).status_code == 403
+
+
+def test_demo_answers_match_their_marks():
+    for _, _, topics in demo.CHILDREN:
+        for concept, results in topics.items():
+            for question, answer, correct in demo._answers(concept, results):
+                result = main.mark(question, answer)
+                assert (result.concept, result.correct) == (concept, bool(correct)), (question, answer)
+
+
+def test_demo_visitors_share_a_limit_that_teachers_do_not(client, student, monkeypatch):
+    monkeypatch.setattr(demo, "PAGES_A_DAY", 1)
+    for expected in (201, 429):
+        client.post("/api/demo")
+        child = client.get("/api/students").json()[0]["id"]
+        assert upload(client, child).status_code == expected
+    client.post("/api/sign-in", json={"name": "Sunita", "password": "mango-tree"})
+    assert upload(client, student).status_code == 201
+
+
+def test_old_demos_are_deleted_and_real_classes_kept(client, student, monkeypatch):
+    upload(client, student)
+    client.post("/api/demo")
+    upload(client, client.get("/api/students").json()[0]["id"])
+    later = demo.time.time() + demo.HOURS * 3600 + 60
+    monkeypatch.setattr(demo.time, "time", lambda: later)
+    client.post("/api/demo")
+    with store.connect() as db:
+        count = lambda table: db.execute(f"SELECT count(*) AS total FROM {table}").fetchone()["total"]
+        assert (count("teachers"), count("students"), count("photos")) == (2, 1 + len(demo.CHILDREN), 1)
+
+
+def test_demo_can_be_closed(client, monkeypatch):
+    monkeypatch.setenv("DEMO", "off")
+    assert client.post("/api/demo").status_code == 403
+
+
+def test_a_live_postgres_from_before_the_demo_is_updated(client):
+    with store.connect() as db:
+        db.execute("ALTER TABLE teachers DROP COLUMN demo_until")
+    store.set_up()
+    assert client.get("/api/me").json()["demo"] is False

@@ -39,6 +39,8 @@ export async function addPhoto(studentId, blob) {
   return id;
 }
 
+export let limited = false; // the server said there were too many photos today
+
 let sending = null;
 
 // Send everything that is waiting. Returns {photo id: page id} for what was sent.
@@ -49,6 +51,7 @@ export function sendPhotos() {
 
 async function sendAll() {
   const sent = {};
+  limited = false;
   for (const photo of await waitingPhotos()) {
     if (photo.refused) continue;
     let response;
@@ -65,6 +68,7 @@ async function sendAll() {
     } else if ([404, 413, 415, 422].includes(response.status)) {
       await run("readwrite", (store) => store.put({ ...photo, refused: true })); // trying again will not help
     } else {
+      limited = response.status === 429;
       break;
     }
   }
