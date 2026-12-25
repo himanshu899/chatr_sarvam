@@ -1,0 +1,185 @@
+"""The teacher's app: a class list, homework photos and a check before anything counts.
+
+There is no login yet, so run it only on your own computer.
+"""
+import json
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from learning.concepts import CONCEPTS
+from learning.marking import mark
+from learning.practice import practice
+from learning.progress import next_concept, status
+
+from . import reader, store
+
+MAX_PHOTO = 8 * 1024 * 1024
+STATIC = Path(__file__).parent / "static"
+log = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_):
+    store.set_up()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+class NewStudent(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    class_level: int = Field(ge=3, le=5)
+
+
+class Answer(BaseModel):
+    question: str = Field(max_length=500)
+    answer: str = Field(max_length=500)
+    correct: bool | None = None  # the teacher's tick, used only when we cannot mark it
+
+
+class Answers(BaseModel):
+    answers: list[Answer] = Field(max_length=100)
+
+
+def find(db, table, row_id):
+    row = db.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Not found")
+    return row
+
+
+def marked(question, answer):
+    result = mark(question, answer)
+    return {"question": question, "answer": answer,
+            "correct": result.correct if result else None,
+            "expected": result.expected if result else None}
+
+
+@app.get("/api/students")
+def list_students():
+    with store.connect() as db:
+        return [dict(row) for row in db.execute("SELECT * FROM students ORDER BY class_level, name")]
+
+
+@app.post("/api/students", status_code=201)
+def add_student(student: NewStudent):
+    if not student.name.strip():
+        raise HTTPException(422, "Name is empty")
+    with store.connect() as db:
+        cursor = db.execute("INSERT INTO students (name, class_level) VALUES (?, ?)",
+                            (student.name.strip(), student.class_level))
+        return dict(find(db, "students", cursor.lastrowid))
+
+
+@app.get("/api/students/{student_id}")
+def show_student(student_id: int):
+    with store.connect() as db:
+        student = dict(find(db, "students", student_id))
+        history = store.history(db, student_id)
+        pages = [dict(row) for row in db.execute(
+            "SELECT id, status, created FROM pages WHERE student_id = ? ORDER BY id DESC", (student_id,))]
+    states = status(history)
+    step = next_concept(history, student["class_level"])
+    return student | {
+        "pages": pages,
+        "topics": [{"name": CONCEPTS[c][0], "state": state} for c, state in states.items()
+                   if CONCEPTS[c][1] <= student["class_level"]],
+        "next": step and {"name": CONCEPTS[step[0]][0], "reason": step[1],
+                          "practice": practice(step[0], seed=f"{student_id}-{len(history)}")},
+    }
+
+
+def read_photo(page_id, media_type):
+    try:
+        readings = reader.read_page(store.photo_path(page_id).read_bytes(), media_type)
+    except Exception:
+        log.exception("Could not read page %s", page_id)
+        store.finish_reading(page_id, "failed")
+    else:
+        store.finish_reading(page_id, "ready", readings)
+
+
+@app.post("/api/students/{student_id}/pages", status_code=201)
+async def add_page(student_id: int, request: Request, tasks: BackgroundTasks):
+    photo = bytearray()
+    async for chunk in request.stream():
+        photo += chunk
+        if len(photo) > MAX_PHOTO:
+            raise HTTPException(413, "Photo is too large")
+    if photo.startswith(b"\xff\xd8\xff"):
+        media_type = "image/jpeg"
+    elif photo.startswith(b"\x89PNG\r\n\x1a\n"):
+        media_type = "image/png"
+    else:
+        raise HTTPException(415, "Send a JPEG or PNG photo")
+    with store.connect() as db:
+        find(db, "students", student_id)
+        page_id = db.execute("INSERT INTO pages (student_id, media_type, status) VALUES (?, ?, 'reading')",
+                             (student_id, media_type)).lastrowid
+        store.photo_path(page_id).write_bytes(photo)
+    tasks.add_task(read_photo, page_id, media_type)
+    return {"id": page_id, "status": "reading"}
+
+
+@app.post("/api/pages/{page_id}/retry")
+def retry_page(page_id: int, tasks: BackgroundTasks):
+    with store.connect() as db:
+        page = find(db, "pages", page_id)
+        changed = db.execute("UPDATE pages SET status = 'reading' WHERE id = ? AND status = 'failed'", (page_id,))
+        if not changed.rowcount:
+            raise HTTPException(409, "Only a failed page can be read again")
+    tasks.add_task(read_photo, page_id, page["media_type"])
+    return {"id": page_id, "status": "reading"}
+
+
+@app.get("/api/pages/{page_id}")
+def show_page(page_id: int):
+    with store.connect() as db:
+        page = find(db, "pages", page_id)
+        name = find(db, "students", page["student_id"])["name"]
+    return {"id": page_id, "student_id": page["student_id"], "student": name, "status": page["status"],
+            "answers": [marked(r["question"], r["answer"]) for r in json.loads(page["readings"])]}
+
+
+@app.get("/api/pages/{page_id}/photo")
+def show_photo(page_id: int):
+    with store.connect() as db:
+        page = find(db, "pages", page_id)
+    return FileResponse(store.photo_path(page_id), media_type=page["media_type"])
+
+
+@app.post("/api/mark")
+def mark_answer(answer: Answer):
+    return marked(answer.question, answer.answer)
+
+
+@app.post("/api/pages/{page_id}/confirm")
+def confirm_page(page_id: int, body: Answers):
+    """Save the answers the teacher has checked. Unmarked ones without a tick are left out."""
+    with store.connect() as db:
+        page = find(db, "pages", page_id)
+        changed = db.execute("UPDATE pages SET status = 'checked' WHERE id = ? AND status IN ('ready', 'failed')",
+                             (page_id,))
+        if not changed.rowcount:
+            raise HTTPException(409, "This page is still being read or was already checked")
+        saved = right = 0
+        for item in body.answers:
+            result = mark(item.question, item.answer)
+            correct = result.correct if result else item.correct
+            if correct is None:
+                continue
+            db.execute("INSERT INTO answers (student_id, page_id, question, answer, concept, correct) VALUES (?, ?, ?, ?, ?, ?)",
+                       (page["student_id"], page_id, item.question, item.answer,
+                        result.concept if result else None, correct))
+            saved, right = saved + 1, right + correct
+    return {"student_id": page["student_id"], "saved": saved, "right": right}
+
+
+app.mount("/", StaticFiles(directory=STATIC, html=True))

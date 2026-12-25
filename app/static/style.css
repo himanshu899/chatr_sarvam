@@ -1,0 +1,36 @@
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 960px; font: 18px/1.4 system-ui, sans-serif; color: #17301f; background: #f6f7f2; }
+header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #14532d; color: #fff; }
+header button { color: #14532d; }
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 19px; margin: 24px 0 8px; }
+main { padding: 16px; }
+button, .button, input, select { font: inherit; min-height: 48px; border-radius: 10px; border: 1px solid #8a9a8e; padding: 8px 14px; background: #fff; color: inherit; }
+button, .button { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, .button:focus-within { outline: 3px solid #d97706; outline-offset: 2px; }
+.main { display: block; width: 100%; background: #14532d; border-color: #14532d; color: #fff; font-weight: 600; text-align: center; }
+.main:disabled { opacity: .6; }
+#notice { margin: 16px 16px 0; padding: 12px; border-radius: 10px; background: #fde8e8; color: #7f1d1d; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.list > li > button { width: 100%; text-align: left; display: flex; justify-content: space-between; gap: 12px; }
+form { display: grid; gap: 8px; }
+.file { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.muted { color: #55645a; }
+.card { background: #fff; border: 1px solid #d5dcd3; border-radius: 12px; padding: 14px; }
+.practice { font-size: 22px; margin: 8px 0 0; padding-left: 28px; }
+.check { display: grid; gap: 16px; }
+.photo { position: sticky; top: 0; z-index: 1; height: 38vh; overflow: auto; background: #222; border-radius: 10px; }
+.photo img { display: block; width: 100%; }
+.photo.big img { width: 220%; }
+.answer { scroll-margin-top: 42vh; display: grid; gap: 6px; border-left: 6px solid #d97706; }
+.answer.right { border-left-color: #15803d; }
+.answer.wrong { border-left-color: #b91c1c; }
+.answer label { display: grid; font-size: 15px; color: #55645a; }
+.answer input { color: #17301f; font-size: 18px; width: 100%; }
+.verdict { font-weight: 600; margin: 0; }
+.ticks { display: flex; gap: 8px; flex-wrap: wrap; }
+.ticks button[aria-pressed="true"] { background: #17301f; color: #fff; }
+@media (min-width: 760px) {
+  .check { grid-template-columns: 1fr 1fr; align-items: start; }
+  .photo { height: 88vh; }
+}
