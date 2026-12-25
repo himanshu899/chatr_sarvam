@@ -1,4 +1,4 @@
-"""Mark a sum exactly, without AI, and name the concept it tests."""
+"""Mark a sum exactly, without AI. It overrules the AI wherever a question is a plain sum."""
 import ast
 import re
 import unicodedata
@@ -13,7 +13,6 @@ _WHOLE_SUM = re.compile(r"^(\d+)\s*([+\-*/])\s*(\d+)$")
 
 @dataclass(frozen=True)
 class Mark:
-    concept: str
     correct: bool
     expected: str
 
@@ -35,22 +34,6 @@ def _clean(text):
 def _fraction(text):
     top, bottom = text.split("/")
     return Fraction(int(top), int(bottom))
-
-
-def _carries(a, b):
-    while a and b:
-        if a % 10 + b % 10 > 9:
-            return True
-        a, b = a // 10, b // 10
-    return False
-
-
-def _borrows(a, b):
-    while b:
-        if a % 10 < b % 10:
-            return True
-        a, b = a // 10, b // 10
-    return False
 
 
 _VALUE = r"\d+(?:\s*/\s*\d+)?"
@@ -76,8 +59,7 @@ def _mark_comparison(question, answer):
         except ValueError:
             return None
     expected = "<" if a < b else ">" if a > b else "="
-    concept = "compare_frac" if "/" in match[0] else "compare_whole"
-    return Mark(concept, signs[0] == expected, expected)
+    return Mark(signs[0] == expected, expected)
 
 
 def _whole_numbers(text):
@@ -96,7 +78,7 @@ def _mark_ordering(question, answer):
     if len(numbers) < 3 or not given:
         return None
     expected = sorted(numbers, reverse=bool(descending))
-    return Mark("compare_whole", given == expected, ", ".join(map(str, expected)))
+    return Mark(given == expected, ", ".join(map(str, expected)))
 
 
 def _evaluate(node):
@@ -135,33 +117,25 @@ def _mixed_fractions(text):
 
 
 def _parse(question):
-    """Return (concept, expected answer) or None if this is not a sum we can mark."""
+    """The exact answer, or None if this is not a sum we can mark."""
     text = _clean(question)
     try:
         if match := _FRACTION_SUM.match(text):
-            left, right = match[1], match[3]
-            same = int(left.split("/")[1]) == int(right.split("/")[1])
-            a, b = _fraction(left), _fraction(right)
-            return ("frac_same" if same else "frac_diff"), (a + b if match[2] == "+" else a - b)
+            a, b = _fraction(match[1]), _fraction(match[3])
+            return a + b if match[2] == "+" else a - b
         if not (match := _WHOLE_SUM.match(text)):
-            value = _mixed_fractions(text)
-            return None if value is None else ("frac_mixed", value)
+            return _mixed_fractions(text)
         a, sign, b = int(match[1]), match[2], int(match[3])
-        if sign == "+":
-            return ("add_carry" if _carries(a, b) else "add_basic"), Fraction(a + b)
-        if sign == "-":
-            if b > a:
-                return None
-            return ("sub_borrow" if _borrows(a, b) else "sub_basic"), Fraction(a - b)
-        if sign == "*":
-            return ("mul_tables" if max(a, b) <= 10 else "mul_multi"), Fraction(a * b)
-        return ("div_facts" if b <= 10 and a <= 10 * b else "div_long"), Fraction(a, b)
+        if sign == "-" and b > a:
+            return None
+        return {"+": lambda: Fraction(a + b), "-": lambda: Fraction(a - b),
+                "*": lambda: Fraction(a * b), "/": lambda: Fraction(a, b)}[sign]()
     except ZeroDivisionError:
         return None
 
 
 def mark(question, answer):
-    """Mark one sum. None means a teacher must look: unreadable, blank or not a plain sum."""
+    """Mark one sum. None if it is blank, unreadable or not a plain sum."""
     if answer is None:
         return None
     try:
@@ -170,13 +144,14 @@ def mark(question, answer):
         return None
     if special:
         return special
-    parsed = _parse(question)
-    if parsed is None:
+    expected = _parse(question)
+    if expected is None:
         return None
-    concept, expected = parsed
+    whole = _WHOLE_SUM.match(_clean(question))
+    divided = whole if whole and whole[2] == "/" else None
     text = _clean(answer)
     if remainder := re.fullmatch(r"(\d+)\s*[rR]\s*(\d+)", text):
-        divisor = int(_WHOLE_SUM.match(_clean(question))[3]) if concept.startswith("div_") else 0
+        divisor = int(divided[3]) if divided else 0
         if not divisor:
             return None
         given = int(remainder[1]) + Fraction(int(remainder[2]), divisor)
@@ -188,17 +163,9 @@ def mark(question, answer):
             return None
     else:
         return None
-    if concept.startswith("div") and expected.denominator != 1:
-        a, b = (int(n) for n in _WHOLE_SUM.match(_clean(question)).group(1, 3))
+    if divided and expected.denominator != 1:
+        a, b = int(divided[1]), int(divided[3])
         shown = f"{a // b} r {a % b}"
     else:
         shown = str(expected)
-    return Mark(concept, correct, shown)
-
-
-def concept_of(question):
-    """The concept a question tests, or None if we cannot mark it."""
-    if _COMPARE.match(_plain(question).replace(",", "")):
-        return "compare_frac" if "/" in question else "compare_whole"
-    parsed = _parse(question)
-    return parsed[0] if parsed else None
+    return Mark(correct, shown)

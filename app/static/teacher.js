@@ -1,0 +1,383 @@
+// The teacher's side: scan the pile, settle doubts, see today's groups, and look at each child.
+import { activityPath, api, art, button, childOf, during, el, go, header, nameOf, notice, read, saved, saveScan, state, sync } from "./core.js";
+import { openCamera, takePhoto } from "./camera.js";
+import { face, icon, LOOKS, topicMap } from "./draw.js";
+import { canListen, listen, stopListening, voiceUrl } from "./sound.js";
+import { language, spoken, t } from "./text.js";
+
+const CLASSES = [1, 2, 3, 4, 5, 6, 7, 8];
+const SAMPLES = [1, 2, 3, 4];
+
+const nav = (here) => el("nav", {}, [["today", "home"], ["children", "children"], ["teach", "map"]].map(([place, picture]) =>
+  el("button", { type: "button", onclick: () => go(place), ...(place === here ? { "aria-current": "page" } : {}) }, art(icon(picture)), t(place))));
+
+function straps() {
+  const lines = [];
+  if (state.offline) lines.push(t("offline"));
+  if (state.waiting.length) lines.push(t(state.limited ? "photos_limit" : "photos_waiting", { n: state.waiting.length }));
+  return lines.length ? [el("p", { className: "strap", role: "status" }, lines.join(" "))] : [];
+}
+
+const usualClass = () => {
+  const levels = state.school.students.map((s) => s.class_level).sort();
+  return levels[Math.floor(levels.length / 2)] ?? 3;
+};
+const classChoice = (level) => el("select", {}, CLASSES.map((n) => el("option", { value: n, selected: n === level }, t("class_n", { n }))));
+
+// A button that listens, then hands over what it heard.
+function microphone(onHeard, label = t("speak"), kind = "name") {
+  if (!canListen) return null;
+  const control = el("button", { type: "button", className: "mic", "aria-label": label }, art(icon("mic")));
+  control.onclick = async () => {
+    if (stopListening) return stopListening(true);
+    try {
+      const text = await listen(kind, (now) => {
+        control.classList.toggle("recording", now === "on");
+        control.disabled = now === "busy";
+        control.replaceChildren(art(icon(now === "on" ? "stop" : "mic")));
+      });
+      if (text) onHeard(text);
+      else if (text === "") notice(t("not_heard"));
+    } catch (error) {
+      notice(t(error.name === "NotAllowedError" || error.name === "NotFoundError" ? "no_mic" : "no_net"));
+    } finally {
+      control.classList.remove("recording");
+      control.disabled = false;
+      control.replaceChildren(art(icon("mic")));
+    }
+  };
+  return control;
+}
+
+// ---- Today ----
+
+const groupId = (group) => `${group.skill}/${group.kind}`;
+
+function today() {
+  const { school } = state;
+  const reading = school.scans.filter((scan) => scan.status === "reading").length;
+  const failed = school.scans.filter((scan) => scan.status === "failed");
+  const better = school.students.filter((s) => s.gains.some((gain) => gain.after > gain.before)).length;
+  const compared = school.students.filter((s) => s.gains.length).length;
+  const groups = school.groups.map((group) => el("button", { type: "button", className: "card", onclick: () => go(`group/${groupId(group)}`) },
+    el("div", { className: "row" }, el("h3", { className: "grow" }, nameOf(group.skill)), el("span", { className: `tag ${group.kind}` }, t(`kind_${group.kind}`))),
+    el("div", { className: "row" }, el("span", { className: "faces" }, group.students.slice(0, 5).map((id) => art(face(childOf(id).look)))),
+      el("span", { className: "soft" }, t("n_children", { n: group.students.length })))));
+  const again = failed.length ? button("plain", `${t("unread", { n: failed.length })}. ${t("read_again")}`, () => during(again, async () => {
+    for (const scan of failed) {
+      await api(`/scans/${scan.id}/retry?language=${language}`, { method: "POST" })
+        .catch((error) => { if (error.status !== 409) throw error; return api(`/scans/${scan.id}/remove`, { method: "POST" }); });
+    }
+    await sync();
+  })) : null;
+  return { parts: [
+    header(t("today"), { back: "who", lines: () => [t("groups_today"), ...school.groups.map((g) => `${nameOf(g.skill)}. ${g.students.map((id) => childOf(id).name).join(", ")}`)] }),
+    ...straps(),
+    el("main", {},
+      button("go", t("scan"), () => go("scan"), "camera"),
+      reading ? el("p", { className: "card", role: "status" }, t("reading_n", { n: reading })) : null,
+      school.asks.length ? el("button", { type: "button", className: "card sunny", onclick: () => go("doubts") },
+        el("div", { className: "row" }, el("h3", { className: "grow" }, t("need_help", { n: school.asks.length })), art(icon("play")))) : null,
+      again,
+      el("h2", {}, t("groups_today")), groups.length ? groups : el("p", { className: "soft" }, t("no_groups")),
+      compared ? el("p", { className: "card" }, t("better", { n: better, all: compared })) : null),
+    nav("today")] };
+}
+
+// ---- Scanning a pile ----
+
+function scan() {
+  const taken = [];
+  const video = el("video", { playsInline: true, muted: true });
+  const strip = el("div", { className: "strip", role: "status" });
+  const count = el("span", {});
+  const toast = el("p", { className: "toast", hidden: true });
+  const view = el("div", { className: "camera" }, video, toast);
+  let close = null, left = false, refused = 0;
+
+  const update = () => {
+    count.textContent = t("n_scanned", { n: taken.length });
+    strip.replaceChildren(...(taken.length ? [...taken].reverse().map((id, n) => {
+      const found = state.school.scans.find((s) => s.upload === id);
+      const child = found && childOf(found.student);
+      const [look, words] = found?.status === "failed" ? ["doubt", t("again")]
+        : found?.status === "read" ? child ? ["", `✓ ${child.name}`] : ["doubt", `? ${found.name}`] : ["wait", `${taken.length - n} …`];
+      return el("span", { className: look }, words);
+    }) : [t("scan_hint")]));
+  };
+  const add = async (source, check = true) => {
+    toast.hidden = true;
+    const photo = await takePhoto(source);
+    if (photo.problem && check && ++refused < 3) { // a poor camera may never do better, so the third try is kept
+      toast.textContent = t(photo.problem);
+      toast.hidden = false;
+      navigator.vibrate?.(200);
+      return;
+    }
+    refused = 0;
+    taken.push(await saveScan(photo.blob));
+    update();
+  };
+  const shoot = el("button", { type: "button", className: "shoot", "aria-label": t("take_photo"), onclick: () => {
+    view.classList.remove("flash");
+    void view.offsetWidth; // starts the flash again
+    view.classList.add("flash");
+    during(shoot, () => add(video));
+  } });
+  const files = el("input", { type: "file", accept: "image/*", multiple: true, className: "file", onchange: async () => {
+    for (const file of files.files) await add(file).catch(() => notice(t("no_net")));
+    files.value = "";
+  } });
+  const choose = () => el("label", { className: "plain button" }, t("choose_photos"), files);
+  const samples = button("plain", t("sample_pages"), () => during(samples, async () => {
+    for (const n of SAMPLES) await add(await (await fetch(`/samples/${n}.jpg`)).blob(), false);
+  }));
+  const ask = el("div", { className: "ask" }, el("p", {}, t("scan_help")), choose(), state.school.teacher.demo ? samples : null);
+  view.append(ask);
+  shoot.disabled = true;
+  (async () => {
+    try {
+      close = await openCamera(video);
+      if (left) return close();
+      shoot.disabled = false;
+      ask.replaceChildren();
+      ask.className = "";
+      if (state.school.teacher.demo) strip.before(samples);
+    } catch (error) {
+      console.error(error);
+      ask.prepend(el("p", {}, t("no_camera")));
+    }
+  })();
+  update();
+  return { update, leave: () => { left = true; close?.(); }, parts: [
+    header(t("scan_title"), { back: "today", look: "dark", lines: () => [t("scan_help")] }), view, strip,
+    el("div", { className: "shutter" }, count, shoot, button("plain", t("finish"), () => go(state.school.asks.length ? "doubts" : "today")))] };
+}
+
+// ---- Doubts, one at a time ----
+
+const skipped = new Set();
+const askId = (ask) => `${ask.kind}-${ask.scan}-${ask.item ?? ""}`;
+
+function pagePhoto(scanId, y) {
+  const image = el("img", { src: `/api/scans/${scanId}/photo`, alt: "" });
+  const box = el("div", { className: "photo", tabIndex: 0 }, image);
+  image.onload = () => { box.scrollTop = y === undefined ? 0 : image.offsetHeight * y / 100 - box.offsetHeight / 2; };
+  image.onclick = (event) => { // a tap makes that part of the page larger
+    const across = event.offsetX / image.offsetWidth, down = event.offsetY / image.offsetHeight;
+    box.classList.toggle("big");
+    box.scrollTo(across * image.offsetWidth - box.offsetWidth / 2, down * image.offsetHeight - box.offsetHeight / 2);
+  };
+  image.onerror = () => box.replaceWith(el("p", { className: "soft" }, t(state.offline ? "offline" : "photo_gone")));
+  return box;
+}
+
+function doubts() {
+  const left = state.school.asks.filter((ask) => !skipped.has(askId(ask)));
+  const ask = left[0];
+  if (!ask) {
+    return { parts: [header(t("your_help"), { back: "today" }), el("main", {}, el("div", { className: "end" },
+      el("h2", {}, t("all_checked")), el("p", { className: "big" }, String(state.school.marked)), el("p", {}, t("answers_marked")),
+      button("go", t("see_groups"), () => go("today"))))] };
+  }
+  const settle = (path, json) => async (event) => during(event.currentTarget, async () => {
+    await api(`/scans/${ask.scan}/${path}`, json ? { json } : { method: "POST" });
+    state.school.asks = state.school.asks.filter((other) => (path === "settle" || path === "whose" ? askId(other) !== askId(ask) : other.scan !== ask.scan));
+    if (path === "whose") await sync(); // the page's other doubts now have a name
+    go("doubts");
+    if (path !== "whose") sync();
+  });
+  const skip = button("plain", t("cant_tell"), () => { skipped.add(askId(ask)); go("doubts"); });
+  const choice = (label, path, json, look = "") => el("button", { type: "button", className: `answer ${look}`, onclick: settle(path, json) }, label || t("blank"));
+  const child = childOf(ask.student)?.name || ask.name || t("the_child");
+  let title, parts;
+  if (ask.kind === "name") {
+    title = t("whose");
+    const name = el("input", { "aria-label": t("add_children") });
+    const level = classChoice(usualClass());
+    const addNew = button("go", ask.name ? t("add_name", { name: ask.name }) : t("add"), () => {
+      const chosen = ask.name || name.value.trim();
+      if (chosen) settle("whose", { new_name: chosen, class_level: Number(level.value) })({ currentTarget: addNew }); else name.focus();
+    }, "add");
+    const adding = [ask.name ? null : el("h2", {}, t("add_children")), ask.name ? null : el("div", { className: "field" }, name, microphone((text) => { name.value = text; })), level, addNew];
+    parts = [ask.name ? el("p", {}, t("name_written", { name: ask.name })) : null, ...(ask.name ? adding : []),
+      el("div", { className: "pick" }, state.school.students.map((s) => el("button", { type: "button", onclick: settle("whose", { student_id: s.id }) }, art(face(s.look)), s.name))),
+      ...(ask.name ? [] : adding), skip];
+  } else if (ask.kind === "page") {
+    title = t("hard_page");
+    parts = [el("p", {}, child),
+      button("go", t("again"), async () => { if (await settle("remove")({ currentTarget: skip }), !state.school.asks.includes(ask)) go("scan"); }, "camera"),
+      button("plain", t("keep_clear"), settle("accept")), button("plain", t("throw"), settle("remove")), skip];
+  } else if (ask.kind === "mark") {
+    title = t("is_right");
+    parts = [el("p", { className: "sum" }, ask.question), el("p", { className: "sum" }, ask.options[0]),
+      el("div", { className: "two" }, choice(t("right"), "settle", { item: ask.item, correct: true }, "yes"), choice(t("wrong"), "settle", { item: ask.item, correct: false }, "no")), skip];
+  } else {
+    title = t("wrote_what", { name: child });
+    const other = el("input", { "aria-label": t("something_else") });
+    const form = el("form", { hidden: true, onsubmit: (event) => {
+      event.preventDefault();
+      settle("settle", { item: ask.item, wrote: other.value })({ currentTarget: event.submitter });
+    } }, el("div", { className: "field" }, other, el("button", { className: "mic", "aria-label": t("next") }, "✓")));
+    parts = [el("p", { className: "sum" }, ask.question),
+      el("div", { className: "two" }, ask.options.map((option) => choice(option, "settle", { item: ask.item, wrote: option }))),
+      button("plain", t("something_else"), () => { form.hidden = false; other.focus(); }), form,
+      button("plain", t("cant_tell"), settle("settle", { item: ask.item, wrote: null }))];
+  }
+  return { update: null, parts: [header(t("your_help"), { back: "today", lines: () => [title, ask.question] }), el("main", {},
+    el("p", { className: "soft" }, t("others_done", { n: left.length })), pagePhoto(ask.scan, ["answer", "mark"].includes(ask.kind) ? ask.y : undefined),
+    el("h2", {}, title), ...parts.filter(Boolean))] };
+}
+
+// ---- A group to teach ----
+
+function group(skill, kind) {
+  const found = state.school.groups.find((g) => g.skill === skill && g.kind === kind);
+  if (!found) return today();
+  const box = el("div", { className: "card" }, el("p", { className: "soft" }, t("preparing")));
+  let lines = [];
+  const load = async () => {
+    try {
+      const plan = await saved(activityPath(found));
+      lines = [plan.why, ...plan.do];
+      box.replaceChildren(el("h2", {}, t("why_wrong")), el("p", {}, plan.why), el("h2", {}, t("do_this")), el("ol", {}, plan.do.map((step) => el("li", {}, step))),
+        button("plain", t("hear_steps"), () => read(...lines), "say"));
+    } catch (error) {
+      console.error(error);
+      box.replaceChildren(el("p", {}, t("needs_internet")), button("plain", t("try_again"), load));
+    }
+  };
+  load();
+  return { update: null, parts: [header(nameOf(skill), { back: "today", lines: () => lines }), ...straps(), el("main", {},
+    el("div", { className: "pick" }, found.students.map((id) => el("button", { type: "button", onclick: () => go(`child/${id}`) }, art(face(childOf(id).look)), childOf(id).name))),
+    button("go", t("start_lessons"), () => go(`pick/${groupId(found)}`), "play"), box), nav("today")] };
+}
+
+// ---- Children ----
+
+function children() {
+  return { parts: [header(t("children"), { back: "who" }), ...straps(), el("main", {}, button("go", t("add_children"), () => go("add"), "add"),
+    state.school.students.map((s) => el("button", { type: "button", className: "card", onclick: () => go(`child/${s.id}`) }, el("div", { className: "row" },
+      art(face(s.look)), el("div", { className: "grow" }, el("h3", {}, s.name), el("p", { className: "soft" }, s.next ? nameOf(s.next.skill) : t("all_known"))))))), nav("children")] };
+}
+
+function add() {
+  const names = el("textarea", { rows: 6, required: true });
+  const level = classChoice(usualClass());
+  const submit = button("go", t("add"), () => during(submit, async () => {
+    const list = names.value.split(/[\n,]/).map((name) => name.trim()).filter(Boolean);
+    if (!list.length) return names.focus();
+    await api("/students", { json: { names: list, class_level: Number(level.value) } });
+    await sync();
+    go("children");
+  }), "add");
+  return { update: null, parts: [header(t("add_children"), { back: "children", lines: () => [t("one_name")] }), el("main", {},
+    state.school.teacher.demo ? el("p", { className: "card sunny" }, t("demo_note")) : null,
+    el("label", { htmlFor: "names" }, t("one_name")), el("div", { className: "field" }, Object.assign(names, { id: "names" }),
+      microphone((text) => { names.value = `${names.value.trim()}\n${text}`.trim(); })), el("label", {}, t("class"), level), submit)] };
+}
+
+const bar = (label, right, all) => el("div", {}, el("div", { className: "row" }, el("span", { className: "grow" }, label), el("b", {}, `${right}/${all}`)),
+  el("div", { className: "progress" }, el("i", { style: `width: ${100 * right / all}%` })));
+
+// Sends the parents a spoken note, because many cannot read one.
+async function tellParents(student) {
+  const text = t("parent_text", { name: student.name, skill: nameOf(student.next.skill) });
+  const sound = await fetch(voiceUrl(spoken(text))).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+  const files = sound ? [new File([sound], `${student.id}.mp3`, { type: "audio/mpeg" })] : [];
+  try {
+    if (files.length && navigator.canShare?.({ files })) await navigator.share({ files, text });
+    else if (navigator.share) await navigator.share({ text });
+    else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+  } catch (error) {
+    if (error.name !== "AbortError") throw error;
+  }
+}
+
+function child(id) {
+  const student = childOf(id);
+  if (!student) return children();
+  const looks = el("div", { className: "pick", hidden: true }, Array.from({ length: LOOKS }, (_, look) => {
+    const one = el("button", { type: "button", "aria-label": `${look + 1}`, onclick: () => during(one, async () => {
+      await api(`/students/${student.id}`, { json: { look } });
+      looks.hidden = true;
+      await sync();
+    }) }, art(face(look)));
+    return one;
+  }));
+  const level = Object.assign(classChoice(student.class_level), { ariaLabel: t("class"), onchange: () => during(level, async () => {
+    await api(`/students/${student.id}`, { json: { class_level: Number(level.value) } });
+    level.blur();
+    await sync();
+  }) });
+  const parents = button("plain", t("parent_note"), () => during(parents, () => tellParents(student)), "send");
+  const steps = student.path.map(([skill, when], n) => el("div", { className: "step" }, el("span", { className: `dot ${when}` }, when === "known" ? "✓" : String(n + 1)),
+    el("div", {}, nameOf(skill), " ", when === "now" ? el("span", { className: "tag start" }, t(student.next.kind === "check" ? "now_check" : "now_teach"))
+      : el("span", { className: "tag" }, t(when)))));
+  return { parts: [header(student.name, { back: "children", lines: () => [student.name, student.next ? nameOf(student.next.skill) : t("all_known"), student.next?.slip] }), ...straps(), el("main", {},
+    el("div", { className: "row" }, art(face(student.look)), el("div", { className: "grow", style: "display: grid; gap: 8px" }, level,
+      button("plain", t("change_picture"), () => { looks.hidden = !looks.hidden; }))), looks,
+    student.next ? el("div", { className: "card" }, el("h2", {}, t("needs_first")), steps,
+      student.next.slip ? el("p", { className: "soft" }, `${t("mixes_up")}: ${student.next.slip}`) : null) : el("p", { className: "card" }, t("all_known")),
+    student.next ? button("go", t("five_minutes"), () => go(`lesson/${student.id}`), "play") : null,
+    el("div", { className: "card" }, el("h2", {}, t("helping")), student.gains.length ? student.gains.map((gain) => el("div", { className: "card" }, el("h3", {}, nameOf(gain.skill)),
+      bar(t("first_time"), gain.before, gain.size), bar(t("latest"), gain.after, gain.size))) : el("p", { className: "soft" }, t("not_yet"))),
+    student.page ? button("plain", t("last_page"), () => go(`page/${student.page}/${student.id}`)) : null,
+    student.next ? parents : null), nav("children")] };
+}
+
+function page(scanId, studentId) {
+  const list = el("ul", { className: "marks" }, el("li", {}, "…"));
+  const draw = (answers) => list.replaceChildren(...answers.map((item, n) => {
+    const mark = el("button", { type: "button", className: `mark${item.correct ? " yes" : ""}`, "aria-label": t(item.correct ? "right" : "wrong"), onclick: () => during(mark, async () => {
+      answers[n] = await api(`/scans/${scanId}/settle`, { json: { item: n, correct: !item.correct } });
+      draw(answers);
+      sync();
+    }) }, item.correct ? "✓" : "✗");
+    return el("li", { className: "card" }, el("div", { className: "row" }, el("div", { className: "grow" }, el("p", {}, `${item.question} `, el("b", {}, item.wrote || t("blank"))),
+      item.correct || !item.right ? null : el("p", { className: "soft" }, t("should_be", { answer: item.right }))), item.blank ? null : mark));
+  }));
+  api(`/scans/${scanId}`).then((scan) => draw(scan.answers)).catch(() => list.replaceChildren(el("li", {}, t("no_net"))));
+  return { update: null, parts: [header(childOf(studentId)?.name ?? "", { back: `child/${studentId}` }),
+    el("main", {}, pagePhoto(scanId), el("p", { className: "soft" }, t("tap_to_change")), list)] };
+}
+
+// ---- Any topic ----
+
+function teach(level = usualClass()) {
+  level = Number(level);
+  const { school } = state;
+  const topic = el("input", { maxLength: 100, placeholder: t("any_topic"), "aria-label": t("what_topic") });
+  const pickClass = Object.assign(classChoice(level), { onchange: () => go(`teach/${pickClass.value}`) });
+  const working = el("p", { className: "card", role: "status", hidden: true }, t("mapping"));
+  const choose = async (control, name) => {
+    working.hidden = false;
+    await during(control, async () => {
+      await api("/topics", { json: { topic: name, class_level: level } });
+      await sync();
+      document.activeElement?.blur();
+      go(`teach/${level}`);
+    });
+    working.hidden = true;
+  };
+  const submit = el("button", { className: "go" }, art(icon("map")), t("map_it"));
+  const form = el("form", { onsubmit: (event) => {
+    event.preventDefault();
+    if (topic.value.trim().length > 1) choose(submit, topic.value.trim());
+  } }, el("h2", {}, t("what_topic")), el("div", { className: "field" }, topic, microphone((text) => { topic.value = text; })), pickClass, submit);
+
+  const goal = school.goals.find((g) => g.class_level === level)?.skill;
+  const members = school.students.filter((s) => s.class_level === level);
+  const known = (skill) => members.length && members.filter((s) => s.states[skill] === "known").length * 2 > members.length;
+  const stateOf = (skill) => (known(skill) ? "known" : school.skills[skill].needs.every((need) => !school.skills[need] || known(need)) ? "now" : "later");
+  const map = goal ? el("div", { className: "card" }, el("h2", {}, nameOf(goal)), el("p", { className: "soft" }, t("class_goal", { n: level })),
+    art(topicMap(goal, school.skills, nameOf, stateOf)),
+    el("div", { className: "row" }, el("span", { className: "tag knows" }, t("most_know")), el("span", { className: "tag start" }, t("start_here")), el("span", { className: "tag" }, t("later")))) : null;
+  const ready = Object.keys(school.skills).filter((skill) => school.skills[skill].level === level && skill !== goal).slice(0, 8).map((skill) => {
+    const one = button("plain", nameOf(skill), () => choose(one, skill));
+    return one;
+  });
+  return { parts: [header(t("teach"), { back: "who", lines: () => [t("what_topic"), t("any_topic")] }), ...straps(), el("main", {}, working, map, form, ready), nav("teach")] };
+}
+
+export const screens = { today, scan, doubts, group, children, add, child, page, teach };

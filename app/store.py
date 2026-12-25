@@ -10,10 +10,11 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import psycopg
 from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 
 PG_SCHEMA = "chatr_sarvam"
+SEED = Path(__file__).parent / "seed.json"  # maps and lessons AI wrote earlier, so a new school starts with some
 TABLES = """
 CREATE TABLE IF NOT EXISTS teachers (
     id INTEGER PRIMARY KEY, name TEXT NOT NULL, salt BLOB NOT NULL, password BLOB NOT NULL,
@@ -23,17 +24,28 @@ CREATE TABLE IF NOT EXISTS sessions (
     token TEXT PRIMARY KEY, teacher_id INTEGER NOT NULL REFERENCES teachers(id), expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS students (
     id INTEGER PRIMARY KEY, teacher_id INTEGER REFERENCES teachers(id), name TEXT NOT NULL, class_level INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS pages (
-    id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id),
-    media_type TEXT NOT NULL, status TEXT NOT NULL, readings TEXT NOT NULL DEFAULT '[]', upload_id TEXT,
-    created TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS photos (
-    page_id INTEGER PRIMARY KEY REFERENCES pages(id), photo BLOB NOT NULL);
-CREATE TABLE IF NOT EXISTS answers (
-    id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id),
-    page_id INTEGER NOT NULL REFERENCES pages(id), question TEXT NOT NULL, answer TEXT NOT NULL,
-    concept TEXT, correct INTEGER NOT NULL)
+CREATE TABLE IF NOT EXISTS skills (
+    skill TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS writings (
+    kind TEXT NOT NULL, skill TEXT NOT NULL, language TEXT NOT NULL, body TEXT NOT NULL,
+    PRIMARY KEY (kind, skill, language));
+CREATE TABLE IF NOT EXISTS goals (
+    teacher_id INTEGER NOT NULL REFERENCES teachers(id), skill TEXT NOT NULL, class_level INTEGER NOT NULL,
+    PRIMARY KEY (teacher_id, skill, class_level));
+CREATE TABLE IF NOT EXISTS scans (
+    id INTEGER PRIMARY KEY, teacher_id INTEGER NOT NULL REFERENCES teachers(id), student_id INTEGER REFERENCES students(id),
+    upload_id TEXT NOT NULL UNIQUE, status TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', answers TEXT NOT NULL DEFAULT '[]',
+    photo BLOB, created TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS evidence (
+    id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id), skill TEXT NOT NULL,
+    correct INTEGER NOT NULL, source TEXT NOT NULL, slip TEXT NOT NULL DEFAULT '',
+    origin TEXT NOT NULL, item INTEGER NOT NULL, created TEXT NOT NULL, UNIQUE (origin, item));
+CREATE INDEX IF NOT EXISTS evidence_by_student ON evidence (student_id);
+CREATE TABLE IF NOT EXISTS voices (
+    voice TEXT PRIMARY KEY, sound BLOB NOT NULL)
 """
+
+_pools = {}
 
 
 def folder():
@@ -52,12 +64,19 @@ class _Postgres:
         return self.connection.execute(sql.replace("?", "%s"), values)
 
 
+def _pool(url):
+    # Opening a connection takes several round trips, so a few are kept open.
+    if url not in _pools:
+        _pools[url] = ConnectionPool(url, min_size=1, max_size=5, open=True, check=ConnectionPool.check_connection, kwargs={
+            "row_factory": dict_row, "connect_timeout": 10, "options": f"-c search_path={PG_SCHEMA}"})
+    return _pools[url]
+
+
 @contextmanager
 def connect():
     """One transaction: saved if the block finishes, undone if it fails."""
     if url := os.environ.get("DATABASE_URL"):
-        with psycopg.connect(url, row_factory=dict_row, connect_timeout=10,
-                             options=f"-c search_path={PG_SCHEMA}") as connection:
+        with _pool(url).connection() as connection:
             yield _Postgres(connection)
         return
     db = sqlite3.connect(folder() / "app.db", timeout=10)
@@ -70,54 +89,110 @@ def connect():
         db.close()
 
 
+def _columns(db, table):
+    if isinstance(db, _Postgres):
+        rows = db.execute("SELECT column_name AS name FROM information_schema.columns WHERE table_schema = ? AND table_name = ?",
+                          (PG_SCHEMA, table))
+    else:
+        rows = db.execute(f"PRAGMA table_info({table})")
+    return {row["name"] for row in rows}
+
+
 def set_up():
     with connect() as db:
         tables = TABLES
         if isinstance(db, _Postgres):
             db.execute(f"CREATE SCHEMA IF NOT EXISTS {PG_SCHEMA}")
-            tables = tables.replace("id INTEGER PRIMARY KEY,", "id SERIAL PRIMARY KEY,").replace("BLOB", "BYTEA")
-            tables = tables.replace("page_id SERIAL", "page_id INTEGER")
+            tables = tables.replace(" id INTEGER PRIMARY KEY,", " id SERIAL PRIMARY KEY,").replace("BLOB", "BYTEA")
         for statement in tables.split(";"):
             db.execute(statement)
         # Columns added since the first version.
-        for table, column, kind in (("pages", "upload_id", "TEXT"),
-                                    ("students", "teacher_id", "INTEGER REFERENCES teachers(id)"),
+        for table, column, kind in (("students", "teacher_id", "INTEGER REFERENCES teachers(id)"),
+                                    ("students", "look", "INTEGER NOT NULL DEFAULT 0"),
                                     ("teachers", "demo_until", "INTEGER NOT NULL DEFAULT 0")):
-            if isinstance(db, _Postgres):
-                db.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {kind}")
-            elif column not in {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}:
+            if column not in _columns(db, table):
                 db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
-        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS one_page_per_upload ON pages (upload_id)")
+        # The first version kept its answers in three tables that nothing uses now. They stay, except for
+        # demo children, whose rows would stop an old demo from being deleted.
+        if _columns(db, "pages"):
+            pages = """SELECT pages.id FROM pages JOIN students ON students.id = student_id
+                       JOIN teachers ON teachers.id = teacher_id WHERE demo_until > 0"""
+            db.execute(f"DELETE FROM photos WHERE page_id IN ({pages})")
+            db.execute(f"DELETE FROM answers WHERE page_id IN ({pages})")
+            db.execute(f"DELETE FROM pages WHERE id IN ({pages})")
         # A page still being read when the server stopped will never finish.
-        db.execute("UPDATE pages SET status = 'failed' WHERE status = 'reading'")
+        db.execute("UPDATE scans SET status = 'failed' WHERE status = 'reading'")
+        if SEED.exists() and not db.execute("SELECT 1 AS found FROM skills LIMIT 1").fetchone():
+            seed = json.loads(SEED.read_text(encoding="utf-8"))
+            _save_skills(db, seed["skills"])
+            for kind, skill, language, body in seed["writings"]:
+                _save_writing(db, kind, skill, language, body)
 
 
 def time_text(days_ago=0):
     return (datetime.now(timezone.utc) - timedelta(days=days_ago)).strftime("%Y-%m-%d %H:%M:%S")
 
 
-def photo(page_id):
+def _text(value):
+    return json.dumps(value, ensure_ascii=False)
+
+
+def skills():
+    """Every skill on the map: {id: {mr, hi, en, level, needs}}."""
     with connect() as db:
-        row = db.execute("SELECT photo FROM photos WHERE page_id = ?", (page_id,)).fetchone()
-    return bytes(row["photo"]) if row else None
+        return {row["skill"]: json.loads(row["body"]) for row in db.execute("SELECT * FROM skills")}
 
 
-def history(db, student_id):
-    rows = db.execute("SELECT concept, correct FROM answers WHERE student_id = ? AND concept IS NOT NULL ORDER BY id",
-                      (student_id,))
-    return [(row["concept"], bool(row["correct"])) for row in rows]
+def _save_skills(db, new):
+    for skill, body in new.items():
+        db.execute("INSERT INTO skills (skill, body) VALUES (?, ?) ON CONFLICT DO NOTHING", (skill, _text(body)))
 
 
-def class_history(db, teacher_id):
-    """Every child's history, by child, in one query."""
+def save_skills(new):
+    with connect() as db:
+        _save_skills(db, new)
+
+
+def writing(kind, skill, language):
+    with connect() as db:
+        row = db.execute("SELECT body FROM writings WHERE kind = ? AND skill = ? AND language = ?",
+                         (kind, skill, language)).fetchone()
+    return json.loads(row["body"]) if row else None
+
+
+def _save_writing(db, kind, skill, language, body):
+    db.execute("INSERT INTO writings (kind, skill, language, body) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
+               (kind, skill, language, _text(body)))
+
+
+def save_writing(kind, skill, language, body):
+    with connect() as db:
+        _save_writing(db, kind, skill, language, body)
+
+
+def voice(key):
+    with connect() as db:
+        row = db.execute("SELECT sound FROM voices WHERE voice = ?", (key,)).fetchone()
+    return bytes(row["sound"]) if row else None
+
+
+def save_voice(key, sound):
+    with connect() as db:
+        db.execute("INSERT INTO voices (voice, sound) VALUES (?, ?) ON CONFLICT DO NOTHING", (key, sound))
+
+
+def add_evidence(db, student_id, skill, correct, source, slip, origin, item):
+    """Save one answer. The same answer sent twice counts once, and a changed mark replaces the old one."""
+    db.execute("""INSERT INTO evidence (student_id, skill, correct, source, slip, origin, item, created)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                  ON CONFLICT (origin, item) DO UPDATE SET correct = excluded.correct, slip = excluded.slip""",
+               (student_id, skill, int(correct), source, slip, origin, item, time_text()))
+
+
+def class_evidence(db, teacher_id):
+    """Every answer from every child, by child, in one query."""
     result = {}
-    for row in db.execute("""SELECT student_id, concept, correct FROM answers JOIN students ON students.id = student_id
-                             WHERE teacher_id = ? AND concept IS NOT NULL ORDER BY answers.id""", (teacher_id,)):
-        result.setdefault(row["student_id"], []).append((row["concept"], bool(row["correct"])))
+    for row in db.execute("""SELECT student_id, skill, correct, source, slip FROM evidence
+                             JOIN students ON students.id = student_id WHERE teacher_id = ? ORDER BY evidence.id""", (teacher_id,)):
+        result.setdefault(row["student_id"], []).append((row["skill"], bool(row["correct"]), row["source"], row["slip"]))
     return result
-
-
-def finish_reading(page_id, status, readings=()):
-    with connect() as db:
-        db.execute("UPDATE pages SET status = ?, readings = ? WHERE id = ?",
-                   (status, json.dumps(list(readings), ensure_ascii=False), page_id))

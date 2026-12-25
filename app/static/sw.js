@@ -1,36 +1,23 @@
-// Lets the app open without internet. The network always comes first, so nobody is stuck on an old copy.
-const APP = "app-2";
-const PEOPLE = "people-1"; // one teacher's class; the page clears it when they sign out
+// Opens the app from the phone, so it starts at once and works without internet.
+const APP = "app-3";
 const VOICE = "voice-1";
-const FILES = ["/", "/style.css", "/app.js", "/text.js", "/queue.js", "/manifest.webmanifest", "/icon-192.png"];
+const FILES = ["/", "/style.css", "/app.js", "/core.js", "/teacher.js", "/learner.js", "/text.js", "/db.js", "/draw.js", "/camera.js", "/sound.js", "/baloo.woff2",
+  "/manifest.webmanifest", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
-  event.waitUntil(caches.open(APP).then((cache) => cache.addAll(FILES)));
+  event.waitUntil(caches.open(APP).then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: "reload" })))));
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    for (const name of await caches.keys()) if (![APP, PEOPLE, VOICE].includes(name)) await caches.delete(name);
+    for (const name of await caches.keys()) if (![APP, VOICE].includes(name)) await caches.delete(name);
     await self.clients.claim();
   })());
 });
 
-async function networkFirst(request, name) {
+async function savedFirst(request, name) {
   const cache = await caches.open(name);
-  try {
-    const response = await fetch(request);
-    if (response.ok) await cache.put(request, response.clone());
-    return response;
-  } catch (error) {
-    const saved = await cache.match(request);
-    if (saved) return saved;
-    throw error;
-  }
-}
-
-async function voiceFirstSaved(request) {
-  const cache = await caches.open(VOICE);
   const saved = await cache.match(request.url);
   if (saved) return saved;
   const response = await fetch(request.url);
@@ -38,13 +25,23 @@ async function voiceFirstSaved(request) {
   return response;
 }
 
+// Show the saved copy now, and fetch a newer one for next time.
+async function savedThenFresh(event) {
+  const cache = await caches.open(APP);
+  const saved = await cache.match(event.request, { ignoreSearch: true });
+  const fresh = fetch(event.request, { cache: "no-cache" }).then(async (response) => {
+    if (response.ok) await cache.put(event.request, response.clone());
+    return response;
+  });
+  if (!saved) return fresh;
+  event.waitUntil(fresh.catch(() => {}));
+  return saved;
+}
+
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== location.origin) return;
-  if (url.pathname === "/api/voice") event.respondWith(voiceFirstSaved(event.request));
-  else if (!url.pathname.startsWith("/api/")) event.respondWith(networkFirst(event.request, APP));
-  // Children's lists and progress are kept for offline use; their homework photos are not.
-  else if (["/api/me", "/api/progress"].includes(url.pathname) || url.pathname.startsWith("/api/students")) {
-    event.respondWith(networkFirst(event.request, PEOPLE));
-  }
+  // A sound player asks for part of a file, which a saved copy cannot give, so the whole recording is sent.
+  if (url.pathname === "/api/voice") event.respondWith(savedFirst(event.request, VOICE));
+  else if (!url.pathname.startsWith("/api/")) event.respondWith(savedThenFresh(event));
 });
