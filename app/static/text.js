@@ -3,6 +3,13 @@ export const LANGUAGES = { mr: "मराठी", hi: "हिन्दी", en: 
 
 const TEXT = {
   en: {
+    class_progress: "Class progress",
+    score: "First {before} of {size} right, now {after} of {size}",
+    class_score: "First {before}% right, now {after}% (children: {n})",
+    needs_help: "Needs practice: {names}",
+    have_learnt: "Learnt: {names}",
+    no_progress: "Nothing to show yet. Check a few pages of homework first.",
+    help_progress: "This shows each topic for the whole class. The topic where most children need practice is at the top. It compares each child's first answers with their latest answers.",
     sign_in: "Sign in",
     sign_up: "New teacher",
     sign_out: "Sign out",
@@ -37,6 +44,13 @@ const TEXT = {
     help_student: "Tap the green button and take a photo of the homework. Below it is the topic to practise next.",
   },
   mr: {
+    class_progress: "वर्गाची प्रगती",
+    score: "सुरुवातीला {size} पैकी {before} बरोबर, आता {size} पैकी {after}",
+    class_score: "सुरुवातीला {before}% बरोबर, आता {after}% (मुले: {n})",
+    needs_help: "सराव हवा: {names}",
+    have_learnt: "शिकून झाले: {names}",
+    no_progress: "अजून दाखवण्यासारखे काही नाही. आधी गृहपाठाची काही पाने तपासा.",
+    help_progress: "इथे संपूर्ण वर्गाचा प्रत्येक विषय दिसतो. जास्त मुलांना सराव हवा असलेला विषय सर्वात वर आहे. प्रत्येक मुलाची सुरुवातीची उत्तरे आणि आताची उत्तरे यांची तुलना केली आहे.",
     sign_in: "साइन इन करा",
     sign_up: "नवीन शिक्षक",
     sign_out: "साइन आउट",
@@ -71,6 +85,13 @@ const TEXT = {
     help_student: "हिरवे बटण दाबा आणि गृहपाठाचा फोटो काढा. त्याखाली पुढे कशाचा सराव करायचा ते दिले आहे.",
   },
   hi: {
+    class_progress: "कक्षा की प्रगति",
+    score: "शुरू में {size} में से {before} सही, अब {size} में से {after}",
+    class_score: "शुरू में {before}% सही, अब {after}% (बच्चे: {n})",
+    needs_help: "अभ्यास चाहिए: {names}",
+    have_learnt: "सीख लिया: {names}",
+    no_progress: "अभी दिखाने को कुछ नहीं है। पहले होमवर्क के कुछ पन्ने जाँचें।",
+    help_progress: "यहाँ पूरी कक्षा का हर विषय दिखता है। जिस विषय में सबसे ज़्यादा बच्चों को अभ्यास चाहिए, वह सबसे ऊपर है। हर बच्चे के शुरू के उत्तरों की तुलना अब के उत्तरों से की गई है।",
     sign_in: "साइन इन करें",
     sign_up: "नए शिक्षक",
     sign_out: "साइन आउट",

@@ -105,6 +105,15 @@ def history(db, student_id):
     return [(row["concept"], bool(row["correct"])) for row in rows]
 
 
+def class_history(db, teacher_id):
+    """Every child's history, by child, in one query."""
+    result = {}
+    for row in db.execute("""SELECT student_id, concept, correct FROM answers JOIN students ON students.id = student_id
+                             WHERE teacher_id = ? AND concept IS NOT NULL ORDER BY answers.id""", (teacher_id,)):
+        result.setdefault(row["student_id"], []).append((row["concept"], bool(row["correct"])))
+    return result
+
+
 def finish_reading(page_id, status, readings=()):
     with connect() as db:
         db.execute("UPDATE pages SET status = ?, readings = ? WHERE id = ?",

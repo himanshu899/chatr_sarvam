@@ -44,7 +44,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname === "/api/voice") event.respondWith(voiceFirstSaved(event.request));
   else if (!url.pathname.startsWith("/api/")) event.respondWith(networkFirst(event.request, APP));
   // Children's lists and progress are kept for offline use; their homework photos are not.
-  else if (url.pathname === "/api/me" || url.pathname.startsWith("/api/students")) {
+  else if (["/api/me", "/api/progress"].includes(url.pathname) || url.pathname.startsWith("/api/students")) {
     event.respondWith(networkFirst(event.request, PEOPLE));
   }
 });

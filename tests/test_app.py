@@ -152,7 +152,7 @@ def test_every_language_has_every_text():
 def test_everything_needs_a_sign_in(client, student):
     page = upload(client, student).json()["id"]
     client.post("/api/sign-out")
-    for path in ("me", "students", f"students/{student}", f"pages/{page}", f"pages/{page}/photo", "voice?language=mr&text=a"):
+    for path in ("me", "students", f"students/{student}", f"pages/{page}", f"pages/{page}/photo", "voice?language=mr&text=a", "progress"):
         assert client.get(f"/api/{path}").status_code == 401, path
     for path in ("students", f"students/{student}/pages", f"pages/{page}/retry", f"pages/{page}/confirm", "mark"):
         assert client.post(f"/api/{path}", json={}).status_code == 401, path
@@ -202,3 +202,21 @@ def test_photos_are_limited_each_day(client, student, monkeypatch):
     monkeypatch.setattr(main, "PAGES_A_DAY", 1)
     assert upload(client, student).status_code == 201
     assert upload(client, student).status_code == 429
+
+
+def test_class_progress_covers_only_this_teachers_class(client, student):
+    def check(child, *results):
+        page = upload(client, child).json()["id"]
+        client.post(f"/api/pages/{page}/confirm", json={"answers": [
+            {"question": "12 + 13", "answer": "25" if right else "24"} for right in results]})
+
+    other = client.post("/api/students", json={"name": "Om", "class_level": 3}).json()["id"]
+    check(student, False, False, True)
+    check(student, True, True, True)
+    check(other, False, False, False)
+    assert client.get("/api/progress").json() == [{"id": "add_basic", "learnt": ["Asha"], "weak": ["Om"],
+                                                   "before": 33, "after": 100, "measured": 1}]
+    topics = {t["id"]: t["score"] for t in client.get(f"/api/students/{student}").json()["topics"]}
+    assert topics["add_basic"] == [1, 3, 3] and topics["sub_basic"] is None
+    join(client, "Ravi")
+    assert client.get("/api/progress").json() == []

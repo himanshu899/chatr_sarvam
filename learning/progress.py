@@ -18,6 +18,21 @@ def status(history):
     return result
 
 
+def before_and_after(history):
+    """How each concept's earliest answers compare with its latest, as (right, right, out of).
+
+    The two groups never overlap and are the same size, up to RECENT answers each.
+    A concept is left out until there are enough answers for both.
+    """
+    result = {}
+    for concept in CONCEPTS:
+        answers = [correct for name, correct in history if name == concept]
+        size = min(RECENT, len(answers) // 2)
+        if size >= MIN_ANSWERS:
+            result[concept] = (sum(answers[:size]), sum(answers[-size:]), size)
+    return result
+
+
 def next_concept(history, class_level):
     """Return (concept, reason, weak concept), or None when everything up to this class is learnt.
 

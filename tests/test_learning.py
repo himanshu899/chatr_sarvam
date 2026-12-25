@@ -3,7 +3,7 @@ import pytest
 from learning.concepts import CONCEPTS, learning_order
 from learning.marking import concept_of, mark
 from learning.practice import practice
-from learning.progress import next_concept, status
+from learning.progress import before_and_after, next_concept, status
 
 
 def test_prerequisites_come_first():
@@ -96,3 +96,10 @@ def test_practice_tests_its_own_concept(concept):
     questions = practice(concept, seed=1)
     assert len(set(questions)) == 5
     assert all(concept_of(q) == concept for q in questions)
+
+
+def test_before_and_after_never_share_an_answer():
+    assert before_and_after(answers("add_basic", False, False, True, True, True)) == {}
+    assert before_and_after(answers("add_basic", False, False, True, True, True, True)) == {"add_basic": (1, 3, 3)}
+    history = answers("add_basic", *[False] * 5, *[True] * 7, False)
+    assert before_and_after(history) == {"add_basic": (0, 4, 5)}
