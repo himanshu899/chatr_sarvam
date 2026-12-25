@@ -220,7 +220,7 @@ export async function saved(path) {
 }
 export const lessonPath = (skill) => `/lesson?${new URLSearchParams({ skill, language })}`;
 export const activityPath = ({ skill, slip }) => `/activity?${new URLSearchParams({ skill, language, slip })}`;
-export const lessonLines = (lesson) => [...lesson.explain.map((slide) => slide.say), ...lesson.questions.map((q) => q.q)];
+const lessonLines = (lesson) => [...lesson.explain.map((slide) => slide.say), ...lesson.questions.flatMap((q) => [q.q, q.hint])].filter(Boolean);
 
 // A lower skill to go back to when a lesson is too hard: the nearest one that is not known yet, or simply the one before.
 export function easier(student, skill) {
@@ -232,6 +232,7 @@ let fetching = false;
 async function fetchLessons() {
   if (fetching || state.offline || !state.school) return;
   fetching = true;
+  const chosen = language; // the person may change it while this runs
   try {
     const next = [...new Set(state.school.students.map((s) => s.next?.skill).filter(Boolean))];
     const others = state.school.students.flatMap((s) => (s.next ? [s.then, easier(s, s.next.skill)] : []));
@@ -241,10 +242,15 @@ async function fetchLessons() {
     // Voices are large, so they are fetched early only on a good connection that is not saving data.
     const line = navigator.connection;
     if (line?.saveData || (line && line.effectiveType !== "4g")) return;
-    for (const text of lessons.slice(0, Math.min(next.length, state.school.teacher.demo ? 1 : 4)).flatMap(lessonLines)) await fetch(voiceUrl(spoken(text)));
+    const nearest = lessons.slice(0, Math.min(next.length, state.school.teacher.demo ? 1 : 3));
+    for (const text of [t("good"), t("try_again"), ...nearest.flatMap(lessonLines)]) {
+      if (chosen !== language) break;
+      await fetch(voiceUrl(spoken(text)));
+    }
   } catch (error) {
     console.error(error); // they are fetched again after the next sync
   } finally {
     fetching = false;
+    if (chosen !== language) fetchLessons();
   }
 }
