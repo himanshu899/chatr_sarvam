@@ -52,6 +52,7 @@ nav [aria-current] { color: var(--pop); }
 .who button + button { background: var(--pop); }
 .who .face { width: 104px; height: 104px; }
 .pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 14px 6px; }
+.pick [aria-pressed=true] .face { outline: 5px solid var(--pop); outline-offset: 2px; }
 .pick button { border: 0; background: none; display: grid; justify-items: center; align-content: start; gap: 4px; font-size: 16px; padding: 4px; overflow-wrap: anywhere; }
 form { display: grid; gap: 12px; }
 label { display: grid; gap: 4px; }

@@ -135,7 +135,7 @@ function lesson(id) {
 const fetchVoice = (line) => { if (!state.offline) fetch(voiceUrl(spoken(line))).catch(() => {}); };
 
 function speakAnswer(options, choose) {
-  if (!canListen || state.offline) return null;
+  if (!canListen || state.offline || state.school.teacher.home) return null; // a child's voice is never sent from a home
   const control = button("plain", t("say_answer"), async () => {
     if (stopListening) return stopListening(true);
     try {

@@ -20,7 +20,7 @@ SEED = Path(__file__).parent / "seed.json"  # maps and lessons AI wrote earlier,
 TABLES = """
 CREATE TABLE IF NOT EXISTS teachers (
     id INTEGER PRIMARY KEY, name TEXT NOT NULL, salt BLOB NOT NULL, password BLOB NOT NULL,
-    demo_until INTEGER NOT NULL DEFAULT 0);
+    demo_until INTEGER NOT NULL DEFAULT 0, home_seen INTEGER NOT NULL DEFAULT 0);
 CREATE UNIQUE INDEX IF NOT EXISTS one_teacher_per_name ON teachers (lower(name));
 CREATE TABLE IF NOT EXISTS sessions (
     token TEXT PRIMARY KEY, teacher_id INTEGER NOT NULL REFERENCES teachers(id), expires INTEGER NOT NULL);
@@ -117,6 +117,7 @@ def set_up():
         for table, column, kind in (("students", "teacher_id", "INTEGER REFERENCES teachers(id)"),
                                     ("students", "look", "INTEGER NOT NULL DEFAULT 0"),
                                     ("teachers", "demo_until", "INTEGER NOT NULL DEFAULT 0"),
+                                    ("teachers", "home_seen", "INTEGER NOT NULL DEFAULT 0"),
                                     ("scans", "language", "TEXT NOT NULL DEFAULT 'en'"),
                                     ("scans", "tries", "INTEGER NOT NULL DEFAULT 0"),
                                     ("voices", "made", "TEXT NOT NULL DEFAULT ''")):
@@ -137,6 +138,15 @@ def set_up():
             _save_skills(db, seed["skills"])
             for kind, skill, language, body in seed["writings"]:
                 _save_writing(db, kind, skill, language, body)
+
+
+def delete_accounts(db, which, values):
+    """Delete the accounts that match, with their children and everything about them."""
+    old = f"SELECT id FROM teachers WHERE {which}"
+    db.execute(f"DELETE FROM evidence WHERE student_id IN (SELECT id FROM students WHERE teacher_id IN ({old}))", values)
+    for table in ("scans", "goals", "students", "sessions"):
+        db.execute(f"DELETE FROM {table} WHERE teacher_id IN ({old})", values)
+    db.execute(f"DELETE FROM teachers WHERE {which}", values)
 
 
 def time_text(days_ago=0):

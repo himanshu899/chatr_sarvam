@@ -11,7 +11,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import accounts, ai, classroom, demo, pages, reading, store, topics, voice
+from . import accounts, ai, classroom, demo, home, pages, reading, store, topics, voice
 
 MAX_PHOTO = 8 * 1024 * 1024
 MAX_SPEECH = 512 * 1024  # the app records at most 10 seconds
@@ -33,7 +33,8 @@ async def lifespan(_):
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
-Teacher = Annotated[dict, Depends(accounts.signed_in)]
+Teacher = Annotated[dict, Depends(accounts.signed_in)]  # a teacher, a demo visitor or a home
+School = Annotated[dict, Depends(accounts.in_school)]
 
 
 class SignIn(BaseModel):
@@ -101,8 +102,9 @@ def find_scan(db, teacher, scan_id):
     return row
 
 
-def find_skill(skill):
-    if skill not in store.skills():
+def find_skill(skill, teacher):
+    # The starting skills have all their lessons, so a home never makes AI write a new one.
+    if skill not in (store.starting_skills() if teacher["home"] else store.skills()):
         raise HTTPException(404, "Not found")
 
 
@@ -137,6 +139,19 @@ def try_demo(request: Request, response: Response):
     return {}
 
 
+@app.post("/api/home", status_code=201)
+def start_home(request: Request, response: Response):
+    accounts.start_session(request, response, home.create(request.client.host if request.client else ""), days=365)
+    return {}
+
+
+@app.post("/api/home/delete")
+def delete_home(teacher: Teacher, response: Response):
+    home.delete(teacher)
+    response.delete_cookie(accounts.COOKIE)
+    return {}
+
+
 @app.post("/api/sign-out")
 def sign_out(request: Request, response: Response):
     accounts.end_session(request, response)
@@ -150,12 +165,16 @@ def me(teacher: Teacher):
 
 @app.get("/api/class")
 def show_class(teacher: Teacher):
+    if teacher["home"]:
+        home.seen(teacher)
     return classroom.snapshot(teacher)
 
 
 @app.post("/api/students", status_code=201)
 def new_students(body: NewStudents, teacher: Teacher):
     with store.connect() as db:
+        if teacher["home"]:
+            home.check_children(db, teacher, len(body.names))
         added = add_students(db, teacher, body.names, body.class_level)
     if not added:
         raise HTTPException(422, "Names are empty")
@@ -182,7 +201,7 @@ async def read_body(request, most):
 
 
 @app.post("/api/scans", status_code=201)
-async def add_scan(request: Request, teacher: Teacher, language: Language,
+async def add_scan(request: Request, teacher: School, language: Language,
                    x_upload_id: str = Header(min_length=8, max_length=64)):
     """Save a photo of any child's page. A phone that never heard our reply can safely send it again with the same id."""
     photo = await read_body(request, MAX_PHOTO)
@@ -242,7 +261,7 @@ def show_photo(scan_id: int, teacher: Teacher):
 
 
 @app.post("/api/scans/{scan_id}/retry")
-def retry_scan(scan_id: int, teacher: Teacher, language: Language):
+def retry_scan(scan_id: int, teacher: School, language: Language):
     with store.connect() as db:
         find_scan(db, teacher, scan_id)
         changed = db.execute("UPDATE scans SET status = 'reading', tries = 0, language = ? WHERE id = ? AND status = 'failed' AND photo IS NOT NULL",
@@ -318,7 +337,7 @@ def accept_scan(scan_id: int, teacher: Teacher):
 
 
 @app.post("/api/topics", status_code=201)
-def teach_topic(body: Topic, teacher: Teacher):
+def teach_topic(body: Topic, teacher: School):
     """The teacher names any topic. AI maps it if it is new, and the class works towards it."""
     try:
         skill = body.topic if body.topic in store.skills() else topics.add_topic(body.topic, body.class_level)
@@ -332,8 +351,8 @@ def teach_topic(body: Topic, teacher: Teacher):
 
 
 @app.get("/api/lesson")
-def show_lesson(_: Teacher, skill: str, language: Language):
-    find_skill(skill)
+def show_lesson(teacher: Teacher, skill: str, language: Language):
+    find_skill(skill, teacher)
     try:
         return topics.lesson(skill, language)
     except ai.AIError:
@@ -342,8 +361,8 @@ def show_lesson(_: Teacher, skill: str, language: Language):
 
 
 @app.get("/api/activity")
-def show_activity(_: Teacher, skill: str, language: Language, slip: str = Query("", max_length=200)):
-    find_skill(skill)
+def show_activity(teacher: Teacher, skill: str, language: Language, slip: str = Query("", max_length=200)):
+    find_skill(skill, teacher)
     try:
         return topics.activity(skill, language, slip)
     except ai.AIError:
@@ -354,9 +373,11 @@ def show_activity(_: Teacher, skill: str, language: Language, slip: str = Query(
 @app.post("/api/results")
 def save_result(body: LessonResult, teacher: Teacher):
     """First tries from a lesson done on the phone. Sending the same lesson twice counts it once."""
-    find_skill(body.skill)
+    find_skill(body.skill, teacher)
     with store.connect() as db:
         find_student(db, teacher, body.student_id)
+        if teacher["home"]:
+            home.check_answers(db, teacher)
         for answer in body.answers:
             store.add_evidence(db, body.student_id, body.skill, answer.correct, "lesson", "",
                                f"lesson-{teacher['id']}-{body.id}", answer.item)
@@ -366,8 +387,9 @@ def save_result(body: LessonResult, teacher: Teacher):
 @app.get("/api/voice")
 def speak(teacher: Teacher, language: Language, text: str = Query(min_length=1, max_length=400)):
     try:
-        sound = (voice.speak(language, text, "demo", demo.VOICES_A_DAY) if teacher["demo"]
-                 else voice.speak(language, text))
+        shared = {"demo": demo.VOICES_A_DAY, "home": home.VOICES_A_DAY}
+        who = next((who for who in shared if teacher[who]), None)
+        sound = voice.speak(language, text, who, shared[who]) if who else voice.speak(language, text)
     except voice.VoiceError:
         log.exception("Could not make speech")
         raise HTTPException(502, "Voice is not available") from None
@@ -375,7 +397,7 @@ def speak(teacher: Teacher, language: Language, text: str = Query(min_length=1, 
 
 
 @app.post("/api/hear")
-async def hear(teacher: Teacher, request: Request, language: Language, kind: Literal["name", "maths"]):
+async def hear(teacher: School, request: Request, language: Language, kind: Literal["name", "maths"]):
     """Turn a short recording into text for the teacher to check. Empty text means nothing was understood."""
     media_type = request.headers.get("content-type", "").split(";")[0]
     if media_type not in ("audio/webm", "audio/mp4", "audio/ogg"):

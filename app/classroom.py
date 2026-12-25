@@ -76,7 +76,7 @@ def snapshot(teacher):
             latest.setdefault(scan["student_id"], scan["id"])
     for child in children:
         child["page"] = latest.get(child["id"])
-    return {"teacher": {"name": teacher["name"], "demo": teacher["demo"], "id": teacher["id"]},
+    return {"teacher": {"name": teacher["name"], "demo": teacher["demo"], "home": teacher["home"], "id": teacher["id"]},
             "students": children, "groups": _groups(children),
             "goals": [dict(g) for g in goals], "skills": skills,
             "scans": recent,
