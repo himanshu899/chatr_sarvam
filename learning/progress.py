@@ -1,0 +1,45 @@
+"""Decide what a child has learnt and what to give them next."""
+from .concepts import CONCEPTS, learning_order
+
+RECENT = 5       # only the latest answers count, so a child can recover from a bad start
+MIN_ANSWERS = 3  # fewer than this is too little evidence to judge
+PASS_RATE = 0.8
+
+
+def status(history):
+    """history: (concept, correct) pairs, oldest first. Returns learnt, weak or unknown for each concept."""
+    result = {}
+    for concept in CONCEPTS:
+        recent = [correct for name, correct in history if name == concept][-RECENT:]
+        if len(recent) < MIN_ANSWERS:
+            result[concept] = "unknown"
+        else:
+            result[concept] = "learnt" if sum(recent) / len(recent) >= PASS_RATE else "weak"
+    return result
+
+
+def next_concept(history, class_level):
+    """Return (concept, reason), or None when everything up to this class is learnt.
+
+    For a weak concept, step back to the earliest prerequisite not yet shown to be learnt:
+    the child may be failing A because B was never understood.
+    """
+    states = status(history)
+    order = [c for c in learning_order() if CONCEPTS[c][1] <= class_level]
+
+    def first_gap(concept):
+        for needed in CONCEPTS[concept][2]:
+            if states[needed] != "learnt":
+                return first_gap(needed)
+        return concept
+
+    for concept in order:
+        if states[concept] == "weak":
+            gap = first_gap(concept)
+            if gap == concept:
+                return concept, "needs more practice"
+            return gap, f"check this before {CONCEPTS[concept][0].lower()}"
+    for concept in order:
+        if states[concept] == "unknown":
+            return concept, "next new topic"
+    return None
