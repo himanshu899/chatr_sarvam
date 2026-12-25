@@ -166,13 +166,30 @@ async function send() {
 }
 
 let running = null, again = false, timer;
-export function sync() {
-  again = true;
+let pause = 0; // how long to wait before asking again whether pages have been read
+
+// Asks only about the pages while they are being read, because the whole class is slow to work out.
+async function stillReading() {
+  const reading = (scans) => scans.filter((scan) => scan.status === "reading").length;
+  const before = reading(state.school.scans);
+  if (!before || state.waiting.length || (await all("results")).length) return false;
+  const scans = await api("/scans");
+  const left = reading(scans);
+  if (!left) return false; // done, so the whole class is needed
+  pause = left < before ? 3000 : Math.min(pause * 1.4, 30000);
+  state.school.scans = scans;
+  return true;
+}
+
+// asked is false when only the clock wants to know, and not the person.
+export function sync(asked = true) {
+  again = asked || again === "asked" ? "asked" : "clock";
   running ??= (async () => {
     let changed = false;
     while (again) {
+      const why = again;
       again = false;
-      changed = await syncOnce() || changed;
+      changed = await syncOnce(why === "asked") || changed;
     }
     running = null;
     if (changed) redraw();
@@ -181,15 +198,20 @@ export function sync() {
   return running;
 }
 
-async function syncOnce() {
+async function syncOnce(asked) {
   clearTimeout(timer);
   const before = [state.offline, state.limited, state.waiting.length].join();
   let changed = false, wait = 60000;
   try {
-    if (state.school) await send();
-    changed = await keepClass(await api("/class"));
+    if (state.school && !asked && await stillReading()) {
+      changed = true;
+      wait = pause;
+    } else {
+      if (state.school) await send();
+      changed = await keepClass(await api("/class"));
+      if (state.school.scans.some((scan) => scan.status === "reading")) wait = pause = 3000;
+    }
     state.offline = false;
-    if (state.school.scans.some((scan) => scan.status === "reading")) wait = 3000;
   } catch (error) {
     if (error.status === 401) {
       changed = Boolean(state.school);
@@ -200,7 +222,7 @@ async function syncOnce() {
     state.offline = true;
     if (state.waiting.length) wait = 20000;
   }
-  if (state.school) timer = setTimeout(sync, wait);
+  if (state.school) timer = setTimeout(() => sync(false), wait);
   return changed || before !== [state.offline, state.limited, state.waiting.length].join();
 }
 

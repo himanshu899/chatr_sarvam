@@ -118,14 +118,15 @@ function scan() {
     taken.push(await saveScan(photo.blob));
     update();
   };
+  const notSaved = (error) => t(error.name === "QuotaExceededError" ? "phone_full" : "photo_failed");
   const shoot = el("button", { type: "button", className: "shoot", "aria-label": t("take_photo"), onclick: () => {
     view.classList.remove("flash");
     void view.offsetWidth; // starts the flash again
     view.classList.add("flash");
-    during(shoot, () => add(video));
+    during(shoot, () => add(video), notSaved);
   } });
   const files = el("input", { type: "file", accept: "image/*", multiple: true, className: "file", onchange: async () => {
-    for (const file of files.files) await add(file).catch(() => notice(t("no_net")));
+    for (const file of files.files) await add(file).catch((error) => notice(notSaved(error)));
     files.value = "";
   } });
   const choose = () => el("label", { className: "plain button" }, t("choose_photos"), files);
@@ -338,8 +339,18 @@ function page(scanId, studentId) {
       item.correct || !item.right ? null : el("p", { className: "soft" }, t("should_be", { answer: item.right }))), item.blank ? null : mark));
   }));
   api(`/scans/${scanId}`).then((scan) => draw(scan.answers)).catch(() => list.replaceChildren(el("li", {}, t("no_net"))));
+  // A page that was matched to the wrong child can be moved.
+  const others = el("div", { className: "pick", hidden: true }, state.school.students.filter((s) => s.id !== Number(studentId)).map((s) => {
+    const one = el("button", { type: "button", onclick: () => during(one, async () => {
+      await api(`/scans/${scanId}/whose`, { json: { student_id: s.id } });
+      await sync();
+      go(`child/${s.id}`);
+    }) }, art(face(s.look)), s.name);
+    return one;
+  }));
   return { update: null, parts: [header(childOf(studentId)?.name ?? "", { back: `child/${studentId}` }),
-    el("main", {}, pagePhoto(scanId), el("p", { className: "soft" }, t("tap_to_change")), list)] };
+    el("main", {}, pagePhoto(scanId), button("plain", t("wrong_child"), () => { others.hidden = !others.hidden; }), others,
+      el("p", { className: "soft" }, t("tap_to_change")), list)] };
 }
 
 // ---- Any topic ----

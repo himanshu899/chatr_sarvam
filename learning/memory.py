@@ -8,7 +8,9 @@ from dataclasses import dataclass, field
 START = 0.3       # chance that a child already knows a skill we have not seen
 LEARN = 0.1       # chance of learning it from one more try
 SLIP = 0.1        # chance of a wrong answer from a child who knows it
-GUESS = {"notebook": 0.1, "lesson": 0.33}  # chance of a right answer from one who doesn't; lessons offer choices
+# Chance of a right answer from a child who doesn't know it: n for a notebook, l for a lesson, which offers choices.
+# In a child's marks, a capital letter is a right answer: "nNN" is a mistake and two right answers in a notebook.
+GUESS = {"n": 0.1, "l": 0.33}
 KNOWN = 0.95
 WEAK = 0.5
 MIN_ANSWERS = 3   # never call a skill known on less
@@ -28,19 +30,18 @@ class Skill:
 
 
 def remember(evidence):
-    """Bayesian knowledge tracing. evidence is [(skill, correct, source, slip)], oldest first."""
+    """Bayesian knowledge tracing. evidence is [(skill, marks, latest slip)]; for marks see GUESS."""
     memory = {}
-    for skill, correct, source, slip in evidence:
-        seen = memory.setdefault(skill, Skill())
-        guess, p = GUESS[source], seen.chance
-        if correct:
-            p = p * (1 - SLIP) / (p * (1 - SLIP) + (1 - p) * guess)
-        else:
-            p = p * SLIP / (p * SLIP + (1 - p) * (1 - guess))
-        seen.chance = p + (1 - p) * LEARN
-        seen.results.append(bool(correct))
-        if not correct and slip:
-            seen.slip = slip
+    for skill, marks, slip in evidence:
+        p = START
+        for letter in marks:
+            guess = GUESS[letter.lower()]
+            if letter.isupper():
+                p = p * (1 - SLIP) / (p * (1 - SLIP) + (1 - p) * guess)
+            else:
+                p = p * SLIP / (p * SLIP + (1 - p) * (1 - guess))
+            p += (1 - p) * LEARN
+        memory[skill] = Skill(p, [letter.isupper() for letter in marks], slip)
     return memory
 
 

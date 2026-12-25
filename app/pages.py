@@ -48,6 +48,19 @@ def agree(a, b):
     return not any(numbers) and (same(a) in same(b) or same(b) in same(a))
 
 
+def owner(name, child, roster):
+    """The place in the roster of the child the reader chose, or None if the name on the page could mean someone else."""
+    if type(child) is not int or not 0 < child <= len(roster):
+        return None
+    chosen = roster[child - 1]
+    if [same(other) for other in roster].count(same(chosen)) > 1:
+        return None  # two children have this very name
+    first = [other.split()[:1] for other in roster]
+    if len(name.split()) < 2 and same(name) != same(chosen) and first.count(chosen.split()[:1]) > 1:
+        return None  # the page says only "Asha", and there are two
+    return child - 1
+
+
 def judge(question, wrote, right, ok):
     """Exact arithmetic overrules the AI wherever it can mark the sum."""
     if exact := mark(question, wrote):
@@ -89,9 +102,8 @@ def read(photo, media_type, roster, language):
     if len({a["y"] for a in answers}) < len(answers) / 3 or not all(type(a["y"]) in (int, float) and 0 <= a["y"] <= 100 for a in answers):
         for n, item in enumerate(answers):
             item["y"] = round(100 * (n + 0.5) / len(answers))
-    child = first.get("child")
-    return {"name": str(first.get("name") or "").strip()[:60],
-            "child": child - 1 if type(child) is int and 0 < child <= len(roster) else None, "answers": answers}
+    name = str(first.get("name") or "").strip()[:60]
+    return {"name": name, "child": owner(name, first.get("child"), roster), "answers": answers}
 
 
 def _place_skills(answers, level):
@@ -117,27 +129,30 @@ def save_evidence(db, scan_id, student_id, answers):
                                "" if item["correct"] else item["slip"], f"scan-{scan_id}", n)
 
 
-def read_scan(scan_id, language):
-    """Read a saved photo in the background."""
+def read_scan(scan_id, last_try=True):
+    """Read a saved photo. Returns False if Sarvam was busy or down, and it is worth trying again later."""
     with store.connect() as db:
         scan = db.execute("SELECT * FROM scans WHERE id = ?", (scan_id,)).fetchone()
         students = db.execute("SELECT id, name, class_level FROM students WHERE teacher_id = ? ORDER BY id",
                               (scan["teacher_id"],)).fetchall()
     photo = bytes(scan["photo"])
     try:
-        result = read(photo, "image/png" if photo.startswith(b"\x89PNG") else "image/jpeg", [s["name"] for s in students], language)
+        result = read(photo, "image/png" if photo.startswith(b"\x89PNG") else "image/jpeg", [s["name"] for s in students], scan["language"])
         student = None if result["child"] is None else students[result["child"]]
         _place_skills(result["answers"], student["class_level"] if student else 4)
-    except Exception:
+    except Exception as error:
         log.exception("Could not read scan %s", scan_id)
+        if isinstance(error, ai.AIError) and not last_try:
+            return False
         with store.connect() as db:
             db.execute("UPDATE scans SET status = 'failed' WHERE id = ?", (scan_id,))
-        return
+        return True
     with store.connect() as db:
-        db.execute("UPDATE scans SET status = 'read', name = ?, student_id = ?, answers = ? WHERE id = ?",
-                   (result["name"], student and student["id"], json.dumps(result["answers"], ensure_ascii=False), scan_id))
-        if student:
+        saved = db.execute("UPDATE scans SET status = 'read', name = ?, student_id = ?, answers = ? WHERE id = ?",
+                           (result["name"], student and student["id"], json.dumps(result["answers"], ensure_ascii=False), scan_id))
+        if student and saved.rowcount:  # the teacher may have removed the page while it was read
             save_evidence(db, scan_id, student["id"], result["answers"])
+    return True
 
 
 def questions(scan):

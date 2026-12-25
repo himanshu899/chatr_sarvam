@@ -60,7 +60,7 @@ function who() {
 addScreens({ sign_in: signIn, who, ...teacher.screens, ...learner.screens });
 setLanguage(language);
 addEventListener("hashchange", render);
-addEventListener("online", sync);
+addEventListener("online", () => sync());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
 navigator.serviceWorker?.register("/sw.js").catch(console.error);
 navigator.storage?.persist?.(); // asks the phone not to clear photos that are waiting to be sent
