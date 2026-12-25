@@ -1,0 +1,124 @@
+"""What one child knows, worked out from every answer they have given.
+
+A map says which skills must come before others. AI writes the maps (see app/topics.py);
+this file only follows them, so it works for any topic.
+"""
+from dataclasses import dataclass, field
+
+START = 0.3       # chance that a child already knows a skill we have not seen
+LEARN = 0.1       # chance of learning it from one more try
+SLIP = 0.1        # chance of a wrong answer from a child who knows it
+GUESS = {"notebook": 0.1, "lesson": 0.33}  # chance of a right answer from one who doesn't; lessons offer choices
+KNOWN = 0.95
+WEAK = 0.5
+MIN_ANSWERS = 3   # never call a skill known on less
+
+
+@dataclass
+class Skill:
+    chance: float = START
+    results: list = field(default_factory=list)  # every answer, oldest first
+    slip: str = ""  # the latest misunderstanding, in the reader's words
+
+    @property
+    def state(self):
+        if self.chance >= KNOWN and len(self.results) >= MIN_ANSWERS:
+            return "known"
+        return "weak" if self.chance < WEAK else "learning"
+
+
+def remember(evidence):
+    """Bayesian knowledge tracing. evidence is [(skill, correct, source, slip)], oldest first."""
+    memory = {}
+    for skill, correct, source, slip in evidence:
+        seen = memory.setdefault(skill, Skill())
+        guess, p = GUESS[source], seen.chance
+        if correct:
+            p = p * (1 - SLIP) / (p * (1 - SLIP) + (1 - p) * guess)
+        else:
+            p = p * SLIP / (p * SLIP + (1 - p) * (1 - guess))
+        seen.chance = p + (1 - p) * LEARN
+        seen.results.append(bool(correct))
+        if not correct and slip:
+            seen.slip = slip
+    return memory
+
+
+def before_and_after(results, size=5):
+    """(right in the first answers, right in the latest, how many of each), or None until they do not overlap."""
+    if len(results) < 2 * 3:
+        return None
+    size = min(size, len(results) // 2)
+    return sum(results[:size]), sum(results[-size:]), size
+
+
+def order(needs):
+    """Skills with every need before the skill, or None if the map goes round in a circle."""
+    done, left = [], dict(needs)
+    while left:
+        ready = [skill for skill, wants in left.items() if all(n in done or n not in needs for n in wants)]
+        if not ready:
+            return None
+        for skill in ready:
+            done.append(skill)
+            del left[skill]
+    return done
+
+
+def implied(memory, needs):
+    """Skills the child must know because they know something that is built on them."""
+    known, queue = set(), [skill for skill, seen in memory.items() if seen.state == "known"]
+    while queue:
+        for need in needs.get(queue.pop(), ()):
+            if need not in known and need not in memory:
+                known.add(need)
+                queue.append(need)
+    return known
+
+
+def gap(memory, needs, target):
+    """Walk back from a skill to the first thing in the way. Returns (skill, "teach" or "check")."""
+    known = implied(memory, needs) | {skill for skill, seen in memory.items() if seen.state == "known"}
+    if target in known:
+        return None
+    if target not in memory:
+        return target, "check"
+    if memory[target].state == "learning":
+        return target, "teach"  # close already, so more practice comes before looking further back
+    missing = [need for need in needs.get(target, ()) if need not in known]
+    for need in sorted(missing, key=lambda n: memory[n].chance if n in memory else 1):
+        return gap(memory, needs, need)
+    return target, "teach"
+
+
+def next_step(memory, needs, levels, goals, class_level):
+    """What to do next: (skill, "teach" or "check", the skill it leads to), or None if everything is known."""
+    weak = [s for s, seen in memory.items() if seen.state == "weak" and s in needs]
+    learning = [s for s, seen in memory.items() if seen.state == "learning" and s in needs]
+    known = implied(memory, needs) | {s for s, seen in memory.items() if seen.state == "known"}
+    ahead = [s for s in needs if s not in memory and s not in known and levels[s] <= class_level
+             and all(n in known for n in needs[s])]
+    # The teacher's topic first, then mistakes, then practice in progress, then something new.
+    for targets in (goals, sorted(weak, key=levels.get), sorted(learning, key=levels.get), sorted(ahead, key=levels.get)):
+        for target in targets:
+            if target in needs and (found := gap(memory, needs, target)):
+                return *found, target
+    return None
+
+
+def path(memory, needs, step):
+    """The road to show: something known, the next step, where it leads, and what comes after."""
+    skill, _, target = step
+    known = implied(memory, needs) | {s for s, seen in memory.items() if seen.state == "known"}
+    road = [(n, "known") for n in needs[skill] if n in known][-1:] + [(skill, "now")]
+    route, at = [], target
+    while at != skill:  # from the target back towards the step
+        route.append((at, "later"))
+        at = next((n for n in needs[at] if _reaches(needs, n, skill)), skill)
+    road += reversed(route)
+    after = next((s for s, wants in needs.items() if target in wants), None)
+    return road + ([(after, "later")] if after else [])
+
+
+def _reaches(needs, start, goal):
+    return start == goal or any(_reaches(needs, n, goal) for n in needs.get(start, ()))

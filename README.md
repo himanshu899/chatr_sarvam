@@ -1,48 +1,75 @@
 # chatr_sarvam
 
-**A maths helper for teachers in rural India.** The teacher photographs a child's homework. The app finds what the child hasn't understood and gives them the right practice next, in Marathi, Hindi or English.
+**One phone that helps a village classroom learn maths.** The teacher photographs the whole pile of notebooks. The app works out what each child is missing and what to teach today, and gives every child their own spoken lesson, in Marathi, Hindi or English, with or without internet.
 
-**Try it:** open [chatr-sarvam-b79m.onrender.com](https://chatr-sarvam-b79m.onrender.com) and tap **Try the demo** (**डेमो पहा** in Marathi). It has made-up children, and "Use a sample page" gives you homework to check. The first visit can take a minute, while the free server wakes up.
+**Try it:** open [chatr-sarvam-b79m.onrender.com](https://chatr-sarvam-b79m.onrender.com) and tap **नमुना वर्ग वापरून पहा** (Try with a made-up class). Change the language at the top. "Use sample notebooks" on the scan screen gives you four pages to check. The first visit can take a minute, while the free server wakes up.
 
-![Class progress, checking a page in English, and checking a page in Marathi](docs/screens.png)
+![The start screen, a notebook from a new child, today's groups, a topic map and a lesson](docs/screens.png)
 
 Made for the Sarvam Year-End Hackathon 2026, Open Initiative track.
 
 ## The problem
 
-One teacher may have a whole class of children at different levels, little time, a basic phone and poor internet. Marking shows that an answer is wrong, but not why. A child who fails at borrowing may never have understood carrying.
+One teacher may have a whole class of children at different levels, a basic phone and poor internet. Marking takes hours, and it shows that an answer is wrong but not why. Many children have nobody to explain it at home.
 
 ## How it works
 
-1. **Photograph the homework.** The phone shrinks the photo. Without internet, the photo waits on the phone and is sent later.
-2. **Sarvam reads it**, in about 10 seconds.
-3. **The teacher checks each answer beside the photo.** Nothing counts until they save. Ordinary code marks the sums, so marking is exact.
-4. **The app picks the next topic.** It steps back to an earlier topic if the child hasn't yet shown they know it, and makes five practice questions.
-5. **Progress is measured.** Each child's first answers on a topic are compared with their latest, and the class view shows who needs help with what.
+**For the teacher**
 
-The app covers 13 arithmetic topics for Class 3 to 5, with what must be learnt before each. See [`learning/concepts.py`](learning/concepts.py).
+1. **Scan the pile.** Take a photo, turn the page. There is no child to pick: the app reads the name on each page. It says at once if a photo is blurred. Without internet, photos wait on the phone and are sent later.
+2. **Settle only the doubts.** Two AI models read every page separately. The teacher is asked only where they disagree, one question at a time.
+3. **Teach today's groups.** Children who need the same thing are put together, with a ten-minute activity that uses sticks, stones or chalk.
+4. **Teach any topic.** Say or type a topic. AI maps what must be learnt before it, and the map shows where the class should start.
+5. **Tell the parents** with a spoken message on WhatsApp.
+
+**For the child**
+
+Tap your picture, listen, and answer five questions. A wrong answer gets a hint. Two wrong answers bring an easier step first. Then pass the phone to a friend. All of this works without internet.
+
+## How it knows what a child needs next
+
+- **Nothing about a topic is written in the code.** AI breaks a topic into small skills and says which ones each skill needs. The code only checks the map (no circles, no missing skills) and follows it. New topics join the same map, so what is known about a child carries over.
+- **Each child has a memory.** Every answer, from a notebook or a lesson, updates the chance that the child knows that skill ([Bayesian knowledge tracing](https://en.wikipedia.org/wiki/Bayesian_knowledge_tracing)). The last misunderstanding is kept too.
+- **To find the gap**, the app walks back from the mistake along the map to the first skill that is missing. If it has no evidence about a skill, it checks before it teaches.
+- **To see whether it helps**, a child's first answers on a skill are compared with their latest.
+
+See [`learning/memory.py`](learning/memory.py) and [`app/topics.py`](app/topics.py).
 
 ## Where Sarvam is used
 
 | Product | What it does here | Code |
 |---|---|---|
-| Document AI | Reads the questions and the child's answers from a photo of handwriting | [`app/reader.py`](app/reader.py) |
-| Bulbul | Reads instructions and practice questions aloud in three languages | [`app/voice.py`](app/voice.py) |
-| Saaras | Lets the teacher say a child's name, a question or an answer instead of typing it | [`app/voice.py`](app/voice.py) |
+| Token Factory | `gemma4` and `qwen38-27b` read each page. `glm5.3` maps topics and reviews lessons. `gemma4` writes lessons and activities | [`app/pages.py`](app/pages.py), [`app/topics.py`](app/topics.py) |
+| Sarvam 105B | Solves every lesson question again, so a wrong one is dropped | [`app/topics.py`](app/topics.py) |
+| Bulbul | Reads lessons, instructions and messages for parents aloud | [`app/voice.py`](app/voice.py) |
+| Saaras | Lets a child say the answer, and a teacher say a name or a topic | [`app/voice.py`](app/voice.py) |
 
-**What we learnt:** on one page with faint pencil, Sarvam returned the right answer where the child had written a wrong one. That would hide exactly what a teacher needs to see, which is why the teacher check comes before anything counts. On a clear page with six wrong answers, it kept all six.
+**How mistakes by AI are kept out:** plain sums are marked by ordinary code, which overrules the AI. A lesson question is kept only if three models agree on the answer. Doubtful handwriting goes to the teacher.
+
+## Made for slow phones and few rupees
+
+| Measured in tests | |
+|---|---|
+| Page of homework, read by two models | about ₹0.2 to ₹0.3 |
+| Lesson or recording | paid for once, then shared by every child |
+| 10 computer-made notebook pages sent together | read in about 10 seconds, on a good connection |
+| Whole app, first download | about 110 KB |
+| Tap to next screen, on a phone slowed down six times | 0.2 seconds or less |
+| Opening the app without internet | about 0.1 seconds on a computer |
 
 ## Children's data
 
 - Each teacher signs in and sees only their own class.
-- A homework photo is deleted once its answers are checked. Voice recordings of the teacher are sent to Sarvam to be written down, and the app doesn't keep them.
-- We left out attendance by face photo, because it needs children's biometric data.
+- Homework photos are deleted after 3 days, the next time that school sends a page. Only the marks stay.
+- Photos and voice recordings are sent to Sarvam to be read. The app doesn't keep recordings of people.
+- Children are shown as drawn faces. We left out attendance by face photo, because it needs children's biometric data.
 
 ## What it doesn't do yet
 
-- Place value, decimals, money and word problems don't affect the next topic. The teacher can still mark them.
-- The topic order and the Marathi and Hindi wording still need a teacher's review.
 - It hasn't been tried in a classroom, so we can't yet say how much it improves learning.
+- The maps, and the Marathi and Hindi wording, still need a teacher's review.
+- It starts with 26 maths skills for Class 1 to 5. Other topics can be mapped, but are less tested.
+- A new topic, a new lesson and the first listening each need internet once.
 - There is no password reset.
 
 ## Run it
@@ -60,6 +87,8 @@ uvicorn app.main:app
 
 Open http://127.0.0.1:8000. Data is saved in `data/`, or in Postgres if `DATABASE_URL` is set. On a phone, offline use needs the app to be served over HTTPS.
 
+New maps and lessons can be added to the starting set with `python3 scripts/make_seed.py`.
+
 To run the tests:
 
 ```
@@ -73,4 +102,4 @@ Set `TEST_DATABASE_URL` to an empty Postgres database to run them there too.
 
 ## Built with
 
-FastAPI, SQLite or Postgres, and a plain web page that installs on a phone with no app store.
+FastAPI, SQLite or Postgres, and plain JavaScript that installs on a phone with no app store. The lettering is [Baloo 2](https://github.com/EkType/Baloo2) by Ek Type, under the SIL Open Font License.
