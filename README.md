@@ -28,14 +28,14 @@ The app covers 13 arithmetic topics for Class 3 to 5, with what must be learnt b
 |---|---|---|
 | Document AI | Reads the questions and the child's answers from a photo of handwriting | [`app/reader.py`](app/reader.py) |
 | Bulbul | Reads instructions and practice questions aloud in three languages | [`app/voice.py`](app/voice.py) |
-| Saaras | Checks that the spoken questions are understood correctly, in tests only | [`scripts/sarvam_check.py`](scripts/sarvam_check.py) |
+| Saaras | Lets the teacher say a child's name, a question or an answer instead of typing it | [`app/voice.py`](app/voice.py) |
 
 **What we learnt:** on one page with faint pencil, Sarvam returned the right answer where the child had written a wrong one. That would hide exactly what a teacher needs to see, which is why the teacher check comes before anything counts. On a clear page with six wrong answers, it kept all six.
 
 ## Children's data
 
 - Each teacher signs in and sees only their own class.
-- A homework photo is deleted once its answers are checked.
+- A homework photo is deleted once its answers are checked. Voice recordings of the teacher are sent to Sarvam to be written down, and the app doesn't keep them.
 - We left out attendance by face photo, because it needs children's biometric data.
 
 ## What it doesn't do yet

@@ -32,7 +32,7 @@ def client(request, tmp_path, monkeypatch):
     ])
     monkeypatch.setenv("SIGNUP_CODE", "neem")
     accounts._failures.clear()
-    voice._made.update(teachers=[], demo=[])
+    voice._used.clear()
     with TestClient(main.app) as client:
         assert join(client, "Sunita").status_code == 201
         yield client
@@ -123,6 +123,39 @@ def test_voice_is_paid_for_once(client, monkeypatch):
         assert (reply.status_code, reply.content) == (200, b"mp3")
     assert len(calls) == 1 and calls[0]["language_code"] == "mr-IN"
     assert client.get("/api/voice", params={"language": "fr", "text": "a"}).status_code == 422
+
+
+@pytest.mark.parametrize("said, maths", [
+    ("47 + 38", "47 + 38"), ("62 वजा 27", "62 - 27"), ("6 गुणिले 7", "6 × 7"), ("12 भाग 3", "12 ÷ 3"),
+    ("3 छेद 4", "3/4"), ("12 divided by 3", "12 ÷ 3"), ("3 over 4 Plus 1 over 4", "3/4 + 1/4"), ("1,205", "1,205"), ("आणि", ""),
+])
+def test_spoken_sums_become_written_sums(said, maths):
+    assert voice.as_maths(said) == maths
+
+
+def test_speech_becomes_text_within_a_daily_limit(client, monkeypatch):
+    calls = []
+
+    class Reply:
+        def raise_for_status(self): pass
+        def json(self): return {"transcript": "47 plus 38।"}
+
+    monkeypatch.setattr(voice.requests, "post", lambda *a, **k: calls.append(k) or Reply())
+
+    def hear(kind="maths", media_type="audio/webm;codecs=opus", audio=b"speech"):
+        return client.post("/api/hear", params={"language": "hi", "kind": kind}, content=audio, headers={"Content-Type": media_type})
+
+    assert hear().json() == {"text": "47 + 38"}
+    assert hear("name").json() == {"text": "47 plus 38"}
+    assert calls[0]["files"]["file"] == ("speech", b"speech", "audio/webm")
+    assert calls[0]["data"]["language_code"] == "hi-IN"
+    assert hear(media_type="text/html").status_code == 415
+    assert hear(audio=b"0" * (main.MAX_SPEECH + 1)).status_code == 413
+    monkeypatch.setattr(demo, "VOICES_A_DAY", 1)
+    client.post("/api/demo")
+    assert [hear().status_code for _ in range(2)] == [200, 502]
+    client.post("/api/sign-out")
+    assert hear().status_code == 401
 
 
 def test_a_database_from_the_first_version_still_opens(tmp_path, monkeypatch):

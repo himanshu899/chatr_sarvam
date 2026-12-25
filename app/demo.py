@@ -16,7 +16,7 @@ from . import store
 HOURS = 24
 MAX_VISITORS = 200  # demo classes kept at once
 PAGES_A_DAY = 40    # for all demo visitors together, about ₹40 of Sarvam credits
-VOICES_A_DAY = 60   # new recordings, also for all of them together
+VOICES_A_DAY = 60   # each of new recordings made and heard, also for all of them together
 
 # Made-up children: 1 is a right answer and 0 a wrong one, oldest first.
 CHILDREN = [
