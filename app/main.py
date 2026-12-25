@@ -1,16 +1,12 @@
-"""The teacher's app: a class list, homework photos and a check before anything counts.
-
-There is no login yet, so run it only on your own computer.
-"""
+"""The teacher's app: a class list, homework photos and a check before anything counts."""
 import json
 import logging
-import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -20,9 +16,10 @@ from learning.marking import mark
 from learning.practice import practice
 from learning.progress import next_concept, status
 
-from . import reader, store, voice
+from . import accounts, reader, store, voice
 
 MAX_PHOTO = 8 * 1024 * 1024
+PAGES_A_DAY = 150  # for each teacher, so one account cannot use up the Sarvam credits
 STATIC = Path(__file__).parent / "static"
 log = logging.getLogger(__name__)
 
@@ -33,7 +30,18 @@ async def lifespan(_):
     yield
 
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+Teacher = Annotated[dict, Depends(accounts.signed_in)]
+
+
+class SignIn(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    password: str = Field(min_length=1, max_length=200)
+
+
+class SignUp(SignIn):
+    password: str = Field(min_length=8, max_length=200)
+    code: str = Field(max_length=100)
 
 
 class NewStudent(BaseModel):
@@ -51,8 +59,17 @@ class Answers(BaseModel):
     answers: list[Answer] = Field(max_length=100)
 
 
-def find(db, table, row_id):
-    row = db.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
+def find_student(db, teacher, student_id):
+    """A child in this teacher's class. Another teacher's child looks the same as a missing one."""
+    row = db.execute("SELECT * FROM students WHERE id = ? AND teacher_id = ?", (student_id, teacher["id"])).fetchone()
+    if row is None:
+        raise HTTPException(404, "Not found")
+    return row
+
+
+def find_page(db, teacher, page_id):
+    row = db.execute("""SELECT pages.*, students.name AS student FROM pages JOIN students ON students.id = student_id
+                        WHERE pages.id = ? AND teacher_id = ?""", (page_id, teacher["id"])).fetchone()
     if row is None:
         raise HTTPException(404, "Not found")
     return row
@@ -65,26 +82,57 @@ def marked(question, answer):
             "expected": result.expected if result else None}
 
 
+@app.get("/health")
+def health():
+    return {}
+
+
+@app.post("/api/sign-up", status_code=201)
+def sign_up(body: SignUp, request: Request, response: Response):
+    if not body.name.strip():
+        raise HTTPException(422, "Name is empty")
+    accounts.start_session(request, response, accounts.sign_up(body.name.strip(), body.password, body.code))
+    return {"name": body.name.strip()}
+
+
+@app.post("/api/sign-in")
+def sign_in(body: SignIn, request: Request, response: Response):
+    accounts.start_session(request, response, accounts.check_password(body.name.strip(), body.password))
+    return {"name": body.name.strip()}
+
+
+@app.post("/api/sign-out")
+def sign_out(request: Request, response: Response):
+    accounts.end_session(request, response)
+    return {}
+
+
+@app.get("/api/me")
+def me(teacher: Teacher):
+    return teacher
+
+
 @app.get("/api/students")
-def list_students():
+def list_students(teacher: Teacher):
     with store.connect() as db:
-        return [dict(row) for row in db.execute("SELECT * FROM students ORDER BY class_level, name")]
+        return [dict(row) for row in db.execute(
+            "SELECT id, name, class_level FROM students WHERE teacher_id = ? ORDER BY class_level, name", (teacher["id"],))]
 
 
 @app.post("/api/students", status_code=201)
-def add_student(student: NewStudent):
+def add_student(student: NewStudent, teacher: Teacher):
     if not student.name.strip():
         raise HTTPException(422, "Name is empty")
     with store.connect() as db:
-        cursor = db.execute("INSERT INTO students (name, class_level) VALUES (?, ?)",
-                            (student.name.strip(), student.class_level))
-        return dict(find(db, "students", cursor.lastrowid))
+        row = db.execute("INSERT INTO students (teacher_id, name, class_level) VALUES (?, ?, ?) RETURNING id",
+                         (teacher["id"], student.name.strip(), student.class_level)).fetchone()
+        return {"id": row["id"], "name": student.name.strip(), "class_level": student.class_level}
 
 
 @app.get("/api/students/{student_id}")
-def show_student(student_id: int):
+def show_student(student_id: int, teacher: Teacher):
     with store.connect() as db:
-        student = dict(find(db, "students", student_id))
+        student = dict(find_student(db, teacher, student_id))
         history = store.history(db, student_id)
         pages = [dict(row) for row in db.execute(
             "SELECT id, status, created FROM pages WHERE student_id = ? ORDER BY id DESC", (student_id,))]
@@ -101,7 +149,7 @@ def show_student(student_id: int):
 
 def read_photo(page_id, media_type):
     try:
-        readings = reader.read_page(store.photo_path(page_id).read_bytes(), media_type)
+        readings = reader.read_page(store.photo(page_id), media_type)
     except Exception:
         log.exception("Could not read page %s", page_id)
         store.finish_reading(page_id, "failed")
@@ -110,7 +158,7 @@ def read_photo(page_id, media_type):
 
 
 @app.post("/api/students/{student_id}/pages", status_code=201)
-async def add_page(student_id: int, request: Request, tasks: BackgroundTasks,
+async def add_page(student_id: int, request: Request, tasks: BackgroundTasks, teacher: Teacher,
                    x_upload_id: str | None = Header(None, max_length=64)):
     """Save a photo. A phone that never heard our reply can safely send it again with the same id."""
     photo = bytearray()
@@ -125,23 +173,30 @@ async def add_page(student_id: int, request: Request, tasks: BackgroundTasks,
     else:
         raise HTTPException(415, "Send a JPEG or PNG photo")
     with store.connect() as db:
-        find(db, "students", student_id)
-        try:
-            page_id = db.execute(
-                "INSERT INTO pages (student_id, media_type, status, upload_id) VALUES (?, ?, 'reading', ?)",
-                (student_id, media_type, x_upload_id)).lastrowid
-        except sqlite3.IntegrityError:
-            page = db.execute("SELECT id, status FROM pages WHERE upload_id = ?", (x_upload_id,)).fetchone()
+        find_student(db, teacher, student_id)
+        today = db.execute("""SELECT count(*) AS total FROM pages JOIN students ON students.id = student_id
+                              WHERE teacher_id = ? AND created > ?""", (teacher["id"], store.time_text(days_ago=1))).fetchone()["total"]
+        if today >= PAGES_A_DAY:
+            raise HTTPException(429, "Too many photos today")
+        row = db.execute("""INSERT INTO pages (student_id, media_type, status, upload_id, created)
+                            VALUES (?, ?, 'reading', ?, ?) ON CONFLICT (upload_id) DO NOTHING RETURNING id""",
+                         (student_id, media_type, x_upload_id, store.time_text())).fetchone()
+        if row is None:
+            page = db.execute("SELECT id, status FROM pages WHERE upload_id = ? AND student_id = ?",
+                              (x_upload_id, student_id)).fetchone()
+            if page is None:
+                raise HTTPException(409, "This upload id is in use")
             return dict(page)
-        store.photo_path(page_id).write_bytes(photo)
+        page_id = row["id"]
+        db.execute("INSERT INTO photos (page_id, photo) VALUES (?, ?)", (page_id, bytes(photo)))
     tasks.add_task(read_photo, page_id, media_type)
     return {"id": page_id, "status": "reading"}
 
 
 @app.post("/api/pages/{page_id}/retry")
-def retry_page(page_id: int, tasks: BackgroundTasks):
+def retry_page(page_id: int, tasks: BackgroundTasks, teacher: Teacher):
     with store.connect() as db:
-        page = find(db, "pages", page_id)
+        page = find_page(db, teacher, page_id)
         changed = db.execute("UPDATE pages SET status = 'reading' WHERE id = ? AND status = 'failed'", (page_id,))
         if not changed.rowcount:
             raise HTTPException(409, "Only a failed page can be read again")
@@ -150,31 +205,35 @@ def retry_page(page_id: int, tasks: BackgroundTasks):
 
 
 @app.get("/api/pages/{page_id}")
-def show_page(page_id: int):
+def show_page(page_id: int, teacher: Teacher):
     with store.connect() as db:
-        page = find(db, "pages", page_id)
-        name = find(db, "students", page["student_id"])["name"]
-    return {"id": page_id, "student_id": page["student_id"], "student": name, "status": page["status"],
+        page = find_page(db, teacher, page_id)
+    return {"id": page_id, "student_id": page["student_id"], "student": page["student"], "status": page["status"],
             "answers": [marked(r["question"], r["answer"]) for r in json.loads(page["readings"])]}
 
 
 @app.get("/api/pages/{page_id}/photo")
-def show_photo(page_id: int):
+def show_photo(page_id: int, teacher: Teacher):
     with store.connect() as db:
-        page = find(db, "pages", page_id)
-    return FileResponse(store.photo_path(page_id), media_type=page["media_type"])
+        page = find_page(db, teacher, page_id)
+    photo = store.photo(page_id)
+    if photo is None:
+        raise HTTPException(404, "The photo was deleted")
+    return Response(photo, media_type=page["media_type"], headers={"Cache-Control": "private, no-store"})
 
 
 @app.post("/api/mark")
-def mark_answer(answer: Answer):
+def mark_answer(answer: Answer, _: Teacher):
     return marked(answer.question, answer.answer)
 
 
 @app.post("/api/pages/{page_id}/confirm")
-def confirm_page(page_id: int, body: Answers):
-    """Save the answers the teacher has checked. Unmarked ones without a tick are left out."""
+def confirm_page(page_id: int, body: Answers, teacher: Teacher):
+    """Save the answers the teacher has checked. Unmarked ones without a tick are left out.
+
+    The photo is deleted here: it has done its job, and it may show a child's name."""
     with store.connect() as db:
-        page = find(db, "pages", page_id)
+        page = find_page(db, teacher, page_id)
         changed = db.execute("UPDATE pages SET status = 'checked' WHERE id = ? AND status IN ('ready', 'failed')",
                              (page_id,))
         if not changed.rowcount:
@@ -187,13 +246,14 @@ def confirm_page(page_id: int, body: Answers):
                 continue
             db.execute("INSERT INTO answers (student_id, page_id, question, answer, concept, correct) VALUES (?, ?, ?, ?, ?, ?)",
                        (page["student_id"], page_id, item.question, item.answer,
-                        result.concept if result else None, correct))
+                        result.concept if result else None, int(correct)))
             saved, right = saved + 1, right + correct
+        db.execute("DELETE FROM photos WHERE page_id = ?", (page_id,))
     return {"student_id": page["student_id"], "saved": saved, "right": right}
 
 
 @app.get("/api/voice")
-def speak(language: Literal["mr", "hi", "en"], text: str = Query(min_length=1, max_length=400)):
+def speak(_: Teacher, language: Literal["mr", "hi", "en"], text: str = Query(min_length=1, max_length=400)):
     try:
         path = voice.speak(language, text)
     except voice.VoiceError:

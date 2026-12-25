@@ -1,5 +1,5 @@
 import { LANGUAGES, language, setLanguage, spoken, t, topic } from "./text.js";
-import { addPhoto, removePhoto, sendPhotos, waitingPhotos } from "./queue.js";
+import { addPhoto, removePhoto, sendPhotos, setOwner, waitingPhotos } from "./queue.js";
 
 const main = document.getElementById("main");
 const notice = document.getElementById("notice");
@@ -21,7 +21,7 @@ async function api(path, options = {}) {
     options = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(options.json) };
   }
   const response = await fetch("/api" + path, options);
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
   return response.json();
 }
 
@@ -38,7 +38,8 @@ async function during(button, message, work) {
     await work();
   } catch (error) {
     console.error(error);
-    warn(message);
+    if (error.status === 401) go(signInScreen);
+    else warn(typeof message === "function" ? message(error) : message);
   } finally {
     button.disabled = false;
   }
@@ -61,6 +62,7 @@ const speaker = (text) => el("button", { type: "button", className: "speak", ari
 function open(title, goBack, help, ...content) {
   player.pause();
   listen.textContent = `🔊 ${t("listen")}`;
+  listen.hidden = !help; // voice needs an account
   listen.onclick = () => say(help);
   back.ariaLabel = t("back");
   document.getElementById("title").textContent = title;
@@ -79,8 +81,50 @@ async function go(show, ...args) {
     await show(() => mine === screen, ...args);
   } catch (error) {
     console.error(error);
-    if (mine === screen) warn(t("no_load"));
+    if (mine !== screen) return;
+    if (error.status === 401) go(signInScreen);
+    else warn(t("no_load"));
   }
+}
+
+// Forget the last teacher's class before anyone else uses this phone.
+async function forgetClass() {
+  setOwner(null);
+  await window.caches?.delete("people-1");
+}
+
+async function start(current) {
+  const teacher = await api("/me");
+  setOwner(teacher.id);
+  if (!current()) return;
+  sendQuietly();
+  await go(classScreen);
+}
+
+async function signInScreen(current, isNew = false) {
+  await forgetClass();
+  if (!current()) return;
+  const name = el("input", { required: true, maxLength: 40, autocomplete: "username" });
+  const password = el("input", { type: "password", required: true, minLength: isNew ? 8 : 1, maxLength: 200,
+    autocomplete: isNew ? "new-password" : "current-password" });
+  const code = el("input", { required: true, maxLength: 100, autocomplete: "off" });
+  const send = el("button", { className: "main" }, t(isNew ? "sign_up" : "sign_in"));
+  const form = el("form", {}, el("label", {}, t("teacher_name"), name),
+    el("label", {}, t(isNew ? "new_password" : "password"), password),
+    isNew ? el("label", {}, t("school_code"), code) : null, send);
+  const problem = ({ status }) => t(status === 409 ? "name_taken" : status === 429 ? "too_many"
+    : status === 403 ? (isNew ? "bad_code" : "bad_sign_in") : "no_load");
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    during(send, problem, async () => {
+      const details = { name: name.value, password: password.value };
+      await api(isNew ? "/sign-up" : "/sign-in", { json: isNew ? { ...details, code: code.value } : details });
+      await go(start);
+    });
+  };
+  open(t(isNew ? "sign_up" : "sign_in"), isNew ? signInScreen : null, null, form,
+    isNew ? null : el("p", {}, el("button", { type: "button", onclick: () => go(signInScreen, true) }, t("sign_up"))),
+    el("p", { className: "muted" }, t("help_sign_in")));
 }
 
 async function classScreen(current) {
@@ -97,12 +141,19 @@ async function classScreen(current) {
       go(classScreen);
     });
   };
+  const leave = el("button", { type: "button" }, t("sign_out"));
+  leave.onclick = () => during(leave, t("no_load"), async () => {
+    const waiting = (await waitingPhotos()).length;
+    await api("/sign-out", { method: "POST" });
+    await go(signInScreen);
+    if (waiting) warn(t("waiting_sign_out", { n: waiting }));
+  });
   const list = el("ul", { className: "list" }, ...students.map((student) =>
     el("li", {}, el("button", { onclick: () => go(studentScreen, student.id) },
       student.name, el("span", { className: "muted" }, t("class_n", { n: student.class_level }))))));
   open(t("my_class"), null, t("help_class"),
     students.length ? list : el("p", { className: "muted" }, t("first_child")),
-    el("h2", {}, t("add_a_child")), form);
+    el("h2", {}, t("add_a_child")), form, el("p", {}, leave));
 }
 
 // A phone photo can be 5 MB. This keeps writing readable at a fraction of the data.
@@ -252,4 +303,4 @@ setLanguage(language);
 window.addEventListener("online", sendQuietly);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) sendQuietly(); });
 navigator.serviceWorker?.register("/sw.js").catch((error) => console.error(error));
-go(classScreen).then(sendQuietly);
+go(start);
