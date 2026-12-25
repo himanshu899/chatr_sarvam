@@ -1,12 +1,14 @@
 import os
 import re
 import sqlite3
+import threading
+import time
 
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from app import accounts, ai, demo, main, pages, store, topics, voice
+from app import accounts, ai, demo, main, pages, reading, store, topics, voice
 
 JPEG = b"\xff\xd8\xff" + b"0" * 20
 
@@ -65,8 +67,10 @@ uploads = iter(range(10**6))
 
 
 def upload(client, photo=JPEG, upload_id=None):
-    """Send a page. The test client finishes reading it before it returns."""
-    return client.post("/api/scans?language=en", content=photo, headers={"X-Upload-Id": upload_id or f"upload-{next(uploads)}"})
+    """Send a page and wait until it is read."""
+    reply = client.post("/api/scans?language=en", content=photo, headers={"X-Upload-Id": upload_id or f"upload-{next(uploads)}"})
+    reading.finish()
+    return reply
 
 
 def school(client):
@@ -150,22 +154,91 @@ def test_a_page_full_of_doubts_is_one_question(client, student):
     assert school(client)["asks"] == [] and answers_saved() == 2
 
 
-def test_failed_reading_can_be_retried(client, student):
-    replies["first"] = ai.AIError("no network")
+def test_a_page_that_cannot_be_read_can_be_tried_again(client, student):
+    replies["first"] = {"readable": False}
     scan = upload(client).json()["id"]
     assert client.get(f"/api/scans/{scan}").json()["status"] == "failed"
     replies["first"] = PAGE
     assert client.post(f"/api/scans/{scan}/retry?language=en").status_code == 200
+    reading.finish()
     assert client.get(f"/api/scans/{scan}").json()["status"] == "read"
     assert client.post(f"/api/scans/{scan}/retry?language=en").status_code == 409
 
 
-def test_a_page_cut_off_by_a_restart_can_be_retried(client, student):
-    scan = upload(client).json()["id"]
+def status(client):
+    return [scan["status"] for scan in client.get("/api/scans").json()]
+
+
+def test_pages_wait_while_sarvam_is_down(client, student, monkeypatch):
+    monkeypatch.setattr(reading, "WAITS", (0.2,))
+    replies["first"] = ai.AIError("busy")
+    upload(client)
+    assert status(client) == ["reading"]
+    replies["first"] = PAGE
+    for _ in range(50):
+        time.sleep(0.05)
+        reading.finish()
+        if status(client) == ["read"]:
+            break
+    assert status(client) == ["read"] and answers_saved() == 3
+
+
+def test_pages_stop_waiting_in_the_end(client, student, monkeypatch):
+    monkeypatch.setattr(reading, "TRIES", 1)
+    replies["first"] = ai.AIError("busy")
+    upload(client)
+    assert status(client) == ["failed"]
+
+
+def test_a_restart_carries_on_with_waiting_pages(client, student):
+    replies["first"] = ai.AIError("the server is about to stop")
+    upload(client)
+    replies["first"] = PAGE
+    reading.carry_on()
+    reading.finish()
+    assert status(client) == ["read"]
+
+
+def test_a_large_pile_does_not_hold_up_another_school(monkeypatch):
+    order, gate = [], threading.Event()
+    monkeypatch.setattr(reading, "_read", lambda teacher, scan: (gate.wait(5), order.append(teacher)))
+    for n in range(reading.WORKERS * 3):
+        reading.add("large", n)
+    reading.add("small", 0)
+    gate.set()
+    reading.finish()
+    assert order.index("small") <= reading.WORKERS * 2
+
+
+def test_a_rush_of_pages_does_not_hold_up_the_class(client, student, monkeypatch):
+    gate = threading.Event()
+    monkeypatch.setattr(reading, "_read", lambda *_: gate.wait(20))
+    try:
+        for n in range(60):
+            client.post("/api/scans?language=en", content=JPEG, headers={"X-Upload-Id": f"rush-{n:04}"})
+        assert len(school(client)["scans"]) == 60
+    finally:
+        gate.set()
+        reading.finish()
+
+
+def test_old_photos_and_voices_make_room(client, student, monkeypatch):
+    monkeypatch.setattr(main, "PHOTOS_KEPT", 2)
+    monkeypatch.setattr(store, "VOICES_KEPT", 10)
+    first = upload(client).json()["id"]
+    for _ in range(3):
+        upload(client)
+    assert client.get(f"/api/scans/{first}/photo").status_code == 404
+    for n in range(11):
+        store.save_voice(str(n), b"mp3")
+    assert sum(store.voice(str(n)) is not None for n in range(11)) == 10
+
+
+def test_the_latest_misunderstanding_is_remembered(client, student):
     with store.connect() as db:
-        db.execute("UPDATE scans SET status = 'reading'")
-    store.set_up()
-    assert client.get(f"/api/scans/{scan}").json()["status"] == "failed"
+        for n, (correct, slip) in enumerate([(False, "old"), (False, "new"), (True, "")]):
+            store.add_evidence(db, student, "counting_objects", correct, "lesson" if n else "notebook", slip, "x", n)
+        assert store.class_evidence(db, client.get("/api/me").json()["id"]) == {student: [("counting_objects", "nlL", "new")]}
 
 
 def test_bad_uploads_are_refused(client):
@@ -256,6 +329,12 @@ def test_a_lesson_keeps_only_questions_three_models_agree_on(client, monkeypatch
     ("702", "721", False), ("1/2", "1 / 2", True), ("", "5", False)])
 def test_when_two_readings_agree(a, b, same):
     assert pages.agree(a, b) is same
+
+
+@pytest.mark.parametrize("name, child, found", [
+    ("Asha Jadhav", 1, 0), ("Asha", 1, None), ("", 1, None), ("Kabir", 3, 2), ("Ravi", 4, None), ("Meera", 6, 5), ("Zoya", 0, None), ("Zoya", 9, None)])
+def test_a_page_is_never_guessed_between_two_children(name, child, found):
+    assert pages.owner(name, child, ["आशा जाधव", "आशा पाटील", "कबीर शेख", "Ravi", "Ravi", "Meera", "Meera Patil"]) == found
 
 
 def test_the_last_json_in_a_reply_is_used():
@@ -453,6 +532,7 @@ def test_a_live_database_from_before_the_redesign_is_updated(client, student):
     with store.connect() as db:
         db.execute("ALTER TABLE teachers DROP COLUMN demo_until")
         db.execute("ALTER TABLE students DROP COLUMN look")
+        db.execute("ALTER TABLE scans DROP COLUMN tries")
     store.set_up()
     assert client.get("/api/me").json()["demo"] is False
     assert child(client, student)["look"] == 0

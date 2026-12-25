@@ -55,7 +55,7 @@ def test_unclear_answers_go_to_the_teacher(question, answer):
 
 def seen(**answers):
     """seen(add="110") is two right answers and a wrong one, from notebooks."""
-    return remember([(skill, right == "1", "notebook", "") for skill, results in answers.items() for right in results])
+    return remember([(skill, results.replace("1", "N").replace("0", "n"), "") for skill, results in answers.items()])
 
 
 def test_a_skill_is_known_only_after_several_right_answers():
@@ -70,13 +70,8 @@ def test_a_child_recovers_and_one_slip_is_forgiven():
 
 
 def test_a_lucky_tap_counts_for_less_than_a_written_answer():
-    written, tapped = (remember([("add", True, source, "")])["add"].chance for source in ("notebook", "lesson"))
+    written, tapped = (remember([("add", mark, "")])["add"].chance for mark in "NL")
     assert tapped < written
-
-
-def test_the_latest_misunderstanding_is_remembered():
-    memory = remember([("add", False, "notebook", "old"), ("add", False, "notebook", "new"), ("add", True, "notebook", "")])
-    assert memory["add"].slip == "new"
 
 
 def test_a_map_that_goes_round_is_refused():

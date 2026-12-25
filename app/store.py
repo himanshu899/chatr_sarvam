@@ -15,6 +15,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 PG_SCHEMA = "chatr_sarvam"
+VOICES_KEPT = 2500  # about 220 MB, because the free database holds 1 GB
 SEED = Path(__file__).parent / "seed.json"  # maps and lessons AI wrote earlier, so a new school starts with some
 TABLES = """
 CREATE TABLE IF NOT EXISTS teachers (
@@ -36,14 +37,14 @@ CREATE TABLE IF NOT EXISTS goals (
 CREATE TABLE IF NOT EXISTS scans (
     id INTEGER PRIMARY KEY, teacher_id INTEGER NOT NULL REFERENCES teachers(id), student_id INTEGER REFERENCES students(id),
     upload_id TEXT NOT NULL UNIQUE, status TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', answers TEXT NOT NULL DEFAULT '[]',
-    photo BLOB, created TEXT NOT NULL);
+    photo BLOB, created TEXT NOT NULL, language TEXT NOT NULL DEFAULT 'en', tries INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS evidence (
     id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id), skill TEXT NOT NULL,
     correct INTEGER NOT NULL, source TEXT NOT NULL, slip TEXT NOT NULL DEFAULT '',
     origin TEXT NOT NULL, item INTEGER NOT NULL, created TEXT NOT NULL, UNIQUE (origin, item));
 CREATE INDEX IF NOT EXISTS evidence_by_student ON evidence (student_id);
 CREATE TABLE IF NOT EXISTS voices (
-    voice TEXT PRIMARY KEY, sound BLOB NOT NULL)
+    voice TEXT PRIMARY KEY, sound BLOB NOT NULL, made TEXT NOT NULL DEFAULT '')
 """
 
 _pools = {}
@@ -115,9 +116,14 @@ def set_up():
         # Columns added since the first version.
         for table, column, kind in (("students", "teacher_id", "INTEGER REFERENCES teachers(id)"),
                                     ("students", "look", "INTEGER NOT NULL DEFAULT 0"),
-                                    ("teachers", "demo_until", "INTEGER NOT NULL DEFAULT 0")):
+                                    ("teachers", "demo_until", "INTEGER NOT NULL DEFAULT 0"),
+                                    ("scans", "language", "TEXT NOT NULL DEFAULT 'en'"),
+                                    ("scans", "tries", "INTEGER NOT NULL DEFAULT 0"),
+                                    ("voices", "made", "TEXT NOT NULL DEFAULT ''")):
             if column not in _columns(db, table):
                 db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+        db.execute("CREATE INDEX IF NOT EXISTS students_by_teacher ON students (teacher_id)")
+        db.execute("CREATE INDEX IF NOT EXISTS scans_by_teacher ON scans (teacher_id, id)")
         # The first version kept its answers in three tables that nothing uses now. They stay, except for
         # demo children, whose rows would stop an old demo from being deleted.
         if _columns(db, "pages"):
@@ -126,8 +132,6 @@ def set_up():
             db.execute(f"DELETE FROM photos WHERE page_id IN ({pages})")
             db.execute(f"DELETE FROM answers WHERE page_id IN ({pages})")
             db.execute(f"DELETE FROM pages WHERE id IN ({pages})")
-        # A page still being read when the server stopped will never finish.
-        db.execute("UPDATE scans SET status = 'failed' WHERE status = 'reading'")
         if not db.execute("SELECT 1 AS found FROM skills LIMIT 1").fetchone():
             seed = json.loads(SEED.read_text(encoding="utf-8"))
             _save_skills(db, seed["skills"])
@@ -189,7 +193,10 @@ def voice(key):
 
 def save_voice(key, sound):
     with connect() as db:
-        db.execute("INSERT INTO voices (voice, sound) VALUES (?, ?) ON CONFLICT DO NOTHING", (key, sound))
+        db.execute("INSERT INTO voices (voice, sound, made) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", (key, sound, time_text()))
+        if db.execute("SELECT count(*) AS total FROM voices").fetchone()["total"] > VOICES_KEPT:
+            # The oldest go first. Phones keep their own copy, and one that is needed again is made again.
+            db.execute("DELETE FROM voices WHERE voice IN (SELECT voice FROM voices ORDER BY made LIMIT ?)", (VOICES_KEPT // 10,))
 
 
 def add_evidence(db, student_id, skill, correct, source, slip, origin, item):
@@ -201,9 +208,16 @@ def add_evidence(db, student_id, skill, correct, source, slip, origin, item):
 
 
 def class_evidence(db, teacher_id):
-    """Every answer from every child, by child, in one query."""
-    result = {}
-    for row in db.execute("""SELECT student_id, skill, correct, source, slip FROM evidence
-                             JOIN students ON students.id = student_id WHERE teacher_id = ? ORDER BY evidence.id""", (teacher_id,)):
-        result.setdefault(row["student_id"], []).append((row["skill"], bool(row["correct"]), row["source"], row["slip"]))
+    """Every answer from every child: {student: [(skill, marks, latest slip)]}. marks is one letter for each answer, oldest first."""
+    result, slips = {}, {}
+    ours = "FROM evidence JOIN students ON students.id = student_id WHERE teacher_id = ?"
+    for row in db.execute(f"""SELECT student_id, skill, slip FROM evidence WHERE id IN (
+                                  SELECT max(evidence.id) {ours} AND correct = 0 AND slip <> '' GROUP BY student_id, skill)""", (teacher_id,)):
+        slips[row["student_id"], row["skill"]] = row["slip"]
+    # Joined in the database, because a year of answers is slow to fetch one by one.
+    for row in db.execute(f"""SELECT student_id, skill, string_agg(
+                                  CASE WHEN source = 'lesson' THEN CASE correct WHEN 1 THEN 'L' ELSE 'l' END
+                                       ELSE CASE correct WHEN 1 THEN 'N' ELSE 'n' END END, '' ORDER BY evidence.id) AS marks
+                              {ours} GROUP BY student_id, skill ORDER BY min(evidence.id)""", (teacher_id,)):
+        result.setdefault(row["student_id"], []).append((row["skill"], row["marks"], slips.get((row["student_id"], row["skill"]), "")))
     return result

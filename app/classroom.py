@@ -52,14 +52,21 @@ def _in_use(skills, wanted):
     return {skill: body for skill, body in skills.items() if skill in keep}
 
 
+def recent_scans(db, teacher_id):
+    rows = db.execute("""SELECT id, upload_id AS upload, status, student_id AS student, name FROM scans
+                         WHERE teacher_id = ? ORDER BY id DESC LIMIT 60""", (teacher_id,))
+    return [dict(row) for row in rows]
+
+
 def snapshot(teacher):
     with store.connect() as db:
         students = db.execute("SELECT * FROM students WHERE teacher_id = ? ORDER BY name", (teacher["id"],)).fetchall()
         evidence = store.class_evidence(db, teacher["id"])
         goals = db.execute("SELECT skill, class_level FROM goals WHERE teacher_id = ?", (teacher["id"],)).fetchall()
-        scans = db.execute("""SELECT id, student_id, upload_id, status, name, answers, created FROM scans
+        scans = db.execute("""SELECT id, student_id, status, name, answers, created FROM scans
                               WHERE teacher_id = ? ORDER BY id DESC LIMIT 200""", (teacher["id"],)).fetchall()
-    skills = _in_use(store.skills(), [g["skill"] for g in goals] + [e[0] for answers in evidence.values() for e in answers])
+        recent = recent_scans(db, teacher["id"])
+    skills = _in_use(store.skills(), [g["skill"] for g in goals] + [e[0] for seen in evidence.values() for e in seen])
     needs = {skill: [n for n in body["needs"] if n in skills] for skill, body in skills.items()}
     levels = {skill: body["level"] for skill, body in skills.items()}
     children = [_child(s, evidence.get(s["id"], []), skills, needs, levels, goals) for s in students]
@@ -72,7 +79,6 @@ def snapshot(teacher):
     return {"teacher": {"name": teacher["name"], "demo": teacher["demo"], "id": teacher["id"]},
             "students": children, "groups": _groups(children),
             "goals": [dict(g) for g in goals], "skills": skills,
-            "scans": [{"id": s["id"], "upload": s["upload_id"], "status": s["status"], "student": s["student_id"], "name": s["name"]}
-                      for s in scans[:60]],
+            "scans": recent,
             "asks": [ask for scan in reversed(scans) for ask in pages.questions(scan)][:60],
             "marked": sum(len(json.loads(s["answers"])) for s in scans if s["created"] > store.time_text(days_ago=1))}

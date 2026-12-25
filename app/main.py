@@ -5,18 +5,19 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import accounts, ai, classroom, demo, pages, store, topics, voice
+from . import accounts, ai, classroom, demo, pages, reading, store, topics, voice
 
 MAX_PHOTO = 8 * 1024 * 1024
 MAX_SPEECH = 512 * 1024  # the app records at most 10 seconds
 PAGES_A_DAY = 200  # for each teacher, so one account cannot use up the Sarvam credits
 PHOTO_DAYS = 3     # a teacher can look back at a page for this long
+PHOTOS_KEPT = 1000  # for everyone together, about 200 MB, because the free database holds 1 GB
 STATIC = Path(__file__).parent / "static"
 Language = Literal["mr", "hi", "en"]
 log = logging.getLogger(__name__)
@@ -25,6 +26,7 @@ log = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(_):
     store.set_up()
+    reading.carry_on()
     yield
     store.close()
 
@@ -180,21 +182,23 @@ async def read_body(request, most):
 
 
 @app.post("/api/scans", status_code=201)
-async def add_scan(request: Request, tasks: BackgroundTasks, teacher: Teacher, language: Language,
+async def add_scan(request: Request, teacher: Teacher, language: Language,
                    x_upload_id: str = Header(min_length=8, max_length=64)):
     """Save a photo of any child's page. A phone that never heard our reply can safely send it again with the same id."""
     photo = await read_body(request, MAX_PHOTO)
     if not photo.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")):
         raise HTTPException(415, "Send a JPEG or PNG photo")
-    scan, new = await run_in_threadpool(save_scan, teacher, photo, x_upload_id)
+    scan, new = await run_in_threadpool(save_scan, teacher, photo, x_upload_id, language)
     if new:
-        tasks.add_task(pages.read_scan, scan, language)
+        reading.add(teacher["id"], scan)
     return {"id": scan}
 
 
-def save_scan(teacher, photo, upload_id):
+def save_scan(teacher, photo, upload_id, language):
     with store.connect() as db:
         db.execute("UPDATE scans SET photo = NULL WHERE created < ? AND photo IS NOT NULL", (store.time_text(days_ago=PHOTO_DAYS),))
+        db.execute("""UPDATE scans SET photo = NULL WHERE photo IS NOT NULL AND status = 'read'
+                      AND id <= (SELECT id FROM scans WHERE photo IS NOT NULL ORDER BY id DESC LIMIT 1 OFFSET ?)""", (PHOTOS_KEPT,))
         if row := db.execute("SELECT id, teacher_id FROM scans WHERE upload_id = ?", (upload_id,)).fetchone():
             if row["teacher_id"] != teacher["id"]:
                 raise HTTPException(409, "This upload id is in use")
@@ -205,10 +209,17 @@ def save_scan(teacher, photo, upload_id):
                            (store.time_text(days_ago=1), *values)).fetchone()["total"]
         if today >= (demo.PAGES_A_DAY if teacher["demo"] else PAGES_A_DAY):
             raise HTTPException(429, "Too many photos today")
-        row = db.execute("""INSERT INTO scans (teacher_id, upload_id, status, photo, created) VALUES (?, ?, 'reading', ?, ?)
+        row = db.execute("""INSERT INTO scans (teacher_id, upload_id, status, photo, language, created) VALUES (?, ?, 'reading', ?, ?, ?)
                             ON CONFLICT (upload_id) DO UPDATE SET upload_id = excluded.upload_id RETURNING id""",
-                         (teacher["id"], upload_id, photo, store.time_text())).fetchone()
+                         (teacher["id"], upload_id, photo, language, store.time_text())).fetchone()
     return row["id"], True
+
+
+@app.get("/api/scans")
+def show_scans(teacher: Teacher):
+    """The newest pages and whose they are. The phone asks for this often while pages are being read."""
+    with store.connect() as db:
+        return classroom.recent_scans(db, teacher["id"])
 
 
 @app.get("/api/scans/{scan_id}")
@@ -231,13 +242,14 @@ def show_photo(scan_id: int, teacher: Teacher):
 
 
 @app.post("/api/scans/{scan_id}/retry")
-def retry_scan(scan_id: int, tasks: BackgroundTasks, teacher: Teacher, language: Language):
+def retry_scan(scan_id: int, teacher: Teacher, language: Language):
     with store.connect() as db:
         find_scan(db, teacher, scan_id)
-        changed = db.execute("UPDATE scans SET status = 'reading' WHERE id = ? AND status = 'failed' AND photo IS NOT NULL", (scan_id,))
+        changed = db.execute("UPDATE scans SET status = 'reading', tries = 0, language = ? WHERE id = ? AND status = 'failed' AND photo IS NOT NULL",
+                             (language, scan_id))
         if not changed.rowcount:
             raise HTTPException(409, "Only a page that failed can be read again")
-    tasks.add_task(pages.read_scan, scan_id, language)
+    reading.add(teacher["id"], scan_id)
     return {}
 
 

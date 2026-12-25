@@ -52,15 +52,23 @@ See [`learning/memory.py`](learning/memory.py) and [`app/topics.py`](app/topics.
 |---|---|
 | Page of homework, read by two models | about ₹0.2 to ₹0.3 |
 | Lesson or recording | paid for once, then shared by every child |
-| 10 computer-made notebook pages sent together | read in about 10 seconds, on a good connection |
+| 30 computer-made notebook pages sent together | read in about 30 seconds, on a good connection |
 | Whole app, first download | about 110 KB |
 | Tap to next screen, on a phone slowed down six times | 0.2 seconds or less |
 | Opening the app without internet | about 0.1 seconds on a computer |
 
+## When things go wrong
+
+- **No internet:** photos and lesson results wait on the phone, and are sent once each when the app is open and there is internet.
+- **Sarvam is busy or down:** a page is tried again after 30 seconds, 2 minutes and 10 minutes.
+- **The server restarts:** it carries on with the pages that were waiting.
+- **A rush of pages:** pages are read on their own threads, and schools take turns, so nobody else's screens slow down.
+- **Two children share a name:** the app asks whose notebook it is. The teacher can also move a page to another child.
+
 ## Children's data
 
 - Each teacher signs in and sees only their own class.
-- Homework photos are deleted after 3 days, the next time that school sends a page. Only the marks stay.
+- Homework photos are deleted after 3 days, or sooner if the server is short of space. This happens when a new page arrives. Only the marks stay.
 - Photos and voice recordings are sent to Sarvam to be read. The app doesn't keep recordings of people.
 - Children are shown as drawn faces. We left out attendance by face photo, because it needs children's biometric data.
 
