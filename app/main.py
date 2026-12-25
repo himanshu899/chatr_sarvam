@@ -26,6 +26,7 @@ log = logging.getLogger(__name__)
 async def lifespan(_):
     store.set_up()
     yield
+    store.close()
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)

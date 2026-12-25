@@ -21,6 +21,7 @@ List the 6 to 12 smallest skills a child needs, from the most basic up to this t
 These skills are already saved. Use the same id when one means the same thing, and do not repeat it under a new id:
 {saved}
 Reply with only JSON: {{"topic_id":"id of the topic itself","skills":[{{"id":"snake_case","en":"up to 5 plain words","level":1,"needs":["id"]}}]}}
+If this is not something a school could teach a Class {level} child, reply {{"topic_id":"","skills":[]}}.
 "level" is the class in which Indian schools first teach that skill, from 1 to {level}. The topic itself is level {level}."""
 
 NAMES = """Translate the name of each school skill. For "mr" use the short name that Maharashtra (Balbharati) textbooks use in Marathi, and for "hi" the one NCERT textbooks use in Hindi. Borrowing and carrying are "हातचा" in Marathi. Write digits as 0-9.
@@ -87,7 +88,10 @@ def add_topic(topic, level):
         listed = "\n".join(f"{key}: {skill['en']}" for key, skill in saved.items()) or "none"
         for attempt in range(3):
             try:
-                found, new = clean_map(ai.ask(ai.PLANNER, MAP.format(topic=topic, level=level, saved=listed), effort="low"), saved, level)
+                reply = ai.ask(ai.PLANNER, MAP.format(topic=topic, level=level, saved=listed), effort="low")
+                if reply == {"topic_id": "", "skills": []}:
+                    raise ai.AIError(f"Not a school topic: {topic}")
+                found, new = clean_map(reply, saved, level)
                 break
             except (ValueError, KeyError, TypeError) as error:
                 if attempt == 2:

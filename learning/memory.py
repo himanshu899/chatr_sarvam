@@ -9,7 +9,7 @@ START = 0.3       # chance that a child already knows a skill we have not seen
 LEARN = 0.1       # chance of learning it from one more try
 SLIP = 0.1        # chance of a wrong answer from a child who knows it
 GUESS = {"notebook": 0.1, "lesson": 0.33}  # chance of a right answer from one who doesn't; lessons offer choices
-KNOWN = 0.85
+KNOWN = 0.95
 WEAK = 0.5
 MIN_ANSWERS = 3   # never call a skill known on less
 

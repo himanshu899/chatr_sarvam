@@ -357,7 +357,7 @@ function teach(level = usualClass()) {
       await sync();
       document.activeElement?.blur();
       go(`teach/${level}`);
-    });
+    }, ({ status }) => t(status === 502 ? "topic_failed" : "no_net"));
     working.hidden = true;
   };
   const submit = el("button", { className: "go" }, art(icon("map")), t("map_it"));

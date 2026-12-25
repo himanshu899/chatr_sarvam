@@ -29,6 +29,8 @@ def write(job):
         return f"{job}: {error}"
 
 
+if not store.SEED.exists():
+    store.SEED.write_text('{"skills": {}, "writings": []}', encoding="utf-8")
 store.set_up()
 if not store.skills():
     for topic, level in START:

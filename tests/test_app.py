@@ -1,18 +1,38 @@
 import os
 import re
+import sqlite3
 
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from app import accounts, demo, main, reader, store, voice
-from learning.concepts import CONCEPTS
+from app import accounts, ai, demo, main, pages, store, topics, voice
 
 JPEG = b"\xff\xd8\xff" + b"0" * 20
 
 
 def join(client, name, code="neem"):
     return client.post("/api/sign-up", json={"name": name, "password": "mango-tree", "code": code})
+
+
+def item(question, wrote, skill="subtraction_borrowing_2_digit", **more):
+    return {"question": question, "wrote": wrote, "right": "?", "ok": True, "sure": True, "skill": skill, "slip": "", "y": 50, **more}
+
+
+PAGE = {"readable": True, "name": "Asha", "child": 1, "answers": [
+    item("52 - 27", "35", slip="Takes the small digit from the big one"), item("63 - 38", "25"), item("71 - 46", "25")]}
+SECOND = [{"wrote": "35", "ok": False}, {"wrote": "25", "ok": True}, {"wrote": "25", "ok": True}]
+replies = {}
+
+
+def pretend_ai(model, prompt, photo=None, **_):
+    """Answers as the page readers do. A test can change replies."""
+    if photo is None:
+        raise ai.AIError("This test should not ask")
+    reply = replies["first" if model == ai.READER else "second"]
+    if isinstance(reply, Exception):
+        raise reply
+    return reply
 
 
 @pytest.fixture(params=["sqlite", "postgres"])
@@ -26,13 +46,11 @@ def client(request, tmp_path, monkeypatch):
         with psycopg.connect(url) as db:
             db.execute(f"DROP SCHEMA IF EXISTS {store.PG_SCHEMA} CASCADE")
         monkeypatch.setenv("DATABASE_URL", url)
-    monkeypatch.setattr(reader, "read_page", lambda photo, media_type: [
-        {"question": "4/12 + 5/12", "answer": "7/12"},
-        {"question": "7 hundreds and 2 ones", "answer": "702"},
-    ])
+    monkeypatch.setattr(ai, "ask", pretend_ai)
     monkeypatch.setenv("SIGNUP_CODE", "neem")
     accounts._failures.clear()
     voice._used.clear()
+    replies.update(first=PAGE, second=SECOND)
     with TestClient(main.app) as client:
         assert join(client, "Sunita").status_code == 201
         yield client
@@ -40,39 +58,210 @@ def client(request, tmp_path, monkeypatch):
 
 @pytest.fixture
 def student(client):
-    return client.post("/api/students", json={"name": "Asha", "class_level": 4}).json()["id"]
+    return client.post("/api/students", json={"names": ["Asha"], "class_level": 3}).json()["ids"][0]
 
 
-def upload(client, student, photo=JPEG):
-    return client.post(f"/api/students/{student}/pages", content=photo)
+uploads = iter(range(10**6))
 
 
-def test_nothing_counts_until_the_teacher_confirms(client, student):
-    page = upload(client, student).json()["id"]
-    shown = client.get(f"/api/pages/{page}").json()
-    assert shown["status"] == "ready"
-    assert [a["correct"] for a in shown["answers"]] == [False, None]
-    topics = client.get(f"/api/students/{student}").json()["topics"]
-    assert {t["state"] for t in topics} == {"unknown"}
+def upload(client, photo=JPEG, upload_id=None):
+    """Send a page. The test client finishes reading it before it returns."""
+    return client.post("/api/scans?language=en", content=photo, headers={"X-Upload-Id": upload_id or f"upload-{next(uploads)}"})
 
 
-def test_teacher_corrections_are_marked_and_saved_once(client, student):
-    page = upload(client, student).json()["id"]
-    answers = [{"question": "1/8 + 2/8", "answer": a, "correct": True} for a in ("4/8", "4/16", "5/8")]
-    answers += [{"question": "7 hundreds and 2 ones", "answer": "721", "correct": False},
-                {"question": "Draw a square", "answer": ""}]
-    saved = client.post(f"/api/pages/{page}/confirm", json={"answers": answers})
-    assert (saved.json()["saved"], saved.json()["right"]) == (4, 0)
-    topics = {t["name"]: t["state"] for t in client.get(f"/api/students/{student}").json()["topics"]}
-    assert topics["Fractions with the same denominator"] == "weak"
-    assert client.post(f"/api/pages/{page}/confirm", json={"answers": answers}).status_code == 409
+def school(client):
+    return client.get("/api/class").json()
 
 
-def test_the_photo_is_deleted_once_checked(client, student):
-    page = upload(client, student).json()["id"]
-    assert client.get(f"/api/pages/{page}/photo").content == JPEG
-    client.post(f"/api/pages/{page}/confirm", json={"answers": []})
-    assert client.get(f"/api/pages/{page}/photo").status_code == 404
+def child(client, student):
+    return next(s for s in school(client)["students"] if s["id"] == student)
+
+
+def answers_saved():
+    with store.connect() as db:
+        return db.execute("SELECT count(*) AS total FROM evidence").fetchone()["total"]
+
+
+def test_a_page_finds_its_child_and_updates_what_they_know(client, student):
+    scan = upload(client).json()["id"]
+    shown = client.get(f"/api/scans/{scan}").json()
+    assert (shown["status"], shown["student"]) == ("read", student)
+    assert [(a["correct"], a["right"]) for a in shown["answers"]] == [(False, "25"), (True, "25"), (True, "25")]
+    now = school(client)
+    assert now["asks"] == [] and now["marked"] == 3
+    assert now["students"][0]["states"] == {"subtraction_borrowing_2_digit": "learning"}
+    assert now["students"][0]["next"]["slip"] == "Takes the small digit from the big one"
+    assert now["groups"][0]["students"] == [student]
+
+
+def test_when_the_readers_disagree_the_teacher_decides(client, student):
+    replies["second"] = [{"wrote": "25", "ok": True}] + SECOND[1:]
+    scan = upload(client).json()["id"]
+    ask, = school(client)["asks"]
+    assert (ask["kind"], ask["student"], ask["options"]) == ("answer", student, ["35", "25"])
+    assert answers_saved() == 2
+    assert client.post(f"/api/scans/{scan}/settle", json={"item": 0, "wrote": "25"}).json()["correct"] is True
+    assert school(client)["asks"] == [] and answers_saved() == 3
+
+
+def test_an_answer_nobody_can_read_does_not_count(client, student):
+    replies["second"] = [{"wrote": "", "ok": False}] + SECOND[1:]
+    scan = upload(client).json()["id"]
+    client.post(f"/api/scans/{scan}/settle", json={"item": 0, "wrote": None})
+    assert school(client)["asks"] == [] and answers_saved() == 2
+
+
+def test_the_teacher_can_change_a_mark_without_counting_it_twice(client, student):
+    scan = upload(client).json()["id"]
+    assert client.post(f"/api/scans/{scan}/settle", json={"item": 1, "correct": False}).json()["correct"] is False
+    assert answers_saved() == 3
+    assert client.post(f"/api/scans/{scan}/settle", json={"item": 9, "correct": True}).status_code == 404
+
+
+def test_readers_who_disagree_on_a_mark_ask_the_teacher(client, student):
+    replies["first"] = {**PAGE, "answers": [item("Name a shape with 3 sides", "triangle")]}
+    replies["second"] = [{"wrote": "triangle", "ok": False}]
+    scan = upload(client).json()["id"]
+    assert school(client)["asks"][0]["kind"] == "mark"
+    client.post(f"/api/scans/{scan}/settle", json={"item": 0, "correct": True})
+    assert school(client)["asks"] == [] and answers_saved() == 1
+
+
+def test_an_unknown_notebook_can_become_a_new_child(client, student):
+    replies["first"] = {**PAGE, "name": "Farhan", "child": 0}
+    first, second = (upload(client).json()["id"] for _ in range(2))
+    assert [(a["kind"], a["name"]) for a in school(client)["asks"]] == [("name", "Farhan")] * 2
+    assert answers_saved() == 0
+    new = client.post(f"/api/scans/{first}/whose", json={"new_name": "Farhan", "class_level": 4}).json()["student_id"]
+    client.post(f"/api/scans/{second}/whose", json={"student_id": student})
+    assert (child(client, new)["name"], child(client, new)["class_level"]) == ("Farhan", 4)
+    assert answers_saved() == 6
+    client.post(f"/api/scans/{second}/whose", json={"student_id": new})  # it was the wrong child
+    assert answers_saved() == 6 and child(client, student)["states"] == {}
+
+
+def test_a_page_full_of_doubts_is_one_question(client, student):
+    replies["first"] = {**PAGE, "answers": [item(f"{n} + 1", str(n + 1)) for n in range(20, 28)]}
+    replies["second"] = [{"wrote": "9", "ok": True}] * 6 + [{"wrote": str(n + 1), "ok": True} for n in (26, 27)]
+    first, second = (upload(client).json()["id"] for _ in range(2))
+    assert [a["kind"] for a in school(client)["asks"]] == ["page", "page"]
+    client.post(f"/api/scans/{first}/accept")
+    client.post(f"/api/scans/{second}/remove")
+    assert school(client)["asks"] == [] and answers_saved() == 2
+
+
+def test_failed_reading_can_be_retried(client, student):
+    replies["first"] = ai.AIError("no network")
+    scan = upload(client).json()["id"]
+    assert client.get(f"/api/scans/{scan}").json()["status"] == "failed"
+    replies["first"] = PAGE
+    assert client.post(f"/api/scans/{scan}/retry?language=en").status_code == 200
+    assert client.get(f"/api/scans/{scan}").json()["status"] == "read"
+    assert client.post(f"/api/scans/{scan}/retry?language=en").status_code == 409
+
+
+def test_a_page_cut_off_by_a_restart_can_be_retried(client, student):
+    scan = upload(client).json()["id"]
+    with store.connect() as db:
+        db.execute("UPDATE scans SET status = 'reading'")
+    store.set_up()
+    assert client.get(f"/api/scans/{scan}").json()["status"] == "failed"
+
+
+def test_bad_uploads_are_refused(client):
+    assert upload(client, b"<html>").status_code == 415
+    assert upload(client, JPEG + b"0" * main.MAX_PHOTO).status_code == 413
+    assert client.post("/api/scans?language=en", content=JPEG).status_code == 422
+
+
+def test_a_photo_sent_twice_is_saved_once(client, student):
+    assert upload(client, upload_id="same-photo").json() == upload(client, upload_id="same-photo").json()
+    assert len(school(client)["scans"]) == 1
+
+
+def test_photos_are_deleted_after_three_days_but_marks_stay(client, student):
+    scan = upload(client).json()["id"]
+    assert client.get(f"/api/scans/{scan}/photo").content == JPEG
+    with store.connect() as db:
+        db.execute("UPDATE scans SET created = ?", (store.time_text(days_ago=main.PHOTO_DAYS + 1),))
+    upload(client)
+    assert client.get(f"/api/scans/{scan}/photo").status_code == 404
+    assert len(client.get(f"/api/scans/{scan}").json()["answers"]) == 3
+
+
+def test_a_lesson_sent_twice_counts_once(client, student):
+    result = {"id": "lesson-one", "student_id": student, "skill": "subtraction_borrowing_2_digit",
+              "answers": [{"item": n, "correct": n > 0} for n in range(5)]}
+    assert [client.post("/api/results", json=result).status_code for _ in range(2)] == [200, 200]
+    assert answers_saved() == 5
+    assert client.post("/api/results", json={**result, "skill": "nothing"}).status_code == 404
+
+
+def test_starting_lessons_need_no_ai(client):
+    for language in topics.LANGUAGES:
+        for skill in store.skills():
+            lesson = client.get("/api/lesson", params={"skill": skill, "language": language}).json()
+            assert lesson["explain"] and len(lesson["questions"]) >= 4
+            assert all(0 <= q["answer"] < len(q["options"]) for q in lesson["questions"])
+    assert client.get("/api/activity", params={"skill": skill, "language": "mr"}).json()["do"]
+    assert client.get("/api/lesson", params={"skill": "nothing", "language": "mr"}).status_code == 404
+
+
+def test_any_topic_can_be_mapped_and_stays_in_the_class_that_asked(client, student, monkeypatch):
+    def plan(model, prompt, **_):
+        if model == ai.READER:
+            return {"plants_make_food": {"mr": "झाडे अन्न बनवतात", "hi": "पौधे भोजन बनाते हैं"}}
+        return {"topic_id": "plants_make_food", "skills": [
+            {"id": "plants_make_food", "en": "Plants make food", "level": 9, "needs": ["Parts of a plant", "plant_parts", "plant_parts"]},
+            {"id": "plant_parts", "en": "Parts of a plant", "level": 2, "needs": []}]}
+    monkeypatch.setattr(ai, "ask", plan)
+    assert client.post("/api/topics", json={"topic": "How plants make food", "class_level": 3}).json() == {"skill": "plants_make_food"}
+    now = school(client)
+    assert now["skills"]["plants_make_food"] == {"en": "Plants make food", "mr": "झाडे अन्न बनवतात", "hi": "पौधे भोजन बनाते हैं",
+                                                "level": 3, "needs": ["plant_parts"]}
+    assert now["students"][0]["next"]["leads_to"] == "plants_make_food"
+    monkeypatch.setattr(ai, "ask", pretend_ai)  # a topic that is already mapped needs no AI
+    assert client.post("/api/topics", json={"topic": "झाडे अन्न बनवतात", "class_level": 3}).status_code == 201
+    join(client, "Ravi")
+    assert "plants_make_food" not in school(client)["skills"]
+
+
+@pytest.mark.parametrize("reply", [
+    {"topic_id": "", "skills": []}, {"topic_id": "x", "skills": []}, {}, [],
+    {"topic_id": "a", "skills": [{"id": "a", "en": "A", "level": 1, "needs": ["b"]}, {"id": "b", "en": "B", "level": 1, "needs": ["a"]}]}])
+def test_a_bad_map_is_never_saved(client, monkeypatch, reply):
+    before = store.skills()
+    monkeypatch.setattr(ai, "ask", lambda *_, **__: reply)
+    assert client.post("/api/topics", json={"topic": "Something", "class_level": 3}).status_code == 502
+    assert store.skills() == before
+
+
+def test_a_lesson_keeps_only_questions_three_models_agree_on(client, monkeypatch):
+    store.save_skills({"doubling": {"en": "Doubling", "mr": "दुप्पट", "hi": "दोगुना", "level": 2, "needs": []}})
+    asked = [{"q": f"{n} + {n} = ?", "options": [str(2 * n), str(2 * n + 1)], "answer": 0, "hint": "Count on", "picture": None} for n in range(1, 7)]
+    asked[1] = {**asked[1], "answer": 1}  # wrong, though both checkers accept it
+    replies_by_model = {
+        ai.READER: {"explain": [{"say": "Two and two", "show": "२ + २", "picture": {"kind": "rows", "a": 99, "b": 1}}], "questions": asked},
+        ai.EDITOR: {"problems": [], "answers": [0, 1, 0, 0, 0, 0], "bad_hints": [2]},
+        ai.SOLVER: [0, 1, 0, 0, 0, 1]}
+    monkeypatch.setattr(ai, "ask", lambda model, *_, **__: replies_by_model[model])
+    lesson = client.get("/api/lesson", params={"skill": "doubling", "language": "en"}).json()
+    assert [q["q"] for q in lesson["questions"]] == ["1 + 1 = ?", "3 + 3 = ?", "4 + 4 = ?", "5 + 5 = ?"]
+    assert lesson["questions"][1]["hint"] == ""
+    assert lesson["explain"] == [{"say": "Two and two", "show": "2 + 2", "picture": None}]
+
+
+@pytest.mark.parametrize("a, b, same", [
+    ("35", "३५", True), ("Rs 40", "₹40", True), ("improper", "improper fraction", True), ("5 < 7", "5 > 7", False),
+    ("702", "721", False), ("1/2", "1 / 2", True), ("", "5", False)])
+def test_when_two_readings_agree(a, b, same):
+    assert pages.agree(a, b) is same
+
+
+def test_the_last_json_in_a_reply_is_used():
+    assert ai.last_json('Draft {"a": 1} then ```json\n{"a": [2]}\n```') == {"a": [2]}
+    with pytest.raises(ValueError):
+        ai.last_json("Sorry")
 
 
 def test_postgres_tables_stay_in_our_own_schema(client):
@@ -80,34 +269,8 @@ def test_postgres_tables_stay_in_our_own_schema(client):
         pytest.skip("Postgres only")
     with psycopg.connect(os.environ["DATABASE_URL"]) as db:
         schemas = {row[0] for row in db.execute("""SELECT DISTINCT table_schema FROM information_schema.tables
-                                                   WHERE table_name IN ('teachers', 'students', 'pages', 'photos')""")}
+                                                   WHERE table_name IN ('teachers', 'students', 'scans', 'evidence', 'skills')""")}
     assert schemas == {store.PG_SCHEMA}
-
-
-def test_failed_reading_can_be_retried(client, student, monkeypatch):
-    def fail(*_):
-        raise reader.ReadError("no network")
-    monkeypatch.setattr(reader, "read_page", fail)
-    page = upload(client, student).json()["id"]
-    assert client.get(f"/api/pages/{page}").json()["status"] == "failed"
-    monkeypatch.setattr(reader, "read_page", lambda *_: [])
-    assert client.post(f"/api/pages/{page}/retry").status_code == 200
-    assert client.get(f"/api/pages/{page}").json()["status"] == "ready"
-
-
-def test_bad_uploads_are_refused(client, student):
-    assert upload(client, student, b"not a photo").status_code == 415
-    assert upload(client, student, JPEG + b"0" * main.MAX_PHOTO).status_code == 413
-    assert upload(client, 999).status_code == 404
-    assert client.post("/api/students", json={"name": "  ", "class_level": 4}).status_code == 422
-
-
-def test_a_photo_sent_twice_is_saved_once(client, student):
-    first, second = (client.post(f"/api/students/{student}/pages", content=JPEG, headers={"X-Upload-Id": "abc"}).json()
-                     for _ in range(2))
-    assert first["id"] == second["id"]
-    assert len(client.get(f"/api/students/{student}").json()["pages"]) == 1
-    assert upload(client, student).json()["id"] != upload(client, student).json()["id"]
 
 
 def test_voice_is_paid_for_once(client, monkeypatch):
@@ -158,51 +321,65 @@ def test_speech_becomes_text_within_a_daily_limit(client, monkeypatch):
     assert hear().status_code == 401
 
 
+FIRST_VERSION = """
+CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL, class_level INTEGER NOT NULL);
+CREATE TABLE pages (id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id), status TEXT NOT NULL);
+CREATE TABLE photos (page_id INTEGER PRIMARY KEY REFERENCES pages(id), photo BLOB NOT NULL);
+CREATE TABLE answers (id INTEGER PRIMARY KEY, page_id INTEGER NOT NULL REFERENCES pages(id), question TEXT);
+INSERT INTO students (name, class_level) VALUES ('Asha', 4);
+INSERT INTO pages (student_id, status) VALUES (1, 'saved')"""
+
+
 def test_a_database_from_the_first_version_still_opens(tmp_path, monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
-    with store.connect() as db:
-        db.executescript(store.TABLES.replace(" upload_id TEXT,", "").replace(",\n    demo_until INTEGER NOT NULL DEFAULT 0", "").replace(" teacher_id INTEGER REFERENCES teachers(id),", ""))
-        db.execute("INSERT INTO students (name, class_level) VALUES ('Asha', 4)")
+    with sqlite3.connect(tmp_path / "app.db") as db:
+        db.executescript(FIRST_VERSION)
     monkeypatch.setenv("SIGNUP_CODE", "neem")
     with TestClient(main.app) as client:
         for teacher, children in (("Sunita", ["Asha"]), ("Ravi", [])):
             join(client, teacher)
-            assert [s["name"] for s in client.get("/api/students").json()] == children
-    with store.connect() as db:
-        assert "upload_id" in {row["name"] for row in db.execute("PRAGMA table_info(pages)")}
+            assert [s["name"] for s in school(client)["students"]] == children
 
 
 def test_every_language_has_every_text():
-    source = (main.STATIC / "text.js").read_text(encoding="utf-8")
-    text, topics = source.split("const TOPICS")[0], source.split("const TOPICS")[1].split("const SPOKEN")[0]
-    for part, minimum in ((text.split("const TEXT")[1], 40), (topics, len(CONCEPTS))):
-        blocks = re.split(r"\n  (?:en|mr|hi): \{", part)[1:]
-        keys = [set(re.findall(r'(?:^|[\s,])(\w+): "', block)) for block in blocks]
-        assert len(keys) == 3 and keys[0] == keys[1] == keys[2] and len(keys[0]) >= minimum
-    assert keys[0] == set(CONCEPTS)
+    text = (main.STATIC / "text.js").read_text(encoding="utf-8")
+    keys = [set(re.findall(r"^    (\w+): ", block, re.M)) for block in re.findall(r"^  (?:en|mr|hi): \{\n(.*?)^  \},", text, re.M | re.S)]
+    assert len(keys) == 3 and keys[0] == keys[1] == keys[2]
+    used = {key for name in ("app", "core", "teacher", "learner") for key in re.findall(r'\bt\("(\w+)"', (main.STATIC / f"{name}.js").read_text(encoding="utf-8"))}
+    assert used <= keys[0]
+
+
+def test_the_phone_keeps_every_app_file():
+    kept = set(re.findall(r'"/([\w.-]+)"', (main.STATIC / "sw.js").read_text(encoding="utf-8")))
+    needed = {f.name for f in main.STATIC.iterdir() if f.is_file()} - {"sw.js", "index.html", "icon-512.png"}
+    assert needed <= kept
 
 
 def test_everything_needs_a_sign_in(client, student):
-    page = upload(client, student).json()["id"]
+    scan = upload(client).json()["id"]
     client.post("/api/sign-out")
-    for path in ("me", "students", f"students/{student}", f"pages/{page}", f"pages/{page}/photo", "voice?language=mr&text=a", "progress"):
+    for path in ("me", "class", f"scans/{scan}", f"scans/{scan}/photo", "voice?language=mr&text=a", "lesson?skill=a&language=mr",
+                 "activity?skill=a&language=mr"):
         assert client.get(f"/api/{path}").status_code == 401, path
-    for path in ("students", f"students/{student}/pages", f"pages/{page}/retry", f"pages/{page}/confirm", "mark"):
+    for path in ("students", f"students/{student}", "scans", *(f"scans/{scan}/{do}" for do in ("retry", "remove", "whose", "settle", "accept")),
+                 "topics", "results", "hear"):
         assert client.post(f"/api/{path}", json={}).status_code == 401, path
 
 
 def test_teachers_cannot_reach_each_others_children(client, student):
-    page = client.post(f"/api/students/{student}/pages", content=JPEG, headers={"X-Upload-Id": "abc"}).json()["id"]
+    scan = upload(client, upload_id="sunitas-page").json()["id"]
     join(client, "Ravi")
-    assert client.get("/api/students").json() == []
-    for path in (f"students/{student}", f"pages/{page}", f"pages/{page}/photo"):
-        assert client.get(f"/api/{path}").status_code == 404, path
-    assert upload(client, student).status_code == 404
-    assert client.post(f"/api/pages/{page}/retry").status_code == 404
-    assert client.post(f"/api/pages/{page}/confirm", json={"answers": []}).status_code == 404
-    own = client.post("/api/students", json={"name": "Om", "class_level": 3}).json()["id"]
-    assert client.post(f"/api/students/{own}/pages", content=JPEG, headers={"X-Upload-Id": "abc"}).status_code == 409
+    assert school(client)["students"] == [] and school(client)["scans"] == []
+    assert client.get(f"/api/scans/{scan}").status_code == client.get(f"/api/scans/{scan}/photo").status_code == 404
+    for path, body in ((f"students/{student}", {"name": "X"}), (f"scans/{scan}/retry?language=en", {}), (f"scans/{scan}/remove", {}),
+                       (f"scans/{scan}/whose", {"new_name": "X"}), (f"scans/{scan}/settle", {"item": 0}), (f"scans/{scan}/accept", {}),
+                       ("results", {"id": "lesson-two", "student_id": student, "skill": "subtraction_borrowing_2_digit", "answers": []})):
+        assert client.post(f"/api/{path}", json=body).status_code == 404, path
+    replies["first"] = {**PAGE, "child": 0}
+    own = upload(client).json()["id"]
+    assert client.post(f"/api/scans/{own}/whose", json={"student_id": student}).status_code == 404
+    assert upload(client, upload_id="sunitas-page").status_code == 409
 
 
 def test_sign_in_and_out(client):
@@ -232,67 +409,39 @@ def test_guessing_is_slowed_down(client):
     assert client.post("/api/sign-in", json={"name": "Sunita", "password": "mango-tree"}).status_code == 429
 
 
-def test_photos_are_limited_each_day(client, student, monkeypatch):
+def test_photos_are_limited_each_day(client, monkeypatch):
     monkeypatch.setattr(main, "PAGES_A_DAY", 1)
-    assert upload(client, student).status_code == 201
-    assert upload(client, student).status_code == 429
-
-
-def test_class_progress_covers_only_this_teachers_class(client, student):
-    def check(child, *results):
-        page = upload(client, child).json()["id"]
-        client.post(f"/api/pages/{page}/confirm", json={"answers": [
-            {"question": "12 + 13", "answer": "25" if right else "24"} for right in results]})
-
-    other = client.post("/api/students", json={"name": "Om", "class_level": 3}).json()["id"]
-    check(student, False, False, True)
-    check(student, True, True, True)
-    check(other, False, False, False)
-    assert client.get("/api/progress").json() == [{"id": "add_basic", "learnt": ["Asha"], "weak": ["Om"],
-                                                   "before": 33, "after": 100, "measured": 1}]
-    topics = {t["id"]: t["score"] for t in client.get(f"/api/students/{student}").json()["topics"]}
-    assert topics["add_basic"] == [1, 3, 3] and topics["sub_basic"] is None
-    join(client, "Ravi")
-    assert client.get("/api/progress").json() == []
+    assert [upload(client).status_code for _ in range(2)] == [201, 429]
 
 
 def test_demo_has_made_up_children_and_no_way_back_in(client):
     assert client.post("/api/demo").status_code == 201
     me = client.get("/api/me").json()
-    assert me["demo"] and len(client.get("/api/students").json()) == len(demo.CHILDREN)
-    progress = client.get("/api/progress").json()
-    assert any(topic["measured"] and topic["after"] > topic["before"] for topic in progress)
+    now = school(client)
+    assert me["demo"] and len(now["students"]) == len(demo.CHILDREN) and len(now["groups"]) == 3
+    assert any(gain["after"] > gain["before"] for s in now["students"] for gain in s["gains"])
     assert client.post("/api/sign-in", json={"name": me["name"], "password": "x"}).status_code == 403
 
 
-def test_demo_answers_match_their_marks():
-    for _, _, topics in demo.CHILDREN:
-        for concept, results in topics.items():
-            for question, answer, correct in demo._answers(concept, results):
-                result = main.mark(question, answer)
-                assert (result.concept, result.correct) == (concept, bool(correct)), (question, answer)
-
-
-def test_demo_visitors_share_a_limit_that_teachers_do_not(client, student, monkeypatch):
+def test_demo_visitors_share_a_limit_that_teachers_do_not(client, monkeypatch):
     monkeypatch.setattr(demo, "PAGES_A_DAY", 1)
     for expected in (201, 429):
         client.post("/api/demo")
-        child = client.get("/api/students").json()[0]["id"]
-        assert upload(client, child).status_code == expected
+        assert upload(client).status_code == expected
     client.post("/api/sign-in", json={"name": "Sunita", "password": "mango-tree"})
-    assert upload(client, student).status_code == 201
+    assert upload(client).status_code == 201
 
 
 def test_old_demos_are_deleted_and_real_classes_kept(client, student, monkeypatch):
-    upload(client, student)
+    upload(client)
     client.post("/api/demo")
-    upload(client, client.get("/api/students").json()[0]["id"])
+    upload(client)
     later = demo.time.time() + demo.HOURS * 3600 + 60
     monkeypatch.setattr(demo.time, "time", lambda: later)
     client.post("/api/demo")
     with store.connect() as db:
         count = lambda table: db.execute(f"SELECT count(*) AS total FROM {table}").fetchone()["total"]
-        assert (count("teachers"), count("students"), count("photos")) == (2, 1 + len(demo.CHILDREN), 1)
+        assert (count("teachers"), count("students"), count("scans")) == (2, 1 + len(demo.CHILDREN), 1)
 
 
 def test_demo_can_be_closed(client, monkeypatch):
@@ -300,8 +449,10 @@ def test_demo_can_be_closed(client, monkeypatch):
     assert client.post("/api/demo").status_code == 403
 
 
-def test_a_live_postgres_from_before_the_demo_is_updated(client):
+def test_a_live_database_from_before_the_redesign_is_updated(client, student):
     with store.connect() as db:
         db.execute("ALTER TABLE teachers DROP COLUMN demo_until")
+        db.execute("ALTER TABLE students DROP COLUMN look")
     store.set_up()
     assert client.get("/api/me").json()["demo"] is False
+    assert child(client, student)["look"] == 0

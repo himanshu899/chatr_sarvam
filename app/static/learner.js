@@ -69,7 +69,7 @@ function lesson(id) {
       done(steps);
       const right = answers.filter((a) => a.correct).length;
       const all = answers.length;
-      if (right >= all - 1 && student.next?.skill === skill) {
+      if (right === all && student.next?.skill === skill) {
         student.next = student.then ? { ...student.next, skill: student.then, kind: "teach", state: "new", slip: "" } : null;
         student.then = null;
       } else if (student.next?.skill === skill) student.next = { ...student.next, kind: "teach" };

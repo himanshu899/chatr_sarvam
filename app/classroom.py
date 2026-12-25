@@ -41,16 +41,27 @@ def _child(student, evidence, skills, needs, levels, goals):
             "states": {skill: seen.state for skill, seen in known.items()}}
 
 
+def _in_use(skills, wanted):
+    """The starting skills, and everything behind this class's own topics. Topics other teachers asked for stay out."""
+    keep, queue = set(store.starting_skills()), list(wanted)
+    while queue:
+        skill = queue.pop()
+        if skill in skills and skill not in keep:
+            keep.add(skill)
+            queue += skills[skill]["needs"]
+    return {skill: body for skill, body in skills.items() if skill in keep}
+
+
 def snapshot(teacher):
-    skills = store.skills()
-    needs = {skill: [n for n in body["needs"] if n in skills] for skill, body in skills.items()}
-    levels = {skill: body["level"] for skill, body in skills.items()}
     with store.connect() as db:
         students = db.execute("SELECT * FROM students WHERE teacher_id = ? ORDER BY name", (teacher["id"],)).fetchall()
         evidence = store.class_evidence(db, teacher["id"])
         goals = db.execute("SELECT skill, class_level FROM goals WHERE teacher_id = ?", (teacher["id"],)).fetchall()
         scans = db.execute("""SELECT id, student_id, upload_id, status, name, answers, created FROM scans
                               WHERE teacher_id = ? ORDER BY id DESC LIMIT 200""", (teacher["id"],)).fetchall()
+    skills = _in_use(store.skills(), [g["skill"] for g in goals] + [e[0] for answers in evidence.values() for e in answers])
+    needs = {skill: [n for n in body["needs"] if n in skills] for skill, body in skills.items()}
+    levels = {skill: body["level"] for skill, body in skills.items()}
     children = [_child(s, evidence.get(s["id"], []), skills, needs, levels, goals) for s in students]
     latest = {}
     for scan in scans:

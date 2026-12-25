@@ -1,52 +1,45 @@
 import pytest
 
-from learning.concepts import CONCEPTS, learning_order
-from learning.marking import concept_of, mark
-from learning.practice import practice
-from learning.progress import before_and_after, next_concept, status
+from learning.marking import mark
+from learning.memory import before_and_after, gap, next_step, order, path, remember
+
+# A small map: count -> add -> carry, and add -> take -> borrow.
+NEEDS = {"count": [], "add": ["count"], "carry": ["add"], "take": ["add"], "borrow": ["take", "carry"]}
+LEVELS = {"count": 1, "add": 2, "carry": 2, "take": 2, "borrow": 3}
 
 
-def test_prerequisites_come_first():
-    order = learning_order()
-    assert sorted(order) == sorted(CONCEPTS)
-    for concept, (_, level, needed) in CONCEPTS.items():
-        for n in needed:
-            assert order.index(n) < order.index(concept)
-            assert CONCEPTS[n][1] <= level
-
-
-@pytest.mark.parametrize("question, answer, concept, correct, expected", [
-    ("47 + 38", "75", "add_carry", False, "85"),
-    ("47 + 38 =", "85", "add_carry", True, "85"),
-    ("42 + 35", "77", "add_basic", True, "77"),
-    ("62 - 27", "45", "sub_borrow", False, "35"),
-    ("305 − 118", "187", "sub_borrow", True, "187"),
-    ("68 - 25", "43", "sub_basic", True, "43"),
-    ("6 x 7", "42", "mul_tables", True, "42"),
-    ("24 × 13", "312", "mul_multi", True, "312"),
-    ("42 ÷ 7", "6", "div_facts", True, "6"),
-    ("84 / 4", "21", "div_long", True, "21"),
-    ("17 ÷ 5", "3 r 2", "div_facts", True, "3 r 2"),
-    ("17 ÷ 5", "2 r 7", "div_facts", False, "3 r 2"),
-    ("1/2 + 1/4", "2/6", "frac_diff", False, "3/4"),
-    ("1/4 + 1/4", "2/4", "frac_same", True, "1/2"),
-    ("४७ + ३८", "८५", "add_carry", True, "85"),
-    ("4/12 + 5/12", "7/12", "frac_same", False, "3/4"),
-    ("9/15 - 3/15", "12/15", "frac_same", False, "2/5"),
-    ("3/7 [ ] 5/7", ">", "compare_frac", False, "<"),
-    ("8/5 [ ] 1/1", "<", "compare_frac", False, ">"),
-    ("1/2 [ ] 1/4", ">", "compare_frac", True, ">"),
-    ("11 □ 11", "=", "compare_whole", True, "="),
-    ("9875 … 9785", "9875 > 9785", "compare_whole", True, ">"),
-    ("Arrange in ascending order 565, 556, 655, 657", "556 565 655 657", "compare_whole", True, "556, 565, 655, 657"),
-    ("Arrange in descending order: 5, 1,200, 30", "5, 30, 1,200", "compare_whole", False, "1200, 30, 5"),
-    ("(¼ + 2/8) - 2/5 of 1/2", "3/10", "frac_mixed", True, "3/10"),
-    (r"(\frac{3}{8} + \frac{1}{4}) - \frac{1}{2} of \frac{2}{7}", r"\frac{27}{56}", "frac_mixed", True, "27/56"),
-    ("(2/9 + 4/9) - 1/3 of 3/4", "6/12", "frac_mixed", False, "5/12"),
+@pytest.mark.parametrize("question, answer, correct, expected", [
+    ("47 + 38", "75", False, "85"),
+    ("47 + 38 =", "85", True, "85"),
+    ("42 + 35", "77", True, "77"),
+    ("62 - 27", "45", False, "35"),
+    ("305 − 118", "187", True, "187"),
+    ("68 - 25", "43", True, "43"),
+    ("6 x 7", "42", True, "42"),
+    ("24 × 13", "312", True, "312"),
+    ("42 ÷ 7", "6", True, "6"),
+    ("84 / 4", "21", True, "21"),
+    ("17 ÷ 5", "3 r 2", True, "3 r 2"),
+    ("17 ÷ 5", "2 r 7", False, "3 r 2"),
+    ("1/2 + 1/4", "2/6", False, "3/4"),
+    ("1/4 + 1/4", "2/4", True, "1/2"),
+    ("४७ + ३८", "८५", True, "85"),
+    ("4/12 + 5/12", "7/12", False, "3/4"),
+    ("9/15 - 3/15", "12/15", False, "2/5"),
+    ("3/7 [ ] 5/7", ">", False, "<"),
+    ("8/5 [ ] 1/1", "<", False, ">"),
+    ("1/2 [ ] 1/4", ">", True, ">"),
+    ("11 □ 11", "=", True, "="),
+    ("9875 … 9785", "9875 > 9785", True, ">"),
+    ("Arrange in ascending order 565, 556, 655, 657", "556 565 655 657", True, "556, 565, 655, 657"),
+    ("Arrange in descending order: 5, 1,200, 30", "5, 30, 1,200", False, "1200, 30, 5"),
+    ("(¼ + 2/8) - 2/5 of 1/2", "3/10", True, "3/10"),
+    (r"(\frac{3}{8} + \frac{1}{4}) - \frac{1}{2} of \frac{2}{7}", r"\frac{27}{56}", True, "27/56"),
+    ("(2/9 + 4/9) - 1/3 of 3/4", "6/12", False, "5/12"),
 ])
-def test_marking(question, answer, concept, correct, expected):
+def test_marking(question, answer, correct, expected):
     result = mark(question, answer)
-    assert (result.concept, result.correct, result.expected) == (concept, correct, expected)
+    assert (result.correct, result.expected) == (correct, expected)
 
 
 @pytest.mark.parametrize("question, answer", [
@@ -60,46 +53,66 @@ def test_unclear_answers_go_to_the_teacher(question, answer):
     assert mark(question, answer) is None
 
 
-def answers(concept, *results):
-    return [(concept, result) for result in results]
+def seen(**answers):
+    """seen(add="110") is two right answers and a wrong one, from notebooks."""
+    return remember([(skill, right == "1", "notebook", "") for skill, results in answers.items() for right in results])
 
 
-def test_too_few_answers_are_not_judged():
-    assert status(answers("add_basic", False, False))["add_basic"] == "unknown"
+def test_a_skill_is_known_only_after_several_right_answers():
+    assert seen(add="11")["add"].state != "known"
+    assert seen(add="111")["add"].state == "known"
+    assert seen(add="000")["add"].state == "weak"
 
 
-def test_child_recovers_with_recent_correct_answers():
-    history = answers("add_basic", *[False] * 5, *[True] * 5)
-    assert status(history)["add_basic"] == "learnt"
+def test_a_child_recovers_and_one_slip_is_forgiven():
+    assert seen(add="0000111")["add"].state == "known"
+    assert seen(add="111110")["add"].state != "weak"
 
 
-def test_weak_topic_steps_back_to_its_missing_prerequisite():
-    history = answers("sub_borrow", False, False, False) + answers("add_basic", True, True, True)
-    history += answers("sub_basic", True, True, True)
-    assert next_concept(history, 3) == ("add_carry", "check_first", "sub_borrow")
+def test_a_lucky_tap_counts_for_less_than_a_written_answer():
+    written, tapped = (remember([("add", True, source, "")])["add"].chance for source in ("notebook", "lesson"))
+    assert tapped < written
 
 
-def test_weak_topic_is_practised_once_prerequisites_are_learnt():
-    history = answers("add_basic", True, True, True) + answers("add_carry", False, True, False)
-    assert next_concept(history, 3) == ("add_carry", "practise", "add_carry")
+def test_the_latest_misunderstanding_is_remembered():
+    memory = remember([("add", False, "notebook", "old"), ("add", False, "notebook", "new"), ("add", True, "notebook", "")])
+    assert memory["add"].slip == "new"
 
 
-def test_new_child_starts_at_the_beginning_and_finishes_their_class():
-    assert next_concept([], 3)[0] == "compare_whole"
-    done = [(c, True) for c in CONCEPTS if CONCEPTS[c][1] <= 3 for _ in range(3)]
-    assert next_concept(done, 3) is None
-    assert next_concept(done, 4)[0] == "mul_multi"
+def test_a_map_that_goes_round_is_refused():
+    assert order(NEEDS)[0] == "count"
+    assert order({"a": ["b"], "b": ["a"]}) is None
 
 
-@pytest.mark.parametrize("concept", CONCEPTS)
-def test_practice_tests_its_own_concept(concept):
-    questions = practice(concept, seed=1)
-    assert len(set(questions)) == 5
-    assert all(concept_of(q) == concept for q in questions)
+def test_a_mistake_leads_back_to_what_is_missing():
+    assert gap(seen(borrow="000", take="111", carry="000"), NEEDS, "borrow") == ("carry", "teach")
+    assert gap(seen(borrow="000", take="111"), NEEDS, "borrow") == ("carry", "check")
+    assert gap(seen(borrow="000", take="111", carry="111"), NEEDS, "borrow") == ("borrow", "teach")
+
+
+def test_knowing_a_skill_shows_the_ones_below_it():
+    assert gap(seen(add="000", take="111"), NEEDS, "take") is None
+    assert next_step(seen(take="111", carry="111"), NEEDS, LEVELS, [], 3) == ("borrow", "check", "borrow")
+
+
+def test_the_teachers_topic_comes_first():
+    memory = seen(carry="000", count="111", add="111")
+    assert next_step(memory, NEEDS, LEVELS, [], 3)[0] == "carry"
+    assert next_step(memory, NEEDS, LEVELS, ["take"], 3) == ("take", "check", "take")
+
+
+def test_a_new_child_starts_at_the_bottom_and_can_finish():
+    assert next_step({}, NEEDS, LEVELS, [], 3)[0] == "count"
+    assert next_step(seen(borrow="111"), NEEDS, LEVELS, [], 3) is None
+
+
+def test_the_road_shown_goes_from_known_to_the_goal():
+    memory = seen(borrow="000", take="111", carry="000")
+    road = path(memory, NEEDS, next_step(memory, NEEDS, LEVELS, [], 3))
+    assert road == [("add", "known"), ("carry", "now"), ("borrow", "later")]
 
 
 def test_before_and_after_never_share_an_answer():
-    assert before_and_after(answers("add_basic", False, False, True, True, True)) == {}
-    assert before_and_after(answers("add_basic", False, False, True, True, True, True)) == {"add_basic": (1, 3, 3)}
-    history = answers("add_basic", *[False] * 5, *[True] * 7, False)
-    assert before_and_after(history) == {"add_basic": (0, 4, 5)}
+    assert before_and_after([0, 0, 1, 1, 1]) is None
+    assert before_and_after([0, 0, 1, 1, 1, 1]) == (1, 3, 3)
+    assert before_and_after([0] * 5 + [1] * 7 + [0]) == (0, 4, 5)

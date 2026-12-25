@@ -8,6 +8,7 @@ import os
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from functools import cache
 from pathlib import Path
 
 from psycopg.rows import dict_row
@@ -72,6 +73,11 @@ def _pool(url):
     return _pools[url]
 
 
+def close():
+    while _pools:
+        _pools.popitem()[1].close()
+
+
 @contextmanager
 def connect():
     """One transaction: saved if the block finishes, undone if it fails."""
@@ -122,7 +128,7 @@ def set_up():
             db.execute(f"DELETE FROM pages WHERE id IN ({pages})")
         # A page still being read when the server stopped will never finish.
         db.execute("UPDATE scans SET status = 'failed' WHERE status = 'reading'")
-        if SEED.exists() and not db.execute("SELECT 1 AS found FROM skills LIMIT 1").fetchone():
+        if not db.execute("SELECT 1 AS found FROM skills LIMIT 1").fetchone():
             seed = json.loads(SEED.read_text(encoding="utf-8"))
             _save_skills(db, seed["skills"])
             for kind, skill, language, body in seed["writings"]:
@@ -135,6 +141,11 @@ def time_text(days_ago=0):
 
 def _text(value):
     return json.dumps(value, ensure_ascii=False)
+
+
+@cache
+def starting_skills():
+    return json.loads(SEED.read_text(encoding="utf-8"))["skills"]
 
 
 def skills():
