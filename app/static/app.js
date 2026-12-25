@@ -152,8 +152,21 @@ async function classScreen(current) {
     el("li", {}, el("button", { onclick: () => go(studentScreen, student.id) },
       student.name, el("span", { className: "muted" }, t("class_n", { n: student.class_level }))))));
   open(t("my_class"), null, t("help_class"),
+    students.length ? el("p", {}, el("button", { onclick: () => go(progressScreen) }, `📈 ${t("class_progress")}`)) : null,
     students.length ? list : el("p", { className: "muted" }, t("first_child")),
     el("h2", {}, t("add_a_child")), form, el("p", {}, leave));
+}
+
+async function progressScreen(current) {
+  const topics = await api("/progress");
+  if (!current()) return;
+  const people = (key, names) => (names.length ? el("div", { className: "muted" }, t(key, { names: names.join(", ") })) : null);
+  open(t("class_progress"), classScreen, t("help_progress"),
+    topics.length ? null : el("p", {}, t("no_progress")),
+    el("ul", { className: "list" }, ...topics.map((item) => el("li", { className: "card" },
+      el("strong", {}, topic(item.id)),
+      item.measured ? el("div", {}, t("class_score", { before: item.before, after: item.after, n: item.measured })) : null,
+      people("needs_help", item.weak), people("have_learnt", item.learnt)))));
 }
 
 // A phone photo can be 5 MB. This keeps writing readable at a fraction of the data.
@@ -201,7 +214,8 @@ async function studentScreen(current, id) {
         t("page_n", { n: page.id }), el("span", { className: "muted" }, t(page.status)))))),
     el("h2", {}, t("topics")),
     el("ul", { className: "list" }, ...student.topics.map((item) =>
-      el("li", { className: "card" }, topic(item.id), el("div", { className: "muted" }, t(item.state))))));
+      el("li", { className: "card" }, topic(item.id), el("div", { className: "muted" }, t(item.state)),
+        item.score && el("div", {}, t("score", { before: item.score[0], after: item.score[1], size: item.score[2] }))))));
 }
 
 function answerRow(item) {

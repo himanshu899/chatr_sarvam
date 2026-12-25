@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from learning.concepts import CONCEPTS
 from learning.marking import mark
 from learning.practice import practice
-from learning.progress import next_concept, status
+from learning.progress import before_and_after, next_concept, status
 
 from . import accounts, reader, store, voice
 
@@ -136,15 +136,39 @@ def show_student(student_id: int, teacher: Teacher):
         history = store.history(db, student_id)
         pages = [dict(row) for row in db.execute(
             "SELECT id, status, created FROM pages WHERE student_id = ? ORDER BY id DESC", (student_id,))]
-    states = status(history)
+    states, scores = status(history), before_and_after(history)
     step = next_concept(history, student["class_level"])
     return student | {
         "pages": pages,
-        "topics": [{"id": c, "name": CONCEPTS[c][0], "state": state} for c, state in states.items()
+        "topics": [{"id": c, "name": CONCEPTS[c][0], "state": state, "score": scores.get(c)} for c, state in states.items()
                    if CONCEPTS[c][1] <= student["class_level"]],
         "next": step and {"id": step[0], "reason": step[1], "weak": step[2],
                           "practice": practice(step[0], seed=f"{student_id}-{len(history)}")},
     }
+
+
+@app.get("/api/progress")
+def class_progress(teacher: Teacher):
+    """For each topic with evidence: who has learnt it, who needs help, and early against latest scores."""
+    topics = {c: {"id": c, "learnt": [], "weak": [], "before": [], "after": []} for c in CONCEPTS}
+    with store.connect() as db:
+        students = db.execute("SELECT id, name FROM students WHERE teacher_id = ? ORDER BY name", (teacher["id"],)).fetchall()
+        histories = store.class_history(db, teacher["id"])
+    for student in students:
+        history = histories.get(student["id"], [])
+        for concept, state in status(history).items():
+            if state != "unknown":
+                topics[concept][state].append(student["name"])
+        for concept, (before, after, size) in before_and_after(history).items():
+            topics[concept]["before"].append(before / size)
+            topics[concept]["after"].append(after / size)
+
+    def percent(shares):
+        return round(100 * sum(shares) / len(shares)) if shares else None
+
+    seen = [t for t in topics.values() if t["learnt"] or t["weak"]]
+    return [t | {"measured": len(t["before"]), "before": percent(t["before"]), "after": percent(t["after"])}
+            for t in sorted(seen, key=lambda t: -len(t["weak"]))]
 
 
 def read_photo(page_id, media_type):
