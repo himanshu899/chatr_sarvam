@@ -66,6 +66,7 @@ def test_a_skill_is_known_only_after_several_right_answers():
 
 def test_a_child_recovers_and_one_slip_is_forgiven():
     assert seen(add="0000111")["add"].state == "known"
+    assert seen(add="111010")["add"].state == "learning"  # two of the latest four are wrong
     assert seen(add="111110")["add"].state != "weak"
 
 

@@ -1,10 +1,10 @@
 # chatr_sarvam
 
-**One phone that helps a village classroom learn maths.** The teacher photographs the whole pile of notebooks. The app works out what each child is missing and what to teach today, and gives every child their own spoken lesson, in Marathi, Hindi or English, with or without internet.
+**One phone that helps a village classroom learn maths.** The teacher photographs the whole pile of notebooks. The app works out what each child got wrong, how it probably happened and what to teach today, and gives every child their own spoken lesson, in Marathi, Hindi or English, with or without internet.
 
-**Try it:** open [chatr-sarvam-b79m.onrender.com](https://chatr-sarvam-b79m.onrender.com) and tap **नमुना वर्ग वापरून पहा** (Try with a made-up class). Change the language at the top. "Use sample notebooks" on the scan screen gives you four pages to check. The first visit can take a minute, while the free server wakes up.
+**Try it:** open [chatr-sarvam-b79m.onrender.com](https://chatr-sarvam-b79m.onrender.com) and tap **Try a made-up class**. Five short steps show you the whole app, starting with four sample notebooks. You don't need an account.
 
-![The start screen, a notebook from a new child, today's groups, a topic map and a lesson](docs/screens.png)
+![The start screen, what each child got wrong, today's groups, a topic map and a lesson](docs/screens.png)
 
 Made for the Sarvam Year-End Hackathon 2026, Open Initiative track.
 
@@ -17,10 +17,11 @@ One teacher may have a whole class of children at different levels, a basic phon
 **For the teacher**
 
 1. **Scan the pile.** Take a photo, turn the page. There is no child to pick: the app reads the name on each page. It says at once if a photo is blurred. Without internet, photos wait on the phone and are sent later.
-2. **Settle only the doubts.** Two AI models read every page separately. The teacher is asked only where they disagree, one question at a time.
-3. **Teach today's groups.** Children who need the same thing are put together, with a ten-minute activity that uses sticks, stones or chalk.
-4. **Teach any topic.** Say or type a topic. AI maps what must be learnt before it, and the map shows where the class should start.
-5. **Tell the parents** with a spoken message on WhatsApp.
+2. **Settle only the doubts.** Two AI models read every page separately. The teacher is asked only where they disagree, one question at a time. Anything that depends on a drawing goes to the teacher too.
+3. **See what happened.** For 52 − 27 = 35, the app says that the child took the smaller digit from the bigger one, and which earlier step to learn first.
+4. **Teach today's groups.** Children who need the same thing are put together, with a ten-minute activity that uses sticks, stones or chalk.
+5. **Teach any topic.** Say or type a topic. AI maps what must be learnt before it, and the map shows where the class should start.
+6. **Tell the parents** with a spoken message on WhatsApp.
 
 **For the child**
 
@@ -28,13 +29,14 @@ Tap your picture, listen, and answer five questions. A wrong answer gets a hint.
 
 **At home, with no teacher**
 
-A parent taps **घरी शिका** (Learn at home), gives a nickname and a class, and the child starts. There is no password or code. The lessons are the same, and the next one comes from the child's own answers. A home can't scan notebooks or ask for new topics.
+A parent taps **घरी शिका** (Learn at home), gives a nickname and a class, and the child starts. A quick check of about nine questions finds where to begin. There is no password or code. The lessons are the same, and the next one comes from the child's own answers. A home can't scan notebooks or ask for new topics.
 
 ## How it knows what a child needs next
 
 - **Nothing about a topic is written in the code.** AI breaks a topic into small skills and says which ones each skill needs. The code only checks the map (no circles, no missing skills) and follows it. New topics join the same map, so what is known about a child carries over.
 - **Each child has a memory.** Every answer, from a notebook or a lesson, updates the chance that the child knows that skill ([Bayesian knowledge tracing](https://en.wikipedia.org/wiki/Bayesian_knowledge_tracing)). The last misunderstanding is kept too.
 - **To find the gap**, the app walks back from the mistake along the map to the first skill that is missing. If it has no evidence about a skill, it checks before it teaches.
+- **A new child** gets a quick first check. Each answer also settles the skills before or after it on the map, so a few questions are enough.
 - **To see whether it helps**, a child's first answers on a skill are compared with their latest.
 
 See [`learning/memory.py`](learning/memory.py) and [`app/topics.py`](app/topics.py).
@@ -43,28 +45,45 @@ See [`learning/memory.py`](learning/memory.py) and [`app/topics.py`](app/topics.
 
 | Product | What it does here | Code |
 |---|---|---|
-| Token Factory | `gemma4` and `qwen38-27b` read each page. `glm5.3` maps topics and reviews lessons. `gemma4` writes lessons and activities | [`app/pages.py`](app/pages.py), [`app/topics.py`](app/topics.py) |
+| Token Factory | `gemma4` and `qwen38-27b` read each page. `glm5.3` works out how each mistake came about, maps topics and reviews lessons. `gemma4` checks those reasons, and writes lessons and activities | [`app/pages.py`](app/pages.py), [`app/topics.py`](app/topics.py) |
 | Sarvam 105B | Solves every lesson question again, so a wrong one is dropped | [`app/topics.py`](app/topics.py) |
 | Bulbul | Reads lessons, instructions and messages for parents aloud | [`app/voice.py`](app/voice.py) |
 | Saaras | Lets a child say the answer, and a teacher say a name or a topic | [`app/voice.py`](app/voice.py) |
 
-**How mistakes by AI are kept out:** plain sums are marked by ordinary code, which overrules the AI. A lesson question is kept only if three models agree on the answer. Doubtful handwriting goes to the teacher.
+**How mistakes by AI are kept out:** plain sums are marked by ordinary code, which overrules the AI. A lesson question is kept only if three models agree on the answer. A reason for a mistake is shown only if a second model finds that its steps lead to what the child wrote, and it is marked as a guess. Doubtful handwriting goes to the teacher.
 
 ## Made for slow phones and few rupees
 
 | Measured in tests | |
 |---|---|
-| Page of homework, read by two models | about ₹0.2 to ₹0.3 |
+| Page of homework, six sums, with the reasons for mistakes | about ₹0.3 |
 | Lesson or recording | paid for once, then shared by every child |
-| 30 computer-made notebook pages sent together | read in about 30 seconds, on a good connection |
 | Whole app, first download | about 110 KB |
 | Tap to next screen, on a phone slowed down six times | 0.2 seconds or less |
 | Opening the app without internet | about 0.1 seconds on a computer |
+
+## Does it work?
+
+It hasn't been tried in a classroom yet. This is what we could measure without one.
+
+**Reading real handwriting:** we tried 7 photos of homework. In the latest run the app marked 25 answers by itself, and all 25 marks were right. It asked the teacher about the rest, or left them out as blank. Two of the photos were empty worksheets, and one was in pencil too faint to read well. This is a small test, and we used these photos to improve the reader.
+
+**Finding the right place to start:** 1,000 simulated children, from [`scripts/measure.py`](scripts/measure.py). They answer right 9 times in 10 on what they know, and guess on the rest.
+
+| | Right place | Already known | Too hard |
+|---|---|---|---|
+| New child, with the first check | 56% | 27% | 16% |
+| New child, starting from the easiest skill | 27% | 73% | 0% |
+| After a page of mistakes, the skill the app teaches | 65% | 29% | 6% |
+| After a page of mistakes, teaching that page's topic again | 25% | 0% | 75% |
+
+If a lesson is still too hard, two wrong answers bring an easier step.
 
 ## When things go wrong
 
 - **No internet:** photos and lesson results wait on the phone, and are sent once each when the app is open and there is internet.
 - **Sarvam is busy or down:** a page is tried again after 30 seconds, 2 minutes and 10 minutes.
+- **The online demo:** visitors have their own daily limits. If Sarvam is down or the limit is reached, the four sample pages use a reading saved earlier.
 - **The server restarts:** it carries on with the pages that were waiting.
 - **A rush of pages:** pages are read on their own threads, and schools take turns, so nobody else's screens slow down.
 - **Two children share a name:** the app asks whose notebook it is. The teacher can also move a page to another child.
@@ -79,7 +98,6 @@ See [`learning/memory.py`](learning/memory.py) and [`app/topics.py`](app/topics.
 
 ## What it doesn't do yet
 
-- It hasn't been tried in a classroom, so we can't yet say how much it improves learning.
 - The maps, and the Marathi and Hindi wording, still need a teacher's review.
 - It starts with 26 maths skills for Class 1 to 5. Other topics can be mapped, but are less tested.
 - A new topic, a new lesson and the first listening each need internet once.
@@ -100,6 +118,8 @@ uvicorn app.main:app
 ```
 
 Open http://127.0.0.1:8000. Data is saved in `data/`, or in Postgres if `DATABASE_URL` is set. On a phone, offline use needs the app to be served over HTTPS.
+
+The online version runs on a free server that sleeps when nobody visits, so until January 10, 2027 it opens its own page every 10 minutes to stay awake (see `app/awake.py`).
 
 New maps and lessons can be added to the starting set with `python3 scripts/make_seed.py`.
 

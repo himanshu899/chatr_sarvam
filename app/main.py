@@ -11,7 +11,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import accounts, ai, classroom, demo, home, pages, reading, store, topics, voice
+from . import accounts, ai, awake, classroom, demo, home, pages, reading, store, topics, voice
 
 MAX_PHOTO = 8 * 1024 * 1024
 MAX_SPEECH = 512 * 1024  # the app records at most 10 seconds
@@ -27,6 +27,7 @@ log = logging.getLogger(__name__)
 async def lifespan(_):
     store.set_up()
     reading.carry_on()
+    awake.start()
     yield
     store.close()
 
@@ -85,6 +86,7 @@ class LessonResult(BaseModel):
     student_id: int
     skill: str = Field(max_length=80)
     answers: list[LessonAnswer] = Field(max_length=30)
+    passed: bool = False  # a skill the child passed in the first check
 
 
 def find_student(db, teacher, student_id):
@@ -202,18 +204,18 @@ async def read_body(request, most):
 
 @app.post("/api/scans", status_code=201)
 async def add_scan(request: Request, teacher: School, language: Language,
-                   x_upload_id: str = Header(min_length=8, max_length=64)):
+                   x_upload_id: str = Header(min_length=8, max_length=64), x_sample: int = Header(0, ge=0, le=4)):
     """Save a photo of any child's page. A phone that never heard our reply can safely send it again with the same id."""
     photo = await read_body(request, MAX_PHOTO)
     if not photo.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")):
         raise HTTPException(415, "Send a JPEG or PNG photo")
-    scan, new = await run_in_threadpool(save_scan, teacher, photo, x_upload_id, language)
+    scan, new = await run_in_threadpool(save_scan, teacher, photo, x_upload_id, language, x_sample if teacher["demo"] else 0)
     if new:
         reading.add(teacher["id"], scan)
     return {"id": scan}
 
 
-def save_scan(teacher, photo, upload_id, language):
+def save_scan(teacher, photo, upload_id, language, sample):
     with store.connect() as db:
         db.execute("UPDATE scans SET photo = NULL WHERE created < ? AND photo IS NOT NULL", (store.time_text(days_ago=PHOTO_DAYS),))
         db.execute("""UPDATE scans SET photo = NULL WHERE photo IS NOT NULL AND status = 'read'
@@ -227,10 +229,13 @@ def save_scan(teacher, photo, upload_id, language):
         today = db.execute(f"SELECT count(*) AS total FROM scans WHERE created > ? AND {whose}",
                            (store.time_text(days_ago=1), *values)).fetchone()["total"]
         if today >= (demo.PAGES_A_DAY if teacher["demo"] else PAGES_A_DAY):
-            raise HTTPException(429, "Too many photos today")
-        row = db.execute("""INSERT INTO scans (teacher_id, upload_id, status, photo, language, created) VALUES (?, ?, 'reading', ?, ?, ?)
+            if not sample:
+                raise HTTPException(429, "Too many photos today")
+            sample = -sample  # the saved reading is used, which costs nothing
+        row = db.execute("""INSERT INTO scans (teacher_id, upload_id, status, photo, language, created, sample)
+                            VALUES (?, ?, 'reading', ?, ?, ?, ?)
                             ON CONFLICT (upload_id) DO UPDATE SET upload_id = excluded.upload_id RETURNING id""",
-                         (teacher["id"], upload_id, photo, language, store.time_text())).fetchone()
+                         (teacher["id"], upload_id, photo, language, store.time_text(), sample)).fetchone()
     return row["id"], True
 
 
@@ -339,6 +344,8 @@ def accept_scan(scan_id: int, teacher: Teacher):
 @app.post("/api/topics", status_code=201)
 def teach_topic(body: Topic, teacher: School):
     """The teacher names any topic. AI maps it if it is new, and the class works towards it."""
+    if teacher["demo"] and body.topic not in store.skills():
+        demo.spend("maps", demo.MAPS_A_DAY)
     try:
         skill = body.topic if body.topic in store.skills() else topics.add_topic(body.topic, body.class_level)
     except ai.AIError:
@@ -350,9 +357,15 @@ def teach_topic(body: Topic, teacher: School):
     return {"skill": skill}
 
 
+def allow_writing(teacher, kind, skill, language):
+    if teacher["demo"] and not store.writing(kind, skill, language):
+        demo.spend("writings", demo.WRITINGS_A_DAY)
+
+
 @app.get("/api/lesson")
 def show_lesson(teacher: Teacher, skill: str, language: Language):
     find_skill(skill, teacher)
+    allow_writing(teacher, "lesson", skill, language)
     try:
         return topics.lesson(skill, language)
     except ai.AIError:
@@ -363,6 +376,7 @@ def show_lesson(teacher: Teacher, skill: str, language: Language):
 @app.get("/api/activity")
 def show_activity(teacher: Teacher, skill: str, language: Language, slip: str = Query("", max_length=200)):
     find_skill(skill, teacher)
+    allow_writing(teacher, "activity", skill, language)
     try:
         return topics.activity(skill, language, slip)
     except ai.AIError:
@@ -379,7 +393,7 @@ def save_result(body: LessonResult, teacher: Teacher):
         if teacher["home"]:
             home.check_answers(db, teacher)
         for answer in body.answers:
-            store.add_evidence(db, body.student_id, body.skill, answer.correct, "lesson", "",
+            store.add_evidence(db, body.student_id, body.skill, answer.correct, "check" if body.passed else "lesson", "",
                                f"lesson-{teacher['id']}-{body.id}", answer.item)
     return {}
 

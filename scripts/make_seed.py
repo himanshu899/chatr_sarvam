@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Ask AI for the maps and lessons a new school starts with, and save them in app/seed.json.
+Also saves a reading of each sample page in app/samples.json, for days when the demo cannot ask Sarvam.
 
   SARVAM_API_KEY=... python3 scripts/make_seed.py
 
@@ -15,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[1]))
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
 os.environ.pop("DATABASE_URL", None)
-from app import store, topics  # noqa: E402
+from app import demo, pages, store, topics  # noqa: E402
 
 START = [("Subtraction with borrowing, 2-digit numbers", 3), ("Multiplication tables up to 10", 3),
          ("Long division by a one-digit number", 4), ("Adding fractions with different denominators", 5)]
@@ -44,3 +45,12 @@ with store.connect() as db:
 store.SEED.write_text(json.dumps({"skills": store.skills(), "writings": writings}, ensure_ascii=False, indent=1), encoding="utf-8")
 print(len(store.skills()), "skills,", len(writings), "of", len(jobs), "lessons and activities")
 print("\n".join(problems))
+
+
+if not pages.SAMPLES.exists():
+    names = [child[0] for child in demo.CHILDREN]
+    photos = [(Path("app/static/samples") / f"{n}.jpg").read_bytes() for n in range(1, 5)]
+    with ThreadPoolExecutor(6) as pool:
+        readings = {language: list(pool.map(lambda photo: pages.read(photo, "image/jpeg", names, language), photos))
+                    for language in topics.LANGUAGES}
+    pages.SAMPLES.write_text(json.dumps(readings, ensure_ascii=False, indent=1), encoding="utf-8")

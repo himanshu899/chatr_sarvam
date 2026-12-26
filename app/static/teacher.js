@@ -5,6 +5,7 @@ import * as home from "./home.js";
 import { face, icon, LOOKS, topicMap } from "./draw.js";
 import { canListen, listen, stopListening, voiceUrl } from "./sound.js";
 import { language, spoken, t } from "./text.js";
+import { nextStep } from "./tour.js";
 
 const CLASSES = [1, 2, 3, 4, 5, 6, 7, 8];
 const SAMPLES = [1, 2, 3, 4];
@@ -74,15 +75,35 @@ function today() {
   return { parts: [
     header(t("today"), { back: "who", lines: () => [t("groups_today"), ...school.groups.map((g) => `${nameOf(g.skill)}. ${g.students.map((id) => childOf(id).name).join(", ")}`)] }),
     ...straps(),
-    el("main", {},
+    el("main", {}, nextStep(),
       button("go", t("scan"), () => go("scan"), "camera"),
       reading ? el("p", { className: "card", role: "status" }, t("reading_n", { n: reading })) : null,
       school.asks.length ? el("button", { type: "button", className: "card sunny", onclick: () => go("doubts") },
         el("div", { className: "row" }, el("h3", { className: "grow" }, t("need_help", { n: school.asks.length })), art(icon("play")))) : null,
       again,
+      school.found?.length && !reading ? button("plain", t("found"), () => go("found"), "children") : null,
       el("h2", {}, t("groups_today")), groups.length ? groups : el("p", { className: "soft" }, t("no_groups")),
       compared ? el("p", { className: "card" }, t("better", { n: better, all: compared })) : null),
     nav("today")] };
+}
+
+// ---- What today's pages showed ----
+
+function found() {
+  const pages = state.school.found ?? [];
+  return { parts: [header(t("found"), { back: "today", lines: () => pages.flatMap((page) => [childOf(page.student)?.name, page.mistake?.slip]) }), ...straps(), el("main", {},
+    pages.length ? null : el("p", { className: "soft" }, t("none_found")),
+    pages.map((page) => {
+      const child = childOf(page.student);
+      if (!child) return null;
+      const { mistake } = page;
+      return el("button", { type: "button", className: "card", onclick: () => go(`child/${child.id}`) },
+        el("div", { className: "row" }, art(face(child.look)), el("div", { className: "grow" }, el("h3", {}, child.name),
+          el("p", { className: "soft" }, page.right === page.all ? t("all_right") : t("right_of", { n: page.right, all: page.all })))),
+        mistake ? el("p", { className: "sum small" }, `${mistake.question.replace(/\s*=\s*$/, "")} = `, el("s", {}, mistake.wrote), mistake.right ? ` ${mistake.right}` : "") : null,
+        mistake?.slip ? el("div", {}, el("p", { className: "soft" }, t("ai_guess")), el("p", {}, mistake.slip)) : null,
+        page.first ? el("p", {}, el("span", { className: "tag start" }, t("learn_first")), " ", nameOf(page.first)) : page.knows ? el("p", {}, el("span", { className: "tag knows" }, t("known")), " ", t("one_slip")) : null);
+    }), button("go", t("see_groups"), () => go("today"))), nav("today")] };
 }
 
 // ---- Scanning a pile ----
@@ -106,17 +127,17 @@ function scan() {
       return el("span", { className: look }, words);
     }) : [t("scan_hint")]));
   };
-  const add = async (source, check = true) => {
+  const add = async (source, sample = 0) => {
     toast.hidden = true;
     const photo = await takePhoto(source);
-    if (photo.problem && check && ++refused < 3) { // a poor camera may never do better, so the third try is kept
+    if (photo.problem && !sample && ++refused < 3) { // a poor camera may never do better, so the third try is kept
       toast.textContent = t(photo.problem);
       toast.hidden = false;
       navigator.vibrate?.(200);
       return;
     }
     refused = 0;
-    taken.push(await saveScan(photo.blob));
+    taken.push(await saveScan(photo.blob, sample));
     update();
   };
   const notSaved = (error) => t(error.name === "QuotaExceededError" ? "phone_full" : "photo_failed");
@@ -132,7 +153,7 @@ function scan() {
   } });
   const choose = () => el("label", { className: "plain button" }, t("choose_photos"), files);
   const samples = button("plain", t("sample_pages"), () => during(samples, async () => {
-    for (const n of SAMPLES) await add(await (await fetch(`/samples/${n}.jpg`)).blob(), false);
+    for (const n of SAMPLES) await add(await (await fetch(`/samples/${n}.jpg`)).blob(), n);
   }));
   const ask = el("div", { className: "ask" }, el("p", {}, t("scan_help")), choose(), state.school.teacher.demo ? samples : null);
   view.append(ask);
@@ -153,7 +174,7 @@ function scan() {
   update();
   return { update, leave: () => { left = true; close?.(); }, parts: [
     header(t("scan_title"), { back: "today", look: "dark", lines: () => [t("scan_help")] }), view, strip,
-    el("div", { className: "shutter" }, count, shoot, button("plain", t("finish"), () => go(state.school.asks.length ? "doubts" : "today")))] };
+    el("div", { className: "shutter" }, count, shoot, button("plain", t("finish"), () => go(state.school.asks.length ? "doubts" : state.school.found?.length ? "found" : "today")))] };
 }
 
 // ---- Doubts, one at a time ----
@@ -180,7 +201,7 @@ function doubts() {
   if (!ask) {
     return { parts: [header(t("your_help"), { back: "today" }), el("main", {}, el("div", { className: "end" },
       el("h2", {}, t("all_checked")), el("p", { className: "big" }, String(state.school.marked)), el("p", {}, t("answers_marked")),
-      button("go", t("see_groups"), () => go("today"))))] };
+      state.school.found?.length ? button("go", t("found"), () => go("found")) : null, button(state.school.found?.length ? "plain" : "go", t("see_groups"), () => go("today"))))] };
   }
   const settle = (path, json) => async (event) => during(event.currentTarget, async () => {
     await api(`/scans/${ask.scan}/${path}`, json ? { json } : { method: "POST" });
@@ -370,7 +391,7 @@ function teach(level = usualClass()) {
       await sync();
       document.activeElement?.blur();
       go(`teach/${level}`);
-    }, ({ status }) => t(status === 502 ? "topic_failed" : "no_net"));
+    }, ({ status }) => t({ 429: "demo_full", 502: "topic_failed" }[status] ?? "no_net"));
     working.hidden = true;
   };
   const submit = el("button", { className: "go" }, art(icon("map")), t("map_it"));
@@ -395,5 +416,5 @@ function teach(level = usualClass()) {
 
 // A home has only the child's own page.
 const inSchool = (screen) => (...rest) => (state.school.teacher.home ? home.family() : screen(...rest));
-export const screens = { child, ...Object.fromEntries(Object.entries({ today, scan, doubts, group, children, add, page, teach })
+export const screens = { child, ...Object.fromEntries(Object.entries({ today, found, scan, doubts, group, children, add, page, teach })
   .map(([name, screen]) => [name, inSchool(screen)])) };

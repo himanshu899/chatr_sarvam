@@ -1,17 +1,18 @@
 // Opens the app: from the phone first, so it starts at once, then with the newest class from the server.
-import { addScreens, api, art, button, during, el, forget, go, header, notice, openSaved, render, state, sync } from "./core.js";
+import { addScreens, api, art, button, during, el, forget, go, header, notice, openSaved, render, state, sync, whenShown } from "./core.js";
 import { face, teacherFace } from "./draw.js";
-import { language, setLanguage, t } from "./text.js";
+import { language, LANGUAGES, setLanguage, t } from "./text.js";
 import * as home from "./home.js";
 import * as learner from "./learner.js";
 import * as teacher from "./teacher.js";
+import * as tour from "./tour.js";
 
 const PROBLEMS = { 401: "bad_sign_in", 403: "bad_code", 409: "name_taken", 429: "too_many" };
 
 function signIn() {
-  let isNew = false, isHome = false;
+  let isNew = false, form = ""; // "" shows the three ways in, then "home" or "teacher"
   const page = el("main", {});
-  const enter = async (path, options, prepare) => {
+  const enter = async (path, options, prepare, place = "who") => {
     const slow = setTimeout(() => notice(t("starting")), 2500);
     try {
       await api(path, options);
@@ -21,14 +22,14 @@ function signIn() {
     } finally {
       clearTimeout(slow);
     }
-    go("who");
+    go(place);
   };
   const draw = () => {
     const name = el("input", { autocomplete: "username", required: true, maxLength: 40 });
     const password = el("input", { type: "password", required: true, minLength: isNew ? 8 : 1, autocomplete: isNew ? "new-password" : "current-password" });
     const code = el("input", { required: isNew, autocomplete: "off" });
     const submit = el("button", { className: "go" }, t(isNew ? "sign_up" : "sign_in"));
-    const form = el("form", {
+    const account = el("form", {
       onsubmit: (event) => {
         event.preventDefault();
         const details = { name: name.value, password: password.value };
@@ -37,15 +38,22 @@ function signIn() {
       },
     }, el("label", {}, t("your_name"), name), el("label", {}, t(isNew ? "new_password" : "password"), password),
     isNew ? el("label", {}, t("school_code"), code) : null, submit);
-    const demo = button("plain", t("try_demo"), () => during(demo, () => enter("/demo", { method: "POST" }),
+    const demo = button("go", t("see_demo"), () => during(demo, () => enter("/demo", { method: "POST" }, null, "today"),
       ({ status }) => t([403, 429].includes(status) ? "demo_full" : "no_net")), "play");
-    const atHome = button("go", t("learn_home"), () => { isHome = true; draw(); }, "home");
-    if (isHome) return page.replaceChildren(...home.start(enter, () => { isHome = false; draw(); }));
-    page.replaceChildren(el("div", { className: "end" }, el("div", { className: "row" }, art(teacherFace + face(1) + face(3)))),
-      atHome, el("p", { className: "soft", style: "text-align: center" }, t("no_teacher_needed")), demo, el("h2", {}, t("for_teachers")), form, button("plain", t(isNew ? "sign_in" : "sign_up"), () => { isNew = !isNew; draw(); }));
+    const open = (which) => () => { form = which; draw(); page.scrollTo(0, 0); };
+    if (form === "home") return page.replaceChildren(...home.start(enter, open("")));
+    if (form === "teacher") {
+      return page.replaceChildren(el("h2", {}, t("im_teacher")), account,
+        button("plain", t(isNew ? "sign_in" : "sign_up"), () => { isNew = !isNew; draw(); }), button("plain", t("back"), open("")));
+    }
+    const languages = el("div", { className: "languages", role: "group", "aria-label": t("choose_language") }, Object.entries(LANGUAGES).map(([code, title]) =>
+      el("button", { type: "button", lang: code, "aria-pressed": code === language, onclick: () => { setLanguage(code); render(); } }, title)));
+    page.replaceChildren(el("div", { className: "end" }, el("div", { className: "row" }, art(teacherFace + face(1) + face(3))), el("h2", {}, t("pitch"))),
+      languages, demo, button("go calm", t("learn_home"), open("home"), "home"),
+      el("p", { className: "soft", style: "text-align: center" }, t("no_teacher_needed")), button("plain", t("im_teacher"), open("teacher"), "children"));
   };
   draw();
-  return { parts: [header("chatr", { lines: () => (isHome ? home.promise() : [t("learn_home"), t("no_teacher_needed")]) }), page], update: null };
+  return { parts: [header("chatr", { lines: () => (form === "home" ? home.promise() : [t("pitch"), t("pitch_1"), t("pitch_2"), t("pitch_3")]) }), page], update: null };
 }
 
 function who() {
@@ -64,6 +72,10 @@ function who() {
 
 addScreens({ sign_in: signIn, who, ...teacher.screens, ...home.screens, ...learner.screens });
 setLanguage(language);
+whenShown((screen) => {
+  if (screen) tour.visit(screen);
+  tour.about();
+});
 addEventListener("hashchange", render);
 addEventListener("online", () => sync());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });

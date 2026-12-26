@@ -61,11 +61,18 @@ export function render() {
   leave = page.leave;
   update = page.update === undefined ? render : page.update;
   document.getElementById("app").replaceChildren(...page.parts);
+  shown(screen);
 }
+
+let shown = () => {};
+export const whenShown = (tell) => { shown = tell; };
 
 function redraw() {
   if (!update || document.activeElement?.matches("input, textarea, select")) return;
-  if (update !== render) return update();
+  if (update !== render) {
+    update();
+    return shown();
+  }
   const place = document.querySelector("main")?.scrollTop ?? 0;
   render();
   document.querySelector("main")?.scrollTo(0, place);
@@ -125,8 +132,8 @@ export async function openSaved() {
 
 const myScans = async () => (await all("scans")).filter((scan) => scan.teacher === state.school?.teacher.id);
 
-export async function saveScan(blob) {
-  const scan = { id: newId(), teacher: state.school.teacher.id, blob, taken: Date.now() };
+export async function saveScan(blob, sample = 0) {
+  const scan = { id: newId(), teacher: state.school.teacher.id, blob, sample, taken: Date.now() };
   await put("scans", scan.id, scan);
   state.waiting = await myScans();
   sync();
@@ -155,7 +162,7 @@ async function send() {
   state.limited = false;
   for (const scan of (await myScans()).sort((a, b) => a.taken - b.taken)) {
     try {
-      await api(`/scans?language=${language}`, { method: "POST", headers: { "X-Upload-Id": scan.id }, body: scan.blob });
+      await api(`/scans?language=${language}`, { method: "POST", headers: { "X-Upload-Id": scan.id, "X-Sample": scan.sample ?? 0 }, body: scan.blob });
     } catch (error) {
       if (error.status === 429) { state.limited = true; break; }
       if (![409, 413, 415].includes(error.status)) throw error;
@@ -250,6 +257,9 @@ export function easier(student, skill) {
   return needs.find((need) => student.states[need] !== "known") ?? needs.at(-1);
 }
 
+// A child nobody knows anything about yet.
+export const isNew = (student) => !student.checked && !Object.keys(student.states).length && state.school.starting;
+
 let fetching = false;
 async function fetchLessons() {
   if (fetching || state.offline || !state.school) return;
@@ -261,6 +271,11 @@ async function fetchLessons() {
     for (const group of state.school.groups) await saved(activityPath(group));
     const lessons = [];
     for (const skill of new Set([...next, ...others.filter(Boolean)])) lessons.push(await saved(lessonPath(skill)));
+    // A new child's first check may ask about any skill, so all of them must be on the phone.
+    if (!state.school.teacher.demo) {
+      const top = Math.max(0, ...state.school.students.filter(isNew).map((s) => s.class_level));
+      for (const skill of state.school.starting) if (state.school.skills[skill].level <= top) await saved(lessonPath(skill));
+    }
     // Voices are large, so they are fetched early only on a good connection that is not saving data.
     const line = navigator.connection;
     if (line?.saveData || (line && line.effectiveType !== "4g")) return;
