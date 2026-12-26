@@ -1,5 +1,6 @@
 // The child's side: tap a face, do a five-minute lesson, hand the phone on. It works without internet.
-import { art, button, childOf, easier, el, go, header, lessonPath, nameOf, notice, read, readIfPossible, saved, saveResult, state } from "./core.js";
+import { EACH, firstCheck, MOST } from "./check.js";
+import { art, button, childOf, easier, el, go, header, isNew, lessonPath, nameOf, notice, read, readIfPossible, saved, saveResult, state, sync } from "./core.js";
 import { newId } from "./db.js";
 import { face, icon, picture, star } from "./draw.js";
 import { canListen, listen, stopListening, voiceUrl } from "./sound.js";
@@ -21,7 +22,7 @@ const handful = (questions) => questions.map((question, item) => ({ ...question,
 const plain = (text) => text.toLowerCase().replace(/[\s.,।]/g, "");
 
 function lesson(id) {
-  const student = childOf(id);
+  let student = childOf(id);
   if (!student) return pick();
   const main = el("main", {});
   const title = el("h1", {}, "");
@@ -124,7 +125,65 @@ function lesson(id) {
     explain(0);
   };
 
-  if (student.next) start(student.next.skill, student.next.kind);
+  // A new child answers a few questions first, so nobody starts far below or above what they know.
+  const check = async () => {
+    title.textContent = t("check_title");
+    show([], el("p", { className: "end" }, t("preparing")));
+    const plan = firstCheck(state.school.skills, state.school.starting, student.class_level);
+    let count = 0;
+    const settle = (skill, answers) => {
+      const passed = answers.length === EACH && answers.every((a) => a.correct);
+      plan.answer(skill, passed);
+      saveResult({ id: newId(), student_id: student.id, skill, answers, passed }).catch((error) => { console.error(error); notice(t("no_net")); });
+      ask();
+    };
+    const finish = async () => {
+      show([], el("p", { className: "end" }, "…"));
+      student.checked = true;
+      await Promise.race([sync(), new Promise((done) => { setTimeout(done, 6000); })]);
+      const now = childOf(student.id) ?? student;
+      if (!now.next || !Object.keys(now.states).length) { // without internet, the phone chooses until the server can
+        const skill = plan.start();
+        now.next = skill && { skill, kind: "teach", leads_to: skill, state: "weak", slip: "" };
+        now.checked = true;
+      }
+      if (!open) return;
+      student = now;
+      const { next: first } = student;
+      const words = first ? t("check_start", { skill: nameOf(first.skill) }) : t("all_known");
+      progress.style.width = "100%";
+      show([t("check_done"), words], el("div", { className: "end" }, art(star), el("h2", {}, t("check_done")), el("p", {}, words),
+        first ? next(t("next"), () => start(first.skill, "teach")) : button("plain", t("pass_phone"), () => go("pick"))));
+    };
+    const ask = async () => {
+      const skill = plan.next();
+      if (!skill) return finish();
+      let questions;
+      try {
+        questions = handful((await saved(lessonPath(skill))).questions).slice(0, EACH);
+      } catch (error) { // without internet, an ordinary lesson may still be on the phone
+        console.error(error);
+        return start(student.next.skill, student.next.kind);
+      }
+      if (open) one(skill, questions, []);
+    };
+    const one = (skill, questions, answers) => {
+      const item = questions[answers.length];
+      progress.style.width = `${100 * count++ / (MOST * EACH)}%`;
+      const choose = (correct) => {
+        const all = [...answers, { item: item.item, correct }];
+        if (correct && all.length < questions.length) one(skill, questions, all); else settle(skill, all);
+      };
+      show([count === 1 ? t("check_say") : "", item.q], count === 1 ? el("p", { className: "card sunny" }, t("check_say")) : null, el("h2", {}, t("check_ask")),
+        art(picture(item.picture)), el("p", { className: "sum" }, item.q),
+        el("div", { className: "two" }, item.options.map((option, place) => el("button", { type: "button", className: "answer", onclick: () => choose(place === item.answer) }, option))),
+        el("div", { className: "two" }, button("plain", t("hear"), () => read(item.q), "say"), button("plain", t("dont_know"), () => choose(false))));
+    };
+    ask();
+  };
+
+  if (student.next && isNew(student)) check();
+  else if (student.next) start(student.next.skill, student.next.kind);
   else show([t("all_known")], el("div", { className: "end" }, art(star), el("h2", {}, t("all_known")), button("plain", t("pass_phone"), () => go("pick"))));
   const top = header("", { back: "pick", look: "learn", lines: () => lines });
   top.querySelector("h1").replaceWith(title);

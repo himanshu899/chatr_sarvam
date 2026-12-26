@@ -10,10 +10,14 @@ LEARN = 0.1       # chance of learning it from one more try
 SLIP = 0.1        # chance of a wrong answer from a child who knows it
 # Chance of a right answer from a child who doesn't know it: n for a notebook, l for a lesson, which offers choices.
 # In a child's marks, a capital letter is a right answer: "nNN" is a mistake and two right answers in a notebook.
+# "C" is a skill passed in the first check, which finds where a new child should start.
 GUESS = {"n": 0.1, "l": 0.33}
 KNOWN = 0.95
+PASSED = 0.96     # after a child passes a skill in the first check
 WEAK = 0.5
+CLOSE = 0.8        # nearly known, so more practice is enough. Set with scripts/measure.py
 MIN_ANSWERS = 3   # never call a skill known on less
+RECENT = 4        # nor when more than one of this many latest answers is wrong
 
 
 @dataclass
@@ -21,10 +25,12 @@ class Skill:
     chance: float = START
     results: list = field(default_factory=list)  # every answer, oldest first
     slip: str = ""  # the latest misunderstanding, in the reader's words
+    passed: bool = False  # in the first check
 
     @property
     def state(self):
-        if self.chance >= KNOWN and len(self.results) >= MIN_ANSWERS:
+        steady = self.results[-RECENT:].count(False) <= 1
+        if self.chance >= KNOWN and steady and (self.passed or len(self.results) >= MIN_ANSWERS):
             return "known"
         return "weak" if self.chance < WEAK else "learning"
 
@@ -35,13 +41,16 @@ def remember(evidence):
     for skill, marks, slip in evidence:
         p = START
         for letter in marks:
+            if letter == "C":
+                p = max(p, PASSED)
+                continue
             guess = GUESS[letter.lower()]
             if letter.isupper():
                 p = p * (1 - SLIP) / (p * (1 - SLIP) + (1 - p) * guess)
             else:
                 p = p * SLIP / (p * SLIP + (1 - p) * (1 - guess))
             p += (1 - p) * LEARN
-        memory[skill] = Skill(p, [letter.isupper() for letter in marks], slip)
+        memory[skill] = Skill(p, [letter.isupper() for letter in marks if letter != "C"], slip, "C" in marks)
     return memory
 
 
@@ -84,8 +93,8 @@ def gap(memory, needs, target):
         return None
     if target not in memory:
         return target, "check"
-    if memory[target].state == "learning":
-        return target, "teach"  # close already, so more practice comes before looking further back
+    if memory[target].chance >= CLOSE:
+        return target, "teach"  # more practice comes before looking further back
     missing = [need for need in needs.get(target, ()) if need not in known]
     for need in sorted(missing, key=lambda n: memory[n].chance if n in memory else 1):
         return gap(memory, needs, need)

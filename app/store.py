@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS goals (
 CREATE TABLE IF NOT EXISTS scans (
     id INTEGER PRIMARY KEY, teacher_id INTEGER NOT NULL REFERENCES teachers(id), student_id INTEGER REFERENCES students(id),
     upload_id TEXT NOT NULL UNIQUE, status TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', answers TEXT NOT NULL DEFAULT '[]',
-    photo BLOB, created TEXT NOT NULL, language TEXT NOT NULL DEFAULT 'en', tries INTEGER NOT NULL DEFAULT 0);
+    photo BLOB, created TEXT NOT NULL, language TEXT NOT NULL DEFAULT 'en', tries INTEGER NOT NULL DEFAULT 0,
+    sample INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS evidence (
     id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id), skill TEXT NOT NULL,
     correct INTEGER NOT NULL, source TEXT NOT NULL, slip TEXT NOT NULL DEFAULT '',
@@ -120,6 +121,7 @@ def set_up():
                                     ("teachers", "home_seen", "INTEGER NOT NULL DEFAULT 0"),
                                     ("scans", "language", "TEXT NOT NULL DEFAULT 'en'"),
                                     ("scans", "tries", "INTEGER NOT NULL DEFAULT 0"),
+                                    ("scans", "sample", "INTEGER NOT NULL DEFAULT 0"),
                                     ("voices", "made", "TEXT NOT NULL DEFAULT ''")):
             if column not in _columns(db, table):
                 db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
@@ -226,7 +228,8 @@ def class_evidence(db, teacher_id):
         slips[row["student_id"], row["skill"]] = row["slip"]
     # Joined in the database, because a year of answers is slow to fetch one by one.
     for row in db.execute(f"""SELECT student_id, skill, string_agg(
-                                  CASE WHEN source = 'lesson' THEN CASE correct WHEN 1 THEN 'L' ELSE 'l' END
+                                  CASE WHEN source = 'check' AND correct = 1 THEN 'C'
+                                       WHEN source IN ('lesson', 'check') THEN CASE correct WHEN 1 THEN 'L' ELSE 'l' END
                                        ELSE CASE correct WHEN 1 THEN 'N' ELSE 'n' END END, '' ORDER BY evidence.id) AS marks
                               {ours} GROUP BY student_id, skill ORDER BY min(evidence.id)""", (teacher_id,)):
         result.setdefault(row["student_id"], []).append((row["skill"], row["marks"], slips.get((row["student_id"], row["skill"]), "")))

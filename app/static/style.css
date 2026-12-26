@@ -104,3 +104,27 @@ main input, main select, main textarea { font-family: inherit; min-height: 50px;
 .end .big { font: 700 64px/1 Baloo, sans-serif; color: var(--pop); }
 ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.languages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.languages button { border: 2px solid var(--line); border-radius: 14px; background: #fff; min-height: 50px; font-size: 18px; }
+.languages [aria-pressed=true] { border-color: var(--wall); background: var(--wall); color: #fff; }
+.go.calm { background: var(--wall); box-shadow: 0 5px 0 #075351; }
+.sum.small { font-size: 21px; text-align: left; }
+.sum s { color: #a92d0f; }
+
+/* On a computer, the space beside the app says what it is. */
+#about { display: none; }
+@media (min-width: 900px) {
+  body { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 440px); justify-content: center; align-items: center; gap: 72px; padding: 24px; }
+  #app { height: min(860px, 100%); width: 100%; border-radius: 28px; overflow: hidden; box-shadow: 0 16px 50px #0c7c7a44; margin: 0; }
+  #about { display: grid; gap: 18px; font-size: 19px; }
+  #about h1 { font-size: 30px; color: var(--wall); }
+  #about .lead { font: 700 42px/1.1 Baloo, system-ui, sans-serif; }
+  #about ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  #about li { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: center; }
+  #about li .dot { grid-row: 1; grid-column: 1; }
+  #about li button { border: 0; border-radius: 14px; background: #fff; min-height: 50px; padding: 8px 16px; text-align: left; font-size: 19px; }
+  #about li .done { color: var(--soft); background: #ffffff80; }
+  #about .address { font-size: 16px; color: var(--soft); overflow-wrap: anywhere; }
+  #app .next { display: none; }
+}

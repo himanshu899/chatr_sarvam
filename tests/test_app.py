@@ -22,13 +22,18 @@ def item(question, wrote, skill="subtraction_borrowing_2_digit", **more):
 
 
 PAGE = {"readable": True, "name": "Asha", "child": 1, "answers": [
-    item("52 - 27", "35", slip="Takes the small digit from the big one"), item("63 - 38", "25"), item("71 - 46", "25")]}
+    item("52 - 27", "35"), item("63 - 38", "25"), item("71 - 46", "25")]}
+WHY = [{"steps": "", "gives": "35", "why": "Takes the small digit from the big one"}]
 SECOND = [{"wrote": "35", "ok": False}, {"wrote": "25", "ok": True}, {"wrote": "25", "ok": True}]
 replies = {}
 
 
 def pretend_ai(model, prompt, photo=None, **_):
     """Answers as the page readers do. A test can change replies."""
+    if "gave these wrong answers" in prompt and replies["why"]:
+        return replies["why"]
+    if "Check each note strictly" in prompt:
+        return replies["checked"]
     if photo is None:
         raise ai.AIError("This test should not ask")
     reply = replies["first" if model == ai.READER else "second"]
@@ -53,7 +58,8 @@ def client(request, tmp_path, monkeypatch):
     accounts._failures.clear()
     voice._used.clear()
     home._starts.clear()
-    replies.update(first=PAGE, second=SECOND)
+    replies.update(first=PAGE, second=SECOND, why=WHY, checked=[True])
+    demo._used.clear()
     with TestClient(main.app) as client:
         assert join(client, "Sunita").status_code == 201
         yield client
@@ -130,6 +136,28 @@ def test_readers_who_disagree_on_a_mark_ask_the_teacher(client, student):
     assert school(client)["asks"][0]["kind"] == "mark"
     client.post(f"/api/scans/{scan}/settle", json={"item": 0, "correct": True})
     assert school(client)["asks"] == [] and answers_saved() == 1
+
+
+def test_answers_that_depend_on_a_drawing_go_to_the_teacher(client, student):
+    replies["first"] = {**PAGE, "answers": [item("How many circles?", "5", drawing=True)]}
+    replies["second"] = [{"wrote": "5", "ok": True}]
+    upload(client)
+    assert [ask["kind"] for ask in school(client)["asks"]] == ["mark"]
+
+
+def test_the_results_show_the_mistake_and_the_first_step(client, student):
+    upload(client)
+    page = school(client)["found"][0]
+    assert (page["student"], page["right"], page["all"]) == (student, 2, 3)
+    assert page["mistake"] == {"question": "52 - 27", "wrote": "35", "right": "25", "slip": "Takes the small digit from the big one"}
+    assert page["first"] in store.starting_skills()
+
+
+@pytest.mark.parametrize("change", [{"why": None}, {"why": WHY * 2}, {"why": ["text"]}, {"checked": [False]}, {"checked": []}])
+def test_a_reason_that_fails_or_does_not_pass_its_check_is_left_out(client, student, change):
+    replies.update(change)
+    upload(client)
+    assert school(client)["found"][0]["mistake"]["slip"] == "" and answers_saved() == 3
 
 
 def test_an_unknown_notebook_can_become_a_new_child(client, student):
@@ -269,6 +297,21 @@ def test_a_lesson_sent_twice_counts_once(client, student):
     assert [client.post("/api/results", json=result).status_code for _ in range(2)] == [200, 200]
     assert answers_saved() == 5
     assert client.post("/api/results", json={**result, "skill": "nothing"}).status_code == 404
+
+
+def test_the_first_check_places_a_new_child(client, student):
+    """Passing one skill also settles what comes before it, and a later mistake still counts."""
+    def send(number, skill, answers, passed):
+        assert client.post("/api/results", json={"id": f"first-check-{number}", "student_id": student, "skill": skill, "passed": passed,
+                                                 "answers": [{"item": n, "correct": c} for n, c in enumerate(answers)]}).status_code == 200
+    send(1, "subtraction_without_borrowing", [True] * 3, True)
+    send(2, "subtraction_borrowing_2_digit", [False], False)
+    child = school(client)["students"][0]
+    assert child["states"] == {"subtraction_without_borrowing": "known", "subtraction_borrowing_2_digit": "weak"}
+    assert child["next"]["skill"] == "comparing_numbers"  # the only thing before it that is not settled
+    assert child["gains"] == []
+    send(3, "subtraction_without_borrowing", [False] * 3, False)
+    assert school(client)["students"][0]["states"]["subtraction_without_borrowing"] == "weak"
 
 
 def test_starting_lessons_need_no_ai(client):
@@ -594,6 +637,35 @@ def test_demo_visitors_share_a_limit_that_teachers_do_not(client, monkeypatch):
         assert upload(client).status_code == expected
     client.post("/api/sign-in", json={"name": "Sunita", "password": "mango-tree"})
     assert upload(client).status_code == 201
+
+
+def test_sample_pages_work_when_sarvam_or_the_limit_does_not(client, monkeypatch):
+    def send(sample):
+        reply = client.post("/api/scans?language=en", content=JPEG, headers={"X-Upload-Id": f"sample-{next(uploads)}", "X-Sample": str(sample)})
+        reading.finish()
+        return reply.status_code
+    client.post("/api/demo")
+    replies["first"] = ai.AIError("Sarvam is down")
+    assert send(1) == 201
+    monkeypatch.setattr(demo, "PAGES_A_DAY", 1)
+    assert send(4) == 201 and send(0) == 429
+    now = school(client)
+    names = {s["id"]: s["name"] for s in now["students"]}
+    assert [(names.get(s["student"]), s["name"], s["status"]) for s in now["scans"]] == [(None, "Farhan", "read"), ("Asha", "Asha", "read")]
+    client.post("/api/sign-in", json={"name": "Sunita", "password": "mango-tree"})
+    send(1)
+    assert school(client)["scans"][0]["status"] != "read"  # a real class never gets a saved reading
+
+
+def test_demo_visitors_cannot_use_up_the_ai(client, monkeypatch):
+    client.post("/api/demo")
+    monkeypatch.setattr(demo, "MAPS_A_DAY", 0)
+    monkeypatch.setattr(demo, "WRITINGS_A_DAY", 0)
+    assert client.post("/api/topics", json={"topic": "Volcanoes", "class_level": 3}).status_code == 429
+    assert client.post("/api/topics", json={"topic": "counting_objects", "class_level": 3}).status_code == 201
+    assert client.get("/api/lesson?skill=counting_objects&language=en").status_code == 200
+    store.save_skills({"volcanoes": {"en": "Volcanoes", "mr": "", "hi": "", "level": 3, "needs": []}})
+    assert client.get("/api/lesson?skill=volcanoes&language=en").status_code == 429
 
 
 def test_old_demos_are_deleted_and_real_classes_kept(client, student, monkeypatch):
