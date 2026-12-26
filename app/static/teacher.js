@@ -171,7 +171,6 @@ function scan() {
   const picker = (options) => {
     const files = el("input", { type: "file", accept: "image/*", className: "file", ...options, onchange: async () => {
       const chosen = [...files.files];
-      files.value = "";
       let failed = 0;
       for (const file of chosen) {
         try {
@@ -182,6 +181,7 @@ function scan() {
           notice(notSaved(error));
         }
       }
+      files.value = ""; // only now, because some phones take the photos back
       if (failed && chosen.length > 1) notice(t("photos_failed", { n: failed }));
     } });
     return files;

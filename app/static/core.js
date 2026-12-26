@@ -166,6 +166,7 @@ async function send() {
     } catch (error) {
       if (error.status === 429) { state.limited = true; break; }
       if (![409, 413, 415].includes(error.status)) throw error;
+      if (error.status !== 409) notice(t("photo_failed"));
     }
     await remove("scans", scan.id);
     state.waiting = await myScans();

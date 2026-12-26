@@ -79,7 +79,14 @@ whenShown((screen) => {
 addEventListener("hashchange", render);
 addEventListener("online", () => sync());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
-navigator.serviceWorker?.register("/sw.js").catch(console.error);
+if (navigator.serviceWorker) {
+  // A new version is shown at once, unless the person has already started something.
+  const older = navigator.serviceWorker.controller;
+  let busy = false;
+  for (const kind of ["pointerdown", "keydown"]) addEventListener(kind, () => { busy = true; }, { once: true, capture: true });
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (older && !busy) location.reload(); });
+  navigator.serviceWorker.register("/sw.js").catch(console.error);
+}
 navigator.storage?.persist?.(); // asks the phone not to clear photos that are waiting to be sent
 
 await openSaved();

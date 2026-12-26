@@ -39,7 +39,7 @@ def last_json(text):
     return found
 
 
-def ask(model, prompt, photo=None, effort=None, max_tokens=6000):
+def ask(model, prompt, photo=None, effort=None, max_tokens=6000, tries=5):
     """Return the JSON in the model's reply. Tries again if the model is busy or the reply is not JSON."""
     content = prompt if photo is None else [
         {"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": photo}}]
@@ -48,7 +48,7 @@ def ask(model, prompt, photo=None, effort=None, max_tokens=6000):
     if effort:
         body["reasoning_effort"] = effort
     problem = None
-    for attempt in range(5):
+    for attempt in range(tries):
         today = time.strftime("%Y-%m-%d")
         if _used[today] >= CALLS_A_DAY:
             raise AIError("Too many AI calls today")

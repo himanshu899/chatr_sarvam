@@ -50,7 +50,10 @@ print("\n".join(problems))
 if not pages.SAMPLES.exists():
     names = [child[0] for child in demo.CHILDREN]
     photos = [(Path("app/static/samples") / f"{n}.jpg").read_bytes() for n in range(1, 5)]
+    pages.WAIT = 600  # every reason is wanted here
     with ThreadPoolExecutor(6) as pool:
         readings = {language: list(pool.map(lambda photo: pages.read(photo, "image/jpeg", names, language), photos))
                     for language in topics.LANGUAGES}
+    for reading in sum(readings.values(), []):
+        del reading["late"]
     pages.SAMPLES.write_text(json.dumps(readings, ensure_ascii=False, indent=1), encoding="utf-8")
