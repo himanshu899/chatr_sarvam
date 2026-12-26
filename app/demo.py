@@ -38,7 +38,7 @@ def create():
     """Make a demo teacher with a class, and return the teacher's id."""
     if os.environ.get("DEMO", "on") == "off":
         raise HTTPException(403, "The demo is closed")
-    skills = store.skills()
+    skills = store.starting_skills()  # not the topics other people asked for
     road = order({skill: body["needs"] for skill, body in skills.items()}) or []
     road.sort(key=lambda skill: skills[skill]["level"])  # stays in map order within a class
     with store.connect() as db:

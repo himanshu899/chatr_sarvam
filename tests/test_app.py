@@ -630,6 +630,13 @@ def test_demo_has_made_up_children_and_no_way_back_in(client):
     assert client.post("/api/sign-in", json={"name": me["name"], "password": "x"}).status_code == 403
 
 
+def test_a_new_demo_leaves_out_topics_other_people_asked_for(client):
+    store.save_skills({"plants": {"en": "Plants", "mr": "", "hi": "", "level": 1, "needs": []}})
+    client.post("/api/demo")
+    now = school(client)
+    assert "plants" not in now["skills"] and not any("plants" in s["states"] for s in now["students"])
+
+
 def test_demo_visitors_share_a_limit_that_teachers_do_not(client, monkeypatch):
     monkeypatch.setattr(demo, "PAGES_A_DAY", 1)
     for expected in (201, 429):
