@@ -1,3 +1,4 @@
+import copy
 import io
 import os
 import re
@@ -43,7 +44,7 @@ def pretend_ai(model, prompt, photo=None, **_):
     reply = replies["first" if model == ai.READER else "second"]
     if isinstance(reply, Exception):
         raise reply
-    return reply
+    return copy.deepcopy(reply)  # the reader changes what it gets
 
 
 @pytest.fixture(params=["sqlite", "postgres"])
