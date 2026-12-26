@@ -1,5 +1,6 @@
 // The scanning camera: it stays open while the teacher turns pages, and spots a bad photo at once.
 const LONGEST = 1600; // pixels; enough to read handwriting at about 200 KB a page
+const LARGER = 3;      // a small photo is made larger, because the readers miss small writing
 
 export async function openCamera(video) {
   const stream = await navigator.mediaDevices.getUserMedia({
@@ -9,18 +10,20 @@ export async function openCamera(video) {
   return () => stream.getTracks().forEach((track) => track.stop());
 }
 
-function shrink(source, width, height, longest) {
-  const scale = Math.min(1, longest / Math.max(width, height));
+function resize(source, width, height, longest, most = 1) {
+  const scale = Math.min(most, longest / Math.max(width, height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
-  canvas.getContext("2d", { willReadFrequently: true }).drawImage(source, 0, 0, canvas.width, canvas.height);
+  const pen = canvas.getContext("2d", { willReadFrequently: true });
+  pen.imageSmoothingQuality = "high";
+  pen.drawImage(source, 0, 0, canvas.width, canvas.height);
   return canvas;
 }
 
 // Sharp writing has sudden changes from light to dark. Returns "blurry", "dark" or null.
-function problem(canvas) {
-  const small = shrink(canvas, canvas.width, canvas.height, 800), { width, height } = small;
+function problem(image, wide, high) {
+  const small = resize(image, wide, high, 800), { width, height } = small;
   const pixels = small.getContext("2d").getImageData(0, 0, width, height).data;
   const grey = new Float32Array(width * height);
   let light = 0;
@@ -60,7 +63,8 @@ async function openPhoto(file) {
 // Returns {blob, problem} from a video, an image file or a picture.
 export async function takePhoto(source) {
   const image = source instanceof Blob ? await openPhoto(source) : source;
-  const canvas = shrink(image, image.videoWidth || image.width, image.videoHeight || image.height, LONGEST);
+  const width = image.videoWidth || image.width, height = image.videoHeight || image.height;
+  const canvas = resize(image, width, height, LONGEST, LARGER);
   const blob = await new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error("no photo"))), "image/jpeg", 0.8));
-  return { blob, problem: problem(canvas) };
+  return { blob, problem: problem(image, width, height) };
 }

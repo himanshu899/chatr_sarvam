@@ -36,6 +36,8 @@ def pretend_ai(model, prompt, photo=None, **_):
         return replies["checked"]
     if photo is None:
         raise ai.AIError("This test should not ask")
+    if model == ai.READER and "For each numbered question below" in prompt:
+        return replies["again"]
     reply = replies["first" if model == ai.READER else "second"]
     if isinstance(reply, Exception):
         raise reply
@@ -58,7 +60,7 @@ def client(request, tmp_path, monkeypatch):
     accounts._failures.clear()
     voice._used.clear()
     home._starts.clear()
-    replies.update(first=PAGE, second=SECOND, why=WHY, checked=[True])
+    replies.update(first=PAGE, second=SECOND, why=WHY, checked=[True], again=[])
     demo._used.clear()
     with TestClient(main.app) as client:
         assert join(client, "Sunita").status_code == 201
@@ -173,14 +175,41 @@ def test_an_unknown_notebook_can_become_a_new_child(client, student):
     assert answers_saved() == 6 and child(client, student)["states"] == {}
 
 
-def test_a_page_full_of_doubts_is_one_question(client, student):
+def test_a_page_full_of_doubts_still_shows_its_result(client, student):
     replies["first"] = {**PAGE, "answers": [item(f"{n} + 1", str(n + 1)) for n in range(20, 28)]}
     replies["second"] = [{"wrote": "9", "ok": True}] * 6 + [{"wrote": str(n + 1), "ok": True} for n in (26, 27)]
     first, second = (upload(client).json()["id"] for _ in range(2))
-    assert [a["kind"] for a in school(client)["asks"]] == ["page", "page"]
-    client.post(f"/api/scans/{first}/accept")
+    assert school(client)["asks"] == [] and answers_saved() == 4
+    page = next(page for page in school(client)["found"] if page["scan"] == first)
+    assert (page["right"], page["all"], page["unclear"], page["hard"]) == (2, 2, 6, True)
     client.post(f"/api/scans/{second}/remove")
-    assert school(client)["asks"] == [] and answers_saved() == 2
+    client.post(f"/api/scans/{first}/settle", json={"item": 0, "wrote": "21"})
+    page = school(client)["found"][0]
+    assert (page["right"], page["all"], page["unclear"]) == (3, 3, 5) and answers_saved() == 3
+
+
+def test_nothing_is_called_wrong_on_a_page_that_is_hard_to_read(client, student):
+    replies["first"] = {**PAGE, "answers": [item(f"{n} + 1", "7") for n in range(20, 28)]}
+    replies["second"] = [{"wrote": "9", "ok": False}] * 6 + [{"wrote": "7", "ok": False}] * 2
+    upload(client)
+    page = school(client)["found"][0]
+    assert (page["all"], page["unclear"], page["mistake"], answers_saved()) == (0, 8, None, 0)
+
+
+def test_a_missed_answer_is_looked_at_again(client, student):
+    replies["first"] = {**PAGE, "answers": [item("52 - 27", ""), item("63 - 38", ""), *PAGE["answers"][2:]]}
+    replies["again"] = [{"wrote": "35", "ok": False}, {"wrote": "", "ok": False}]
+    scan = upload(client).json()["id"]
+    first, second, _ = client.get(f"/api/scans/{scan}").json()["answers"]
+    assert (first["wrote"], first["correct"], first["right"], first["doubt"]) == ("35", False, "25", None)
+    assert second["doubt"] == "25"  # seen by one reader only
+
+
+def test_a_page_shows_its_result_before_it_has_a_name(client, student):
+    replies["first"] = {**PAGE, "name": "", "child": 0}
+    upload(client)
+    page = school(client)["found"][0]
+    assert (page["student"], page["right"], page["all"], page["first"]) == (None, 2, 3, None)
 
 
 def test_a_page_that_cannot_be_read_can_be_tried_again(client, student):
@@ -508,7 +537,7 @@ def test_everything_needs_a_sign_in(client, student):
     for path in ("me", "class", f"scans/{scan}", f"scans/{scan}/photo", "voice?language=mr&text=a", "lesson?skill=a&language=mr",
                  "activity?skill=a&language=mr"):
         assert client.get(f"/api/{path}").status_code == 401, path
-    for path in ("students", f"students/{student}", "scans", *(f"scans/{scan}/{do}" for do in ("retry", "remove", "whose", "settle", "accept")),
+    for path in ("students", f"students/{student}", "scans", *(f"scans/{scan}/{do}" for do in ("retry", "remove", "whose", "settle")),
                  "topics", "results", "hear"):
         assert client.post(f"/api/{path}", json={}).status_code == 401, path
 
@@ -519,7 +548,7 @@ def test_teachers_cannot_reach_each_others_children(client, student):
     assert school(client)["students"] == [] and school(client)["scans"] == []
     assert client.get(f"/api/scans/{scan}").status_code == client.get(f"/api/scans/{scan}/photo").status_code == 404
     for path, body in ((f"students/{student}", {"name": "X"}), (f"scans/{scan}/retry?language=en", {}), (f"scans/{scan}/remove", {}),
-                       (f"scans/{scan}/whose", {"new_name": "X"}), (f"scans/{scan}/settle", {"item": 0}), (f"scans/{scan}/accept", {}),
+                       (f"scans/{scan}/whose", {"new_name": "X"}), (f"scans/{scan}/settle", {"item": 0}),
                        ("results", {"id": "lesson-two", "student_id": student, "skill": "subtraction_borrowing_2_digit", "answers": []})):
         assert client.post(f"/api/{path}", json=body).status_code == 404, path
     replies["first"] = {**PAGE, "child": 0}

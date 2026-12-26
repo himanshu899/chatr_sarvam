@@ -330,20 +330,6 @@ def settle(scan_id: int, body: Settled, teacher: Teacher):
     return item
 
 
-@app.post("/api/scans/{scan_id}/accept")
-def accept_scan(scan_id: int, teacher: Teacher):
-    """The teacher keeps a page that was hard to read. Only the answers both readers agreed on count."""
-    with store.connect() as db:
-        store.hold_scan(db, scan_id)
-        scan = find_scan(db, teacher, scan_id)
-        answers = json.loads(scan["answers"])
-        for item in answers:
-            if item["doubt"] is not None or item["unsure"]:
-                item.update(blank=True, doubt=None, unsure=False)
-        db.execute("UPDATE scans SET answers = ? WHERE id = ?", (json.dumps(answers, ensure_ascii=False), scan_id))
-    return {}
-
-
 @app.post("/api/topics", status_code=201)
 def teach_topic(body: Topic, teacher: School):
     """The teacher names any topic. AI maps it if it is new, and the class works towards it."""

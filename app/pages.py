@@ -53,7 +53,8 @@ def same(text):
 
 
 def agree(a, b):
-    """Whether two readings say the same thing, as "improper" and "improper fraction" do."""
+    """Whether two readings say the same thing, as "improper" and "improper fraction", or "530" and "607 - 77 = 530" do."""
+    a, b = (re.sub(r"^.*=(?=\s*\d)", "", str(text)) for text in (a, b))
     if same(a) == same(b):
         return True
     if not same(a) or not same(b):
@@ -118,6 +119,26 @@ def explain(answers, language):
     return [a["why"] for a in wrong]
 
 
+def _look_again(items, second, url):
+    """On a blurry page the first reader often misses an answer. It looks once more at the ones the readers do not agree on,
+    and takes the second reader's answer if it now sees the same."""
+    left = [(item, other) for item, other in zip(items, second)
+            if isinstance(other, dict) and str(other.get("wrote") or "").strip() and not agree(str(other["wrote"]), item["wrote"])]
+    if not left:
+        return
+    try:
+        third = ai.ask(ai.READER, SECOND.format(questions="\n".join(f"{n + 1}. {item['question']}" for n, (item, _) in enumerate(left))), photo=url)
+        if len(third) != len(left):
+            return
+        for (item, other), seen in zip(left, third):
+            wrote = str(other["wrote"]).strip()[:200]
+            if agree(str(seen.get("wrote") or ""), wrote):
+                item["wrote"], item["sure"], item["slip"] = wrote, True, ""
+                item["correct"], item["right"] = judge(item["question"], wrote, item["right"], seen.get("ok"))
+    except (ai.AIError, AttributeError, TypeError):
+        log.exception("Could not look again")  # the teacher is asked instead
+
+
 def read(photo, media_type, roster, language):
     """Return {"name", "child", "answers"}. An answer has "doubt", the other possible reading, when the readers disagree."""
     url = f"data:{media_type};base64,{base64.b64encode(photo).decode()}"
@@ -126,7 +147,7 @@ def read(photo, media_type, roster, language):
         roster="; ".join(f"{n + 1}. {name}" for n, name in enumerate(roster)) or "none yet",
         skills="; ".join(f"{key} ({skill['en']})" for key, skill in skills.items()) or "none yet"), photo=url)
     items = [item for item in first.get("answers") or [] if str(item.get("question") or "").strip()][:60]
-    if not first.get("readable", True) or not items:
+    if not items:  # a page the reader calls unreadable may still have clear answers
         raise ValueError("The photo cannot be read")
     for item in items:
         item["question"], item["wrote"] = str(item["question"]).strip()[:300], str(item.get("wrote") or "").strip()[:200]
@@ -140,6 +161,7 @@ def read(photo, media_type, roster, language):
             item["slip"] = reason
     if len(second) != len(items):
         second = [None] * len(items)  # it lost its place, so nothing is confirmed
+    _look_again(items, second, url)
     answers = []
     for item, other in zip(items, second):
         question, wrote, correct = item["question"], item["wrote"], item["correct"]
@@ -155,6 +177,9 @@ def read(photo, media_type, roster, language):
             # The readers agree on what is written, but not on whether it is right. Both often miscount drawings.
             "unsure": mark(question, wrote) is None and bool(wrote) and (
                 item.get("drawing") is True or verdict is not None and bool(verdict) != correct)})
+    if hard(answers):  # the printed question may be misread too, so nothing is called wrong before the teacher looks
+        for item in answers:
+            item["unsure"] = item["unsure"] or bool(item["wrote"]) and not item["correct"] and item["doubt"] is None
     # Models often lose track of heights; then the question's place in the list is a fair guess.
     if len({a["y"] for a in answers}) < len(answers) / 3 or not all(type(a["y"]) in (int, float) and 0 <= a["y"] <= 100 for a in answers):
         for n, item in enumerate(answers):
@@ -199,6 +224,15 @@ def _place_skills(scan_id, names, level):
 def counts(item):
     """Whether an answer is settled, so it says something about the child."""
     return not item["blank"] and item["doubt"] is None and not item["unsure"]
+
+
+def unclear(item):
+    """Whether the teacher still has to look at an answer."""
+    return item["doubt"] is not None or item["unsure"] and not item["blank"]
+
+
+def hard(answers):
+    return sum(map(unclear, answers)) > max(4, len(answers) / 3)
 
 
 def save_evidence(db, scan_id, student_id, answers):
@@ -263,8 +297,8 @@ def questions(scan):
     if scan["student_id"] is None:
         asks.append({"kind": "name", "scan": scan["id"], "name": scan["name"]})
     answers = json.loads(scan["answers"])
-    if sum(item["doubt"] is not None or item["unsure"] for item in answers) > max(4, len(answers) / 3):
-        return [{"kind": "page", "scan": scan["id"], "student": scan["student_id"], "name": scan["name"]}]  # a new photo is quicker
+    if hard(answers):
+        return asks  # one question after another would be slow, so its result shows the unclear answers together
     for n, item in enumerate(answers):
         if item["doubt"] is not None:
             asks.append({"kind": "answer", "scan": scan["id"], "student": scan["student_id"], "item": n, "question": item["question"],
