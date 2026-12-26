@@ -1,4 +1,6 @@
 fastapi
+pillow
+pillow-heif
 psycopg[binary,pool]
 requests
 uvicorn

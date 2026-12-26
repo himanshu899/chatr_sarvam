@@ -60,9 +60,31 @@ async function openPhoto(file) {
   }
 }
 
+// A phone may still be saving a new photo when it hands it over, so reading it is tried again.
+async function readFile(file) {
+  for (const wait of [400, 1200, 0]) {
+    try {
+      return new Blob([await file.arrayBuffer()], { type: file.type });
+    } catch (error) {
+      if (!wait) throw error;
+      await new Promise((done) => setTimeout(done, wait));
+    }
+  }
+}
+
 // Returns {blob, problem} from a video, an image file or a picture.
 export async function takePhoto(source) {
-  const image = source instanceof Blob ? await openPhoto(source) : source;
+  if (!(source instanceof Blob)) return shrink(source);
+  const file = await readFile(source);
+  try {
+    return await shrink(await openPhoto(file));
+  } catch (error) {
+    console.error(error);
+    return { blob: file, problem: null }; // some browsers cannot open their own camera's photos (HEIC), but the server can
+  }
+}
+
+async function shrink(image) {
   const width = image.videoWidth || image.width, height = image.videoHeight || image.height;
   const canvas = resize(image, width, height, LONGEST, LARGER);
   const blob = await new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error("no photo"))), "image/jpeg", 0.8));

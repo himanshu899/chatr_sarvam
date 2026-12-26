@@ -1,4 +1,5 @@
 """The app's web server. Phones keep a copy of the class and send their work here when they have internet."""
+import asyncio
 import json
 import logging
 from contextlib import asynccontextmanager
@@ -11,9 +12,9 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import accounts, ai, awake, classroom, demo, home, pages, reading, store, topics, voice
+from . import accounts, ai, awake, classroom, demo, home, pages, photos, reading, store, topics, voice
 
-MAX_PHOTO = 8 * 1024 * 1024
+MAX_PHOTO = 15 * 1024 * 1024  # a whole photo from the camera, when the phone could not make it smaller
 MAX_SPEECH = 512 * 1024  # the app records at most 10 seconds
 PAGES_A_DAY = 200  # for each teacher, so one account cannot use up the Sarvam credits
 PHOTO_DAYS = 3     # a teacher can look back at a page for this long
@@ -21,6 +22,7 @@ PHOTOS_KEPT = 1000  # for everyone together, about 200 MB, because the free data
 STATIC = Path(__file__).parent / "static"
 Language = Literal["mr", "hi", "en"]
 log = logging.getLogger(__name__)
+_uploads = asyncio.Semaphore(8)  # so that many large photos at once do not fill the memory
 
 
 @asynccontextmanager
@@ -206,9 +208,12 @@ async def read_body(request, most):
 async def add_scan(request: Request, teacher: School, language: Language,
                    x_upload_id: str = Header(min_length=8, max_length=64), x_sample: int = Header(0, ge=0, le=4)):
     """Save a photo of any child's page. A phone that never heard our reply can safely send it again with the same id."""
-    photo = await read_body(request, MAX_PHOTO)
-    if not photo.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")):
-        raise HTTPException(415, "Send a JPEG or PNG photo")
+    async with _uploads:
+        try:
+            photo = await run_in_threadpool(photos.small, await read_body(request, MAX_PHOTO))
+        except photos.NotAPhoto as error:
+            log.warning("Could not open a photo: %s", error)
+            raise HTTPException(415, "This is not a photo we can open") from error
     scan, new = await run_in_threadpool(save_scan, teacher, photo, x_upload_id, language, x_sample if teacher["demo"] else 0)
     if new:
         reading.add(teacher["id"], scan)

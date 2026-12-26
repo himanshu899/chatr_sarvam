@@ -1,3 +1,4 @@
+import io
 import os
 import re
 import sqlite3
@@ -7,6 +8,7 @@ import time
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from app import accounts, ai, demo, home, main, pages, reading, store, topics, voice
 
@@ -326,6 +328,41 @@ def test_bad_uploads_are_refused(client):
     assert upload(client, b"<html>").status_code == 415
     assert upload(client, JPEG + b"0" * main.MAX_PHOTO).status_code == 413
     assert client.post("/api/scans?language=en", content=JPEG).status_code == 422
+
+
+@pytest.mark.parametrize("kind", ["HEIF", "JPEG", "WEBP"])
+def test_a_whole_camera_photo_is_made_small(client, student, kind):
+    """Some phones cannot open their own camera's photos, so they send them as they are."""
+    photo, exif = io.BytesIO(), Image.Exif()
+    exif[0x0112] = 1 if kind == "HEIF" else 6  # the phone was held upright, which HEIC photos record elsewhere
+    size = (1800, 2400) if kind == "HEIF" else (2400, 1800)
+    Image.effect_noise(size, 60).convert("RGB").save(photo, kind, exif=exif, quality=90)
+    assert photo.tell() > 600 * 1024
+    scan = upload(client, photo.getvalue()).json()["id"]
+    saved = Image.open(io.BytesIO(client.get(f"/api/scans/{scan}/photo").content))
+    assert (saved.format, saved.size) == ("JPEG", (1200, 1600))
+
+
+def test_marks_do_not_wait_for_slow_reasons(client, student, monkeypatch):
+    slow = threading.Event()
+
+    def ask(model, prompt, photo=None, **more):
+        if "gave these wrong answers" in prompt:
+            slow.wait(10)
+        return pretend_ai(model, prompt, photo, **more)
+
+    monkeypatch.setattr(ai, "ask", ask)
+    monkeypatch.setattr(pages, "WAIT", 0.1)
+    client.post("/api/scans?language=en", content=JPEG, headers={"X-Upload-Id": "slow-reasons"})
+    until = time.monotonic() + 5
+    while school(client)["scans"][0]["status"] == "reading" and time.monotonic() < until:
+        time.sleep(0.02)
+    page = school(client)["found"][0]
+    assert (page["right"], page["all"], page["mistake"]["slip"]) == (2, 3, "")
+    slow.set()
+    reading.finish()
+    now = school(client)
+    assert now["found"][0]["mistake"]["slip"] == now["students"][0]["next"]["slip"] == "Takes the small digit from the big one"
 
 
 def test_a_photo_sent_twice_is_saved_once(client, student):

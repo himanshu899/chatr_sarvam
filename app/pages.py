@@ -6,6 +6,7 @@ import base64
 import json
 import logging
 import re
+import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -15,6 +16,7 @@ from learning.marking import mark
 from . import ai, store, topics
 
 log = logging.getLogger(__name__)
+WAIT = 20  # seconds to hold the marks of a page back for its reasons
 mapping = ThreadPoolExecutor(1)  # maps are made one after another, so they never hold up the pages still to be read
 SAMPLES = Path(__file__).parent / "samples.json"  # made by scripts/make_seed.py
 
@@ -102,7 +104,7 @@ def explain(answers, language):
         for _ in range(2):  # one more try for the reasons that did not pass
             if not (left := [a for a in wrong if not a["why"]]):
                 break
-            reasons = ai.ask(ai.PLANNER, WHY.format(mistakes=_listed(left, "{sum} The child wrote {wrote}. Right: {right}")), effort="low")
+            reasons = ai.ask(ai.PLANNER, WHY.format(mistakes=_listed(left, "{sum} The child wrote {wrote}. Right: {right}")), effort="low", tries=2)
             notes = [{**a, "why": topics.plain_digits(r["why"])[:200]} for a, r in zip(left, reasons, strict=True)]
             passed = ai.ask(ai.READER, CHECK.format(notes=_listed(notes, "Sum: {sum}. The child wrote {wrote}. Note: {why}")))
             for answer, note, good in zip(left, notes, passed, strict=True):
@@ -152,13 +154,22 @@ def read(photo, media_type, roster, language):
     for item in items:
         item["question"], item["wrote"] = str(item["question"]).strip()[:300], str(item.get("wrote") or "").strip()[:200]
         item["correct"], item["right"] = judge(item["question"], item["wrote"], item.get("right", ""), item.get("ok"))
-    wrong = [item for item in items if item["wrote"] and not item["correct"]]
-    with ThreadPoolExecutor(1) as side:  # both take a few seconds, so they run together
-        reasons = side.submit(explain, wrong, language)
+    # The readers often miscount drawings, so there is no guess at a reason before the teacher has looked.
+    wrong = [item for item in items if item["wrote"] and not item["correct"] and item.get("drawing") is not True]
+    side, late = ThreadPoolExecutor(1), None  # both take a few seconds, so they run together
+    try:
+        asked = [dict(item) for item in wrong]  # a copy, because the answers may be read again before the reasons come
+        reasons = side.submit(explain, asked, language)
+        started = time.monotonic()
         second = ai.ask(ai.SECOND, SECOND.format(questions="\n".join(f"{n + 1}. {i['question']}" for n, i in enumerate(items))),
                         photo=url, effort="none")
-        for item, reason in zip(wrong, reasons.result()):
-            item["slip"] = reason
+        try:
+            for item, reason in zip(wrong, reasons.result(timeout=max(0, WAIT - (time.monotonic() - started)))):
+                item["slip"] = reason
+        except TimeoutError:  # the teacher gets the marks now
+            late = lambda: [(item["question"], item["wrote"], reason) for item, reason in zip(asked, reasons.result())]
+    finally:
+        side.shutdown(wait=False)
     if len(second) != len(items):
         second = [None] * len(items)  # it lost its place, so nothing is confirmed
     _look_again(items, second, url)
@@ -185,7 +196,7 @@ def read(photo, media_type, roster, language):
         for n, item in enumerate(answers):
             item["y"] = round(100 * (n + 0.5) / len(answers))
     name = str(first.get("name") or "").strip()[:60]
-    return {"name": name, "child": owner(name, first.get("child"), roster), "answers": answers}
+    return {"name": name, "child": owner(name, first.get("child"), roster), "answers": answers, "late": late}
 
 
 def _put_aside(answers):
@@ -219,6 +230,22 @@ def _place_skills(scan_id, names, level):
                 save_evidence(db, scan_id, scan["student_id"], answers)
     except Exception:
         log.exception("Could not place the skills of scan %s", scan_id)
+
+
+def _add_reasons(scan_id, late):
+    """Add reasons that came after the marks were saved, to the answers that are still the same."""
+    reasons = {(question, wrote): reason for question, wrote, reason in late() if reason}
+    with store.connect() as db:
+        scan = store.hold_scan(db, scan_id)
+        if scan is None or not reasons:
+            return
+        answers = json.loads(scan["answers"])
+        for item in answers:
+            if not item["correct"] and not item["slip"]:
+                item["slip"] = reasons.get((item["question"], item["wrote"]), "")
+        db.execute("UPDATE scans SET answers = ? WHERE id = ?", (json.dumps(answers, ensure_ascii=False), scan_id))
+        if scan["student_id"]:
+            save_evidence(db, scan_id, scan["student_id"], answers)
 
 
 def counts(item):
@@ -286,6 +313,8 @@ def read_scan(scan_id, last_try=True):
             save_evidence(db, scan_id, student["id"], result["answers"])
     if new:
         mapping.submit(_place_skills, scan_id, new, student["class_level"] if student else 4)
+    if result.get("late"):
+        _add_reasons(scan_id, result["late"])
     return True
 
 
