@@ -1,29 +1,47 @@
 """Read a notebook page: whose it is, what the child wrote, and what is behind each mistake.
 
-Two AI models read every page. The teacher is asked only when they disagree or the name is unclear.
+Two AI models read every page, and a third works out how each wrong answer came about. The teacher is asked only when they disagree or the name is unclear.
 """
 import base64
 import json
 import logging
 import re
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from learning.marking import mark
 
 from . import ai, store, topics
 
 log = logging.getLogger(__name__)
+SAMPLES = Path(__file__).parent / "samples.json"  # made by scripts/make_seed.py
 
 READ = """This is one child's homework page from an Indian primary school. First copy, then judge.
 Children in this class: {roster}
 Known skills: {skills}
-Reply with only JSON: {{"readable":true,"name":"","child":0,"answers":[{{"question":"","wrote":"","right":"","ok":true,"sure":true,"skill":"","slip":"","y":50}}]}}
+Reply with only JSON: {{"readable":true,"name":"","child":0,"answers":[{{"question":"","wrote":"","right":"","ok":true,"sure":true,"skill":"","drawing":false,"y":50}}]}}
 "readable": false if the photo is too blurred or dark to read. "name": the child's name if it is written on the page, else "". "child": the number of the child in the class list, matching across scripts and spelling, or 0 if none fits or more than one could.
-For every question on the page: "question" as written, with its instruction if it needs one; "wrote": exactly the final answer the child wrote, without the working, even if wrong (never fix it; "" if blank); "right": your own correct answer; "ok": is the child right; "sure": false if the writing is faint or unclear; "skill": the id of the known skill it tests, or if none fits, a new skill in up to 5 English words; "slip": if wrong, the likely misunderstanding in simple {language}, under 12 words, else ""; "y": how far down the photo the question is, 0 to 100."""
+For every question on the page: "question" as written, with its instruction if it needs one; "wrote": exactly the final answer the child wrote, without the working, even if wrong (never fix it; "" if blank); "right": your own correct answer; "ok": is the child right; "sure": false if the writing is faint or unclear; "skill": the id of the known skill it tests, or if none fits, a new skill in up to 5 English words; "drawing": true if the right answer depends on a drawing, such as counting shapes or a shaded part; "y": how far down the photo the question is, 0 to 100."""
 
 SECOND = """This is a child's homework page. The child may have made mistakes. For each numbered question below, find it on the page and copy exactly the final answer the child wrote, even if it is wrong. Never correct it. Use "" if it is blank or you cannot read it. Then solve the question yourself and say whether the child is right.
 {questions}
 Reply with only JSON: a list with one item for each question, in order: [{{"wrote":"","ok":true}}]"""
+
+
+WHY = """Children in an Indian primary school gave these wrong answers. For each one, find what the child did.
+{mistakes}
+Try the mistakes children commonly make, and keep only one whose steps give exactly the child's answer. In subtraction, for example, a child may take the smaller digit from the bigger one in a column, or borrow a ten and forget to make the tens one less. In tables, a child may recall a different fact, such as 6 × 9.
+Reply with only a JSON list with one object for each, in order: [{{"steps":"the child's steps, column by column, with numbers","gives":"the answer those steps give","why":"what the child did, for their teacher, in one short sentence of simple English, using the numbers in the sum"}}]
+Digits as 0-9. If no steps give the child's answer, "gives" is "" and "why" says what the child may not know yet. Never write only "calculation mistake"."""
+
+CHECK = """A teacher will read these notes about how a child got a wrong answer. The child's method is of course wrong. Check each note strictly on something else: is every calculation in it true, and do the steps it describes really lead to what the child wrote?
+{notes}
+Reply with only a JSON list of true or false, one for each note, in order."""
+
+SAY = """Say each of these notes about a child's mistake in simple spoken {language}, for a village school teacher. Keep every number exactly, as digits 0-9. Call the child "{child}". {words}
+{notes}
+Reply with only a JSON list with one string for each, in order."""
 
 
 def same(text):
@@ -68,36 +86,74 @@ def judge(question, wrote, right, ok):
     return bool(ok), str(right)
 
 
+def _listed(answers, words):
+    return "\n".join(f"{n + 1}. {words.format(**answer)}" for n, answer in enumerate(answers))
+
+
+def explain(answers, language):
+    """What is behind each wrong answer, or "" where no reason passes a check by a second model.
+
+    The page is still useful without this, so a failure is not passed on.
+    """
+    wrong = [{"sum": a["question"], "wrote": a["wrote"], "right": a["right"], "why": ""} for a in answers]
+    try:
+        for _ in range(2):  # one more try for the reasons that did not pass
+            if not (left := [a for a in wrong if not a["why"]]):
+                break
+            reasons = ai.ask(ai.PLANNER, WHY.format(mistakes=_listed(left, "{sum} The child wrote {wrote}. Right: {right}")), effort="low")
+            notes = [{**a, "why": topics.plain_digits(r["why"])[:200]} for a, r in zip(left, reasons, strict=True)]
+            passed = ai.ask(ai.READER, CHECK.format(notes=_listed(notes, "Sum: {sum}. The child wrote {wrote}. Note: {why}")))
+            for answer, note, good in zip(left, notes, passed, strict=True):
+                answer["why"] = note["why"] if good is True else ""
+        found = [a for a in wrong if a["why"]]
+        if found and language != "en":  # the model that finds the reason best does not write these languages best
+            said = ai.ask(ai.READER, SAY.format(language=topics.LANGUAGES[language], child={"mr": "मुलाने", "hi": "बच्चे ने"}[language],
+                                                words=topics.WORDS[language], notes=json.dumps([a["why"] for a in found], ensure_ascii=False)))
+            for answer, words in zip(found, said, strict=True):
+                answer["why"] = topics.plain_digits(words)[:200] if isinstance(words, str) else ""
+    except (ai.AIError, ValueError, KeyError, TypeError):
+        log.exception("Could not explain the mistakes")
+        return [""] * len(answers)
+    return [a["why"] for a in wrong]
+
+
 def read(photo, media_type, roster, language):
     """Return {"name", "child", "answers"}. An answer has "doubt", the other possible reading, when the readers disagree."""
     url = f"data:{media_type};base64,{base64.b64encode(photo).decode()}"
     skills = store.skills()
     first = ai.ask(ai.READER, READ.format(
         roster="; ".join(f"{n + 1}. {name}" for n, name in enumerate(roster)) or "none yet",
-        skills="; ".join(f"{key} ({skill['en']})" for key, skill in skills.items()) or "none yet",
-        language=topics.LANGUAGES[language]), photo=url)
+        skills="; ".join(f"{key} ({skill['en']})" for key, skill in skills.items()) or "none yet"), photo=url)
     items = [item for item in first.get("answers") or [] if str(item.get("question") or "").strip()][:60]
     if not first.get("readable", True) or not items:
         raise ValueError("The photo cannot be read")
-    second = ai.ask(ai.SECOND, SECOND.format(questions="\n".join(f"{n + 1}. {i['question']}" for n, i in enumerate(items))),
-                    photo=url, effort="none")
+    for item in items:
+        item["question"], item["wrote"] = str(item["question"]).strip()[:300], str(item.get("wrote") or "").strip()[:200]
+        item["correct"], item["right"] = judge(item["question"], item["wrote"], item.get("right", ""), item.get("ok"))
+    wrong = [item for item in items if item["wrote"] and not item["correct"]]
+    with ThreadPoolExecutor(1) as side:  # both take a few seconds, so they run together
+        reasons = side.submit(explain, wrong, language)
+        second = ai.ask(ai.SECOND, SECOND.format(questions="\n".join(f"{n + 1}. {i['question']}" for n, i in enumerate(items))),
+                        photo=url, effort="none")
+        for item, reason in zip(wrong, reasons.result()):
+            item["slip"] = reason
     if len(second) != len(items):
         second = [None] * len(items)  # it lost its place, so nothing is confirmed
     answers = []
     for item, other in zip(items, second):
-        question, wrote = str(item["question"]).strip()[:300], str(item.get("wrote") or "").strip()[:200]
+        question, wrote, correct = item["question"], item["wrote"], item["correct"]
         verdict = other.get("ok") if isinstance(other, dict) else None
         other = str(other.get("wrote") or "").strip()[:200] if isinstance(other, dict) else None
-        correct, right = judge(question, wrote, item.get("right", ""), item.get("ok"))
         differs = other is not None and not agree(other, wrote)
         answers.append({
-            "question": question, "wrote": wrote, "right": right, "correct": correct,
-            "skill": str(item.get("skill") or "").strip()[:80], "slip": str(item.get("slip") or "").strip()[:200],
+            "question": question, "wrote": wrote, "right": item["right"], "correct": correct,
+            "skill": str(item.get("skill") or "").strip()[:80], "slip": item.get("slip", ""),
             "y": item.get("y"),
             "blank": not wrote and not other,
             "doubt": other if differs else wrote if other is None or item.get("sure") is False else None,
-            # The readers agree on what is written, but not on whether it is right.
-            "unsure": mark(question, wrote) is None and bool(wrote) and verdict is not None and bool(verdict) != correct})
+            # The readers agree on what is written, but not on whether it is right. Both often miscount drawings.
+            "unsure": mark(question, wrote) is None and bool(wrote) and (
+                item.get("drawing") is True or verdict is not None and bool(verdict) != correct)})
     # Models often lose track of heights; then the question's place in the list is a fair guess.
     if len({a["y"] for a in answers}) < len(answers) / 3 or not all(type(a["y"]) in (int, float) and 0 <= a["y"] <= 100 for a in answers):
         for n, item in enumerate(answers):
@@ -122,11 +178,36 @@ def _place_skills(answers, level):
         item["skill"] = new.get(name, "")
 
 
+def counts(item):
+    """Whether an answer is settled, so it says something about the child."""
+    return not item["blank"] and item["doubt"] is None and not item["unsure"]
+
+
 def save_evidence(db, scan_id, student_id, answers):
     for n, item in enumerate(answers):
-        if item["skill"] and not item["blank"] and item["doubt"] is None and not item["unsure"]:
+        if item["skill"] and counts(item):
             store.add_evidence(db, student_id, item["skill"], item["correct"], "notebook",
                                "" if item["correct"] else item["slip"], f"scan-{scan_id}", n)
+
+
+def _sample(scan, names):
+    """The saved reading of a sample page, made earlier with read()."""
+    result = json.loads(SAMPLES.read_text(encoding="utf-8"))[scan["language"]][abs(scan["sample"]) - 1]
+    return {**result, "child": next((n for n, name in enumerate(names) if name == result["name"]), None)}
+
+
+def _read_page(scan, names):
+    """Sample pages are read like any other, but a visitor never has to wait for Sarvam to come back."""
+    photo = bytes(scan["photo"])
+    if scan["sample"] < 0:
+        return _sample(scan, names)
+    try:
+        return read(photo, "image/png" if photo.startswith(b"\x89PNG") else "image/jpeg", names, scan["language"])
+    except (ai.AIError, ValueError):
+        if not scan["sample"]:
+            raise
+        log.exception("Used the saved reading of a sample page")
+        return _sample(scan, names)
 
 
 def read_scan(scan_id, last_try=True):
@@ -135,9 +216,8 @@ def read_scan(scan_id, last_try=True):
         scan = db.execute("SELECT * FROM scans WHERE id = ?", (scan_id,)).fetchone()
         students = db.execute("SELECT id, name, class_level FROM students WHERE teacher_id = ? ORDER BY id",
                               (scan["teacher_id"],)).fetchall()
-    photo = bytes(scan["photo"])
     try:
-        result = read(photo, "image/png" if photo.startswith(b"\x89PNG") else "image/jpeg", [s["name"] for s in students], scan["language"])
+        result = _read_page(scan, [s["name"] for s in students])
         student = None if result["child"] is None else students[result["child"]]
         _place_skills(result["answers"], student["class_level"] if student else 4)
     except Exception as error:

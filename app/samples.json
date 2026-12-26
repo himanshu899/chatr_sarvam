@@ -1,0 +1,944 @@
+{
+ "mr": [
+  {
+   "name": "Asha",
+   "child": 0,
+   "answers": [
+    {
+     "question": "52 - 27",
+     "wrote": "35",
+     "right": "25",
+     "correct": false,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 24,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "63 - 38",
+     "wrote": "25",
+     "right": "25",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 36,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "71 - 46",
+     "wrote": "35",
+     "right": "25",
+     "correct": false,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "71 - 46 मध्ये, एकक स्थानी 1 - 6 करता आले नाही, म्हणून मुलाने दशक हातचा घेण्याऐवजी मोठ्या अंकातील 6 मधून लहान अंक 1 वजा केला.",
+     "y": 48,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "45 - 23",
+     "wrote": "22",
+     "right": "22",
+     "correct": true,
+     "skill": "subtraction_without_borrowing",
+     "slip": "",
+     "y": 60,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "80 - 34",
+     "wrote": "54",
+     "right": "46",
+     "correct": false,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "80 - 34 मध्ये, मुलाने हातचा घेण्याऐवजी प्रत्येक स्तंभात मोठ्या अंकातून लहान अंक वजा केला, म्हणजे 4 - 0 आणि 8 - 3 केले.",
+     "y": 73,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "94 - 58",
+     "wrote": "36",
+     "right": "36",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 85,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "name": "Kabir",
+   "child": 1,
+   "answers": [
+    {
+     "question": "6 x 7 =",
+     "wrote": "42",
+     "right": "42",
+     "correct": true,
+     "skill": "multiplication_tables_to_10",
+     "slip": "",
+     "y": 23,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "8 x 4 =",
+     "wrote": "32",
+     "right": "32",
+     "correct": true,
+     "skill": "multiplication_tables_to_10",
+     "slip": "",
+     "y": 35,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "7 x 8 =",
+     "wrote": "54",
+     "right": "56",
+     "correct": false,
+     "skill": "multiplication_tables_to_10",
+     "slip": "मुलाने 7 चा पाढा चुकला आणि 7 × 8 ऐवजी 6 × 9 = 54 लिहिला.",
+     "y": 48,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "9 x 6 =",
+     "wrote": "54",
+     "right": "54",
+     "correct": true,
+     "skill": "multiplication_tables_to_10",
+     "slip": "",
+     "y": 60,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "3 x 9 =",
+     "wrote": "27",
+     "right": "27",
+     "correct": true,
+     "skill": "multiplication_tables_to_10",
+     "slip": "",
+     "y": 73,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "7 x 7 =",
+     "wrote": "49",
+     "right": "49",
+     "correct": true,
+     "skill": "multiplication_tables_to_10",
+     "slip": "",
+     "y": 85,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "name": "Meera",
+   "child": 2,
+   "answers": [
+    {
+     "question": "84 ÷ 4",
+     "wrote": "21",
+     "right": "21",
+     "correct": true,
+     "skill": "long_division_one_digit",
+     "slip": "",
+     "y": 24,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "96 ÷ 3",
+     "wrote": "32",
+     "right": "32",
+     "correct": true,
+     "skill": "long_division_one_digit",
+     "slip": "",
+     "y": 36,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "75 ÷ 5",
+     "wrote": "15",
+     "right": "15",
+     "correct": true,
+     "skill": "long_division_one_digit",
+     "slip": "",
+     "y": 48,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "612 ÷ 6",
+     "wrote": "12",
+     "right": "102",
+     "correct": false,
+     "skill": "long_division_one_digit",
+     "slip": "",
+     "y": 61,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "78 ÷ 6",
+     "wrote": "13",
+     "right": "13",
+     "correct": true,
+     "skill": "long_division_one_digit",
+     "slip": "",
+     "y": 73,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "408 ÷ 4",
+     "wrote": "12",
+     "right": "102",
+     "correct": false,
+     "skill": "long_division_one_digit",
+     "slip": "मुलाने 408 मधील दशक स्थानाचा 0 सोडला आणि 4 व 8 ला 4 ने भागिले, त्यामुळे उत्तरातील 0 राहून गेला.",
+     "y": 86,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "name": "Farhan",
+   "child": null,
+   "answers": [
+    {
+     "question": "41 - 18",
+     "wrote": "23",
+     "right": "23",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 23,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "56 - 29",
+     "wrote": "27",
+     "right": "27",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 35,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "72 - 35",
+     "wrote": "47",
+     "right": "37",
+     "correct": false,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "मुलाने एककात 12 - 5 = 7 करण्यासाठी दशक घेतला, पण 72 मधील 7 चा 6 न करता 3 वजा केले.",
+     "y": 48,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "60 - 25",
+     "wrote": "35",
+     "right": "35",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 61,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "83 - 47",
+     "wrote": "36",
+     "right": "36",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 74,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "38 - 16",
+     "wrote": "22",
+     "right": "22",
+     "correct": true,
+     "skill": "subtraction_without_borrowing",
+     "slip": "",
+     "y": 87,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    }
+   ]
+  }
+ ],
+ "hi": [
+  {
+   "name": "Asha",
+   "child": 0,
+   "answers": [
+    {
+     "question": "52 - 27",
+     "wrote": "35",
+     "right": "25",
+     "correct": false,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "52 - 27 में, बच्चे ने इकाई के कॉलम में उधार लेने के बजाय बड़े अंक से छोटा अंक घटा दिया और 7 - 2 = 5 कर दिया।",
+     "y": 24,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "63 - 38",
+     "wrote": "25",
+     "right": "25",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 36,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "71 - 46",
+     "wrote": "35",
+     "right": "25",
+     "correct": false,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "71 - 46 में, बच्चे ने इकाई के कॉलम में उधार लेने के बजाय बड़े अंक से छोटा अंक घटा दिया और 6 - 1 कर दिया।",
+     "y": 48,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "45 - 23",
+     "wrote": "22",
+     "right": "22",
+     "correct": true,
+     "skill": "subtraction_without_borrowing",
+     "slip": "",
+     "y": 60,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "80 - 34",
+     "wrote": "54",
+     "right": "46",
+     "correct": false,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "80 - 34 में, बच्चे ने इकाई के कॉलम में उधार लेने के बजाय बड़े अंक से छोटा अंक घटा दिया और 4 - 0 = 4 कर दिया।",
+     "y": 72,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "94 - 58",
+     "wrote": "36",
+     "right": "36",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 84,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "name": "Kabir",
+   "child": 1,
+   "answers": [
+    {
+     "question": "6 x 7 =",
+     "wrote": "42",
+     "right": "42",
+     "correct": true,
+     "skill": "multiplication_tables_to_10",
+     "slip": "",
+     "y": 23,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "8 x 4 =",
+     "wrote": "32",
+     "right": "32",
+     "correct": true,
+     "skill": "multiplication_tables_to_10",
+     "slip": "",
+     "y": 35,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "7 x 8 =",
+     "wrote": "54",
+     "right": "56",
+     "correct": false,
+     "skill": "multiplication_tables_to_10",
+     "slip": "बच्चे ने पहाड़ा गलत पढ़ा और 7 × 8 की जगह 6 × 9 = 54 लिख दिया।",
+     "y": 48,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "9 x 6 =",
+     "wrote": "54",
+     "right": "54",
+     "correct": true,
+     "skill": "multiplication_tables_to_10",
+     "slip": "",
+     "y": 60,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "3 x 9 =",
+     "wrote": "27",
+     "right": "27",
+     "correct": true,
+     "skill": "multiplication_tables_to_10",
+     "slip": "",
+     "y": 73,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "7 x 7 =",
+     "wrote": "49",
+     "right": "49",
+     "correct": true,
+     "skill": "multiplication_tables_to_10",
+     "slip": "",
+     "y": 85,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "name": "Meera",
+   "child": 2,
+   "answers": [
+    {
+     "question": "84 ÷ 4",
+     "wrote": "21",
+     "right": "21",
+     "correct": true,
+     "skill": "long_division_one_digit",
+     "slip": "",
+     "y": 24,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "96 ÷ 3",
+     "wrote": "32",
+     "right": "32",
+     "correct": true,
+     "skill": "long_division_one_digit",
+     "slip": "",
+     "y": 36,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "75 ÷ 5",
+     "wrote": "15",
+     "right": "15",
+     "correct": true,
+     "skill": "long_division_one_digit",
+     "slip": "",
+     "y": 48,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "612 ÷ 6",
+     "wrote": "12",
+     "right": "102",
+     "correct": false,
+     "skill": "long_division_one_digit",
+     "slip": "बच्चे ने 612 में बीच के अंक 1 को छोड़ दिया, पहले 6 को 6 से भाग दिया और फिर 12 को 6 से भाग दिया।",
+     "y": 61,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "78 ÷ 6",
+     "wrote": "13",
+     "right": "13",
+     "correct": true,
+     "skill": "long_division_one_digit",
+     "slip": "",
+     "y": 73,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "408 ÷ 4",
+     "wrote": "12",
+     "right": "102",
+     "correct": false,
+     "skill": "long_division_one_digit",
+     "slip": "बच्चे ने 408 में बीच के अंक 0 को छोड़ दिया, पहले 4 को 4 से भाग दिया और फिर 8 को 4 से भाग दिया।",
+     "y": 86,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "name": "Farhan",
+   "child": null,
+   "answers": [
+    {
+     "question": "41 - 18",
+     "wrote": "23",
+     "right": "23",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 23,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "56 - 29",
+     "wrote": "27",
+     "right": "27",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 35,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "72 - 35",
+     "wrote": "47",
+     "right": "37",
+     "correct": false,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "बच्चे ने इकाई में 12 - 5 = 7 करने के लिए दहाई से उधार लिया, लेकिन 72 के 7 को कम करना भूल गया, इसलिए दहाई में 7 - 3 = 4 कर दिया।",
+     "y": 48,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "60 - 25",
+     "wrote": "35",
+     "right": "35",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 61,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "83 - 47",
+     "wrote": "36",
+     "right": "36",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 74,
+     "blank": false,
+     "doubt": "38",
+     "unsure": false
+    },
+    {
+     "question": "38 - 16",
+     "wrote": "22",
+     "right": "22",
+     "correct": true,
+     "skill": "subtraction_without_borrowing",
+     "slip": "",
+     "y": 87,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    }
+   ]
+  }
+ ],
+ "en": [
+  {
+   "name": "Asha",
+   "child": 0,
+   "answers": [
+    {
+     "question": "52 - 27",
+     "wrote": "35",
+     "right": "25",
+     "correct": false,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 24,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "63 - 38",
+     "wrote": "25",
+     "right": "25",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 36,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "71 - 46",
+     "wrote": "35",
+     "right": "25",
+     "correct": false,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "In 71 - 46, the child took the smaller digit from the bigger one in the ones column, doing 6 - 1 instead of 1 - 6.",
+     "y": 48,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "45 - 23",
+     "wrote": "22",
+     "right": "22",
+     "correct": true,
+     "skill": "subtraction_without_borrowing",
+     "slip": "",
+     "y": 60,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "80 - 34",
+     "wrote": "54",
+     "right": "46",
+     "correct": false,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "In 80 - 34, the child took the smaller digit from the bigger one in the units column, doing 4 - 0 instead of 0 - 4.",
+     "y": 72,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "94 - 58",
+     "wrote": "36",
+     "right": "36",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 84,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "name": "Kabir",
+   "child": 1,
+   "answers": [
+    {
+     "question": "6 x 7 =",
+     "wrote": "42",
+     "right": "42",
+     "correct": true,
+     "skill": "multiplication_tables_to_10",
+     "slip": "",
+     "y": 23,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "8 x 4 =",
+     "wrote": "32",
+     "right": "32",
+     "correct": true,
+     "skill": "multiplication_tables_to_10",
+     "slip": "",
+     "y": 35,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "7 x 8 =",
+     "wrote": "54",
+     "right": "56",
+     "correct": false,
+     "skill": "multiplication_tables_to_10",
+     "slip": "The child mixed up the table fact and recalled 6 × 9 = 54 instead of 7 × 8.",
+     "y": 48,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "9 x 6 =",
+     "wrote": "54",
+     "right": "54",
+     "correct": true,
+     "skill": "multiplication_tables_to_10",
+     "slip": "",
+     "y": 60,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "3 x 9 =",
+     "wrote": "27",
+     "right": "27",
+     "correct": true,
+     "skill": "multiplication_tables_to_10",
+     "slip": "",
+     "y": 73,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "7 x 7 =",
+     "wrote": "49",
+     "right": "49",
+     "correct": true,
+     "skill": "multiplication_tables_to_10",
+     "slip": "",
+     "y": 85,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "name": "Meera",
+   "child": 2,
+   "answers": [
+    {
+     "question": "84 ÷ 4",
+     "wrote": "21",
+     "right": "21",
+     "correct": true,
+     "skill": "long_division_one_digit",
+     "slip": "",
+     "y": 24,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "96 ÷ 3",
+     "wrote": "32",
+     "right": "32",
+     "correct": true,
+     "skill": "long_division_one_digit",
+     "slip": "",
+     "y": 36,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "75 ÷ 5",
+     "wrote": "15",
+     "right": "15",
+     "correct": true,
+     "skill": "long_division_one_digit",
+     "slip": "",
+     "y": 48,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "612 ÷ 6",
+     "wrote": "12",
+     "right": "102",
+     "correct": false,
+     "skill": "long_division_one_digit",
+     "slip": "The child ignored the middle digit 1 in 612, dividing only the 6 and the last 12 by 6, and so missed the 0 in 102.",
+     "y": 61,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "78 ÷ 6",
+     "wrote": "13",
+     "right": "13",
+     "correct": true,
+     "skill": "long_division_one_digit",
+     "slip": "",
+     "y": 73,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "408 ÷ 4",
+     "wrote": "12",
+     "right": "102",
+     "correct": false,
+     "skill": "long_division_one_digit",
+     "slip": "The child ignored the middle digit 0 in 408, dividing only the 4 and the 8 by 4, and so missed the 0 in 102.",
+     "y": 86,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "name": "Farhan",
+   "child": null,
+   "answers": [
+    {
+     "question": "41 - 18",
+     "wrote": "23",
+     "right": "23",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 23,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "56 - 29",
+     "wrote": "27",
+     "right": "27",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 35,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "72 - 35",
+     "wrote": "47",
+     "right": "37",
+     "correct": false,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "In 72 - 35, the child borrowed a ten to work out 12 - 5 = 7 in the ones column, but forgot to change the 7 tens to 6 before subtracting 3.",
+     "y": 48,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "60 - 25",
+     "wrote": "35",
+     "right": "35",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 61,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "83 - 47",
+     "wrote": "36",
+     "right": "36",
+     "correct": true,
+     "skill": "subtraction_borrowing_2_digit",
+     "slip": "",
+     "y": 74,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    },
+    {
+     "question": "38 - 16",
+     "wrote": "22",
+     "right": "22",
+     "correct": true,
+     "skill": "subtraction_without_borrowing",
+     "slip": "",
+     "y": 87,
+     "blank": false,
+     "doubt": null,
+     "unsure": false
+    }
+   ]
+  }
+ ]
+}

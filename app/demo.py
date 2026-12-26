@@ -5,6 +5,7 @@ Each visitor gets their own copy, deleted after a day. Set DEMO=off to close it.
 import os
 import secrets
 import time
+from collections import defaultdict
 
 from fastapi import HTTPException
 
@@ -16,17 +17,28 @@ HOURS = 24
 MAX_VISITORS = 200  # demo classes kept at once
 PAGES_A_DAY = 120   # for all demo visitors together, about ₹30 of Sarvam credits
 VOICES_A_DAY = 400  # each of new recordings made and heard, also for all of them together
+MAPS_A_DAY = 40     # new topics, for all of them together
+WRITINGS_A_DAY = 150  # new lessons and activities, for all of them together
+_used = defaultdict(list)
 
 # Made-up children: name, class, how many skills they know, and their answers on the next ones (1 right, 0 wrong).
-CHILDREN = [("Asha", 3, 7, ["0010111"]), ("Kabir", 3, 5, ["00100"]), ("Meera", 4, 10, ["01"]), ("Zoya", 3, 5, ["0001"]),
+CHILDREN = [("Asha", 3, 7, ["0010111"]), ("Kabir", 3, 5, ["00100"]), ("Meera", 4, 10, ["01"]), ("Zoya", 3, 5, ["010100"]),
             ("Rahul", 3, 7, ["0100"]), ("Sunita", 4, 10, ["10"]), ("Onkar", 3, 5, ["010"]), ("Priya", 4, 13, ["1011"])]
+
+
+def spend(what, limit):
+    """Count something that costs Sarvam credits, and stop when demo visitors have used their share for the day."""
+    recent = _used[what] = [used for used in _used[what] if time.monotonic() - used < 86400]
+    if len(recent) >= limit:
+        raise HTTPException(429, "The demo has used its share for today")
+    recent.append(time.monotonic())
 
 
 def create():
     """Make a demo teacher with a class, and return the teacher's id."""
     if os.environ.get("DEMO", "on") == "off":
         raise HTTPException(403, "The demo is closed")
-    skills = store.skills()
+    skills = store.starting_skills()  # not the topics other people asked for
     road = order({skill: body["needs"] for skill, body in skills.items()}) or []
     road.sort(key=lambda skill: skills[skill]["level"])  # stays in map order within a class
     with store.connect() as db:
@@ -40,7 +52,8 @@ def create():
         for look, (name, level, knows, tries) in enumerate(CHILDREN):
             student = db.execute("INSERT INTO students (teacher_id, name, class_level, look) VALUES (?, ?, ?, ?) RETURNING id",
                                  (teacher_id, name, level, look)).fetchone()["id"]
-            answers = [(skill, right) for skill in road[:knows] for right in "0111"]
+            answers = [(skill, right) for skill in road[:knows]
+                       for right in ("001111" if look % 2 else "0111")]
             answers += [(skill, right) for skill, results in zip(road[knows:], tries) for right in results]
             for n, (skill, right) in enumerate(answers):
                 store.add_evidence(db, student, skill, right == "1", "notebook", "", f"demo-{student}", n)

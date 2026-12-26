@@ -20,8 +20,7 @@ def _groups(children):
     return sorted(groups, key=lambda g: (urgency[g["kind"]], -len(g["students"])))[:3]
 
 
-def _child(student, evidence, skills, needs, levels, goals):
-    known = memory.remember([e for e in evidence if e[0] in skills])
+def _child(student, known, needs, levels, goals):
     step = memory.next_step(known, needs, levels, [g["skill"] for g in goals if g["class_level"] == student["class_level"]],
                             student["class_level"])
     current = known.get(step[0]) if step else None
@@ -52,6 +51,22 @@ def _in_use(skills, wanted):
     return {skill: body for skill, body in skills.items() if skill in keep}
 
 
+def _found(scans, memories, needs):
+    """What today's pages showed: how many were right, the first mistake, what may be behind it, and what to learn first."""
+    found = []
+    for scan in scans:
+        if scan["status"] != "read" or not scan["student_id"] or scan["created"] < store.time_text(days_ago=1):
+            continue
+        counted = [a for a in json.loads(scan["answers"]) if pages.counts(a)]
+        wrong = [a for a in counted if not a["correct"]]
+        mistake = next((a for a in wrong if a["slip"]), wrong[0] if wrong else None)
+        placed = mistake and mistake["skill"] in needs
+        first = placed and memory.gap(memories.get(scan["student_id"], {}), needs, mistake["skill"])
+        found.append({"scan": scan["id"], "student": scan["student_id"], "right": len(counted) - len(wrong), "all": len(counted), "first": first[0] if first else None, "knows": bool(placed and not first),
+                      "mistake": mistake and {key: mistake[key] for key in ("question", "wrote", "right", "slip")}})
+    return found[:40]
+
+
 def recent_scans(db, teacher_id):
     rows = db.execute("""SELECT id, upload_id AS upload, status, student_id AS student, name FROM scans
                          WHERE teacher_id = ? ORDER BY id DESC LIMIT 60""", (teacher_id,))
@@ -69,7 +84,8 @@ def snapshot(teacher):
     skills = _in_use(store.skills(), [g["skill"] for g in goals] + [e[0] for seen in evidence.values() for e in seen])
     needs = {skill: [n for n in body["needs"] if n in skills] for skill, body in skills.items()}
     levels = {skill: body["level"] for skill, body in skills.items()}
-    children = [_child(s, evidence.get(s["id"], []), skills, needs, levels, goals) for s in students]
+    memories = {s["id"]: memory.remember([e for e in evidence.get(s["id"], []) if e[0] in skills]) for s in students}
+    children = [_child(s, memories[s["id"]], needs, levels, goals) for s in students]
     latest = {}
     for scan in scans:
         if scan["status"] == "read" and scan["student_id"]:
@@ -79,6 +95,6 @@ def snapshot(teacher):
     return {"teacher": {"name": teacher["name"], "demo": teacher["demo"], "home": teacher["home"], "id": teacher["id"]},
             "students": children, "groups": _groups(children),
             "goals": [dict(g) for g in goals], "skills": skills,
-            "scans": recent,
+            "scans": recent, "found": _found(scans, memories, needs), "starting": list(store.starting_skills()),
             "asks": [ask for scan in reversed(scans) for ask in pages.questions(scan)][:60],
             "marked": sum(len(json.loads(s["answers"])) for s in scans if s["created"] > store.time_text(days_ago=1))}
