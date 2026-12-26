@@ -4,6 +4,8 @@
 
 **Try it:** open [chatr-sarvam-b79m.onrender.com](https://chatr-sarvam-b79m.onrender.com) and tap **Try a made-up class**. Five short steps show you the whole app, starting with four sample notebooks. You don't need an account.
 
+**Watch it:** [a two-minute demo](docs/demo.mp4), with captions. The voice in it is Sarvam's Bulbul, and the children are made up.
+
 ![The start screen, what each child got wrong, today's groups, a topic map and a lesson](docs/screens.png)
 
 Made for the Sarvam Year-End Hackathon 2026, Open Initiative track.
@@ -66,7 +68,12 @@ See [`learning/memory.py`](learning/memory.py) and [`app/topics.py`](app/topics.
 
 It hasn't been tried in a classroom yet. This is what we could measure without one.
 
-**Reading real handwriting:** we tried 7 photos of homework. In the latest run the app marked 25 answers by itself, and all 25 marks were right. It asked the teacher about the rest, or left them out as blank. Two of the photos were empty worksheets, and one was in pencil too faint to read well. This is a small test, and we used these photos to improve the reader.
+**Reading real handwriting:** we tried 7 photos of homework, and compared every mark with the page by eye. Two were empty worksheets, and the app left them blank. On the other five it marked 47 answers by itself and asked about the rest.
+
+- On three clear pages, all 15 marks were right.
+- On two pages that WhatsApp had made small, it made mistakes. It read a wrong answer, 721, as the right one, 702. It also misread some rows of a page of number boxes, and marked one right answer wrong.
+
+So photos should come from the app's camera or the phone's gallery, not from WhatsApp. The teacher sees every mark beside the photo, and can change it with one tap. This is a small test, and we used these photos to improve the reader.
 
 **Finding the right place to start:** 1,000 simulated children, from [`scripts/measure.py`](scripts/measure.py). They answer right 9 times in 10 on what they know, and guess on the rest.
 
