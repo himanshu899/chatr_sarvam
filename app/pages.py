@@ -15,6 +15,7 @@ from learning.marking import mark
 from . import ai, store, topics
 
 log = logging.getLogger(__name__)
+mapping = ThreadPoolExecutor(1)  # maps are made one after another, so they never hold up the pages still to be read
 SAMPLES = Path(__file__).parent / "samples.json"  # made by scripts/make_seed.py
 
 READ = """This is one child's homework page from an Indian primary school. First copy, then judge.
@@ -162,20 +163,37 @@ def read(photo, media_type, roster, language):
     return {"name": name, "child": owner(name, first.get("child"), roster), "answers": answers}
 
 
-def _place_skills(answers, level):
-    """Put each answer on the map. A skill the map does not have yet gets its own small map."""
-    saved, new = store.skills(), {}
+def _put_aside(answers):
+    """Take out the skills the map does not have yet, and return them. Placing them is slow and changes no mark."""
+    saved, new = store.skills(), []
     for item in answers:
-        name = item["skill"]
-        if name in saved or not name:
-            continue
-        if name not in new and len(new) < 3:  # one odd page cannot start a flood of maps
+        if item["skill"] and item["skill"] not in saved:
+            item["topic"], item["skill"] = item["skill"], ""
+            new.append(item["topic"])
+    return list(dict.fromkeys(new))[:3]  # one odd page cannot start a flood of maps
+
+
+def _place_skills(scan_id, names, level):
+    """Give each new skill of a page its own small map, and count the answers there too."""
+    try:
+        placed = {}
+        for name in names:
             try:
-                new[name] = topics.add_topic(name.replace("_", " "), level)
+                placed[name] = topics.add_topic(name.replace("_", " "), level)
             except ai.AIError:
                 log.exception("Could not map %s", name)
-                new[name] = ""
-        item["skill"] = new.get(name, "")
+        with store.connect() as db:
+            scan = store.hold_scan(db, scan_id)  # the teacher may have settled answers, or removed the page
+            if scan is None or not placed:
+                return
+            answers = json.loads(scan["answers"])
+            for item in answers:
+                item["skill"] = item["skill"] or placed.get(item.get("topic"), "")
+            db.execute("UPDATE scans SET answers = ? WHERE id = ?", (json.dumps(answers, ensure_ascii=False), scan_id))
+            if scan["student_id"]:
+                save_evidence(db, scan_id, scan["student_id"], answers)
+    except Exception:
+        log.exception("Could not place the skills of scan %s", scan_id)
 
 
 def counts(item):
@@ -219,7 +237,7 @@ def read_scan(scan_id, last_try=True):
     try:
         result = _read_page(scan, [s["name"] for s in students])
         student = None if result["child"] is None else students[result["child"]]
-        _place_skills(result["answers"], student["class_level"] if student else 4)
+        new = _put_aside(result["answers"])
     except Exception as error:
         log.exception("Could not read scan %s", scan_id)
         if isinstance(error, ai.AIError) and not last_try:
@@ -232,6 +250,8 @@ def read_scan(scan_id, last_try=True):
                            (result["name"], student and student["id"], json.dumps(result["answers"], ensure_ascii=False), scan_id))
         if student and saved.rowcount:  # the teacher may have removed the page while it was read
             save_evidence(db, scan_id, student["id"], result["answers"])
+    if new:
+        mapping.submit(_place_skills, scan_id, new, student["class_level"] if student else 4)
     return True
 
 

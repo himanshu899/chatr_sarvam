@@ -194,6 +194,29 @@ def test_a_page_that_cannot_be_read_can_be_tried_again(client, student):
     assert client.post(f"/api/scans/{scan}/retry?language=en").status_code == 409
 
 
+def test_marks_do_not_wait_for_a_new_topic(client, student, monkeypatch):
+    gate = threading.Event()
+
+    def slow_map(topic, level):
+        gate.wait(5)
+        store.save_skills({"money": {"en": "Money", "mr": "", "hi": "", "level": 3, "needs": []}})
+        return "money"
+    monkeypatch.setattr(main.pages.topics, "add_topic", slow_map)
+    replies["first"] = {**PAGE, "answers": [item("5 rupees and 2 rupees", "7", skill="money sums"), *PAGE["answers"][1:]]}
+    replies["second"] = [{"wrote": "8", "ok": False}, *SECOND[1:]]
+    scan = client.post("/api/scans?language=en", content=JPEG, headers={"X-Upload-Id": "slow-topic"}).json()["id"]
+    for _ in range(100):
+        if status(client) == ["read"]:
+            break
+        time.sleep(0.02)
+    assert status(client) == ["read"]
+    assert client.post(f"/api/scans/{scan}/settle", json={"item": 0, "wrote": "7"}).status_code == 200  # before the map is ready
+    gate.set()
+    reading.finish()
+    first = client.get(f"/api/scans/{scan}").json()["answers"][0]
+    assert first["skill"] == "money" and first["doubt"] is None and answers_saved() == 3
+
+
 def status(client):
     return [scan["status"] for scan in client.get("/api/scans").json()]
 

@@ -77,3 +77,4 @@ def finish():
     """Wait until nothing is being read."""
     with _changed:
         _changed.wait_for(lambda: not _waiting and not _busy, timeout=30)
+    pages.mapping.submit(int).result(timeout=30)

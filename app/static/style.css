@@ -64,11 +64,13 @@ main input, main select, main textarea { font-family: inherit; min-height: 50px;
 .camera { flex: 1; background: #28413f; position: relative; overflow: hidden; display: grid; place-items: center; }
 .camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .camera .toast { position: absolute; top: 14px; left: 14px; right: 14px; background: var(--sun); color: #3d2d00; border-radius: 14px; padding: 12px 14px; font-weight: 600; }
-.camera .ask { display: grid; gap: 12px; padding: 20px; color: #fff; text-align: center; z-index: 1; }
-.camera .plain { color: var(--ink); }
+.camera .toast .plain { margin-top: 10px; }
+.camera .ask { padding: 20px; color: #fff; text-align: center; z-index: 1; }
+.sources { background: #16302f; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; padding: 10px 14px 0; position: relative; }
+.sources .plain { color: var(--ink); min-width: 0; }
 .flash { animation: flash .25s; }
 @keyframes flash { from { opacity: .1; } }
-.strip { background: #16302f; color: #fff; display: flex; gap: 8px; padding: 10px 14px; min-height: 58px; align-items: center; overflow-x: auto; }
+.strip { background: #16302f; color: #fff; display: flex; gap: 8px; padding: 10px 14px; min-height: 58px; align-items: center; overflow-x: auto; white-space: nowrap; }
 .strip span { background: #fff; color: var(--ink); border-radius: 12px; padding: 4px 10px; font-weight: 600; font-size: 15px; white-space: nowrap; flex: none; }
 .strip .wait { background: #ffffff30; color: #fff; }
 .strip .doubt { background: var(--sun); }

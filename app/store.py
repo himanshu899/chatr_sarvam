@@ -211,6 +211,11 @@ def save_voice(key, sound):
             db.execute("DELETE FROM voices WHERE voice IN (SELECT voice FROM voices ORDER BY made LIMIT ?)", (VOICES_KEPT // 10,))
 
 
+def hold_scan(db, scan_id):
+    """The page, kept from other changes until this transaction ends. None if it was removed."""
+    return db.execute("UPDATE scans SET status = status WHERE id = ? RETURNING *", (scan_id,)).fetchone()
+
+
 def add_evidence(db, student_id, skill, correct, source, slip, origin, item):
     """Save one answer. The same answer sent twice counts once, and a changed mark replaces the old one."""
     db.execute("""INSERT INTO evidence (student_id, skill, correct, source, slip, origin, item, created)

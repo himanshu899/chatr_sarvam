@@ -290,6 +290,7 @@ def remove_scan(scan_id: int, teacher: Teacher):
 def whose_scan(scan_id: int, body: Whose, teacher: Teacher):
     """The teacher says whose notebook this is, or adds a new child."""
     with store.connect() as db:
+        store.hold_scan(db, scan_id)
         scan = find_scan(db, teacher, scan_id)
         if body.student_id:
             find_student(db, teacher, body.student_id)
@@ -308,6 +309,7 @@ def whose_scan(scan_id: int, body: Whose, teacher: Teacher):
 def settle(scan_id: int, body: Settled, teacher: Teacher):
     """The teacher settles a doubtful answer, or changes a mark."""
     with store.connect() as db:
+        store.hold_scan(db, scan_id)
         scan = find_scan(db, teacher, scan_id)
         answers = json.loads(scan["answers"])
         if body.item >= len(answers):
@@ -332,6 +334,7 @@ def settle(scan_id: int, body: Settled, teacher: Teacher):
 def accept_scan(scan_id: int, teacher: Teacher):
     """The teacher keeps a page that was hard to read. Only the answers both readers agreed on count."""
     with store.connect() as db:
+        store.hold_scan(db, scan_id)
         scan = find_scan(db, teacher, scan_id)
         answers = json.loads(scan["answers"])
         for item in answers:

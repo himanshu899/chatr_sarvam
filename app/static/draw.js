@@ -1,5 +1,6 @@
 // Pictures drawn in code, so they weigh almost nothing on a slow connection.
 const ICONS = {
+  picture: '<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 2 4-4 4 4"/>',
   camera: '<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   say: '<path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/>',
