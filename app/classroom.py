@@ -55,14 +55,16 @@ def _found(scans, memories, needs):
     """What today's pages showed: how many were right, the first mistake, what may be behind it, and what to learn first."""
     found = []
     for scan in scans:
-        if scan["status"] != "read" or not scan["student_id"] or scan["created"] < store.time_text(days_ago=1):
+        if scan["status"] == "reading" or scan["created"] < store.time_text(days_ago=1):
             continue
-        counted = [a for a in json.loads(scan["answers"]) if pages.counts(a)]
+        answers = json.loads(scan["answers"])
+        counted = [a for a in answers if pages.counts(a)]
         wrong = [a for a in counted if not a["correct"]]
         mistake = next((a for a in wrong if a["slip"]), wrong[0] if wrong else None)
-        placed = mistake and mistake["skill"] in needs
+        placed = mistake and scan["student_id"] and mistake["skill"] in needs
         first = placed and memory.gap(memories.get(scan["student_id"], {}), needs, mistake["skill"])
-        found.append({"scan": scan["id"], "student": scan["student_id"], "right": len(counted) - len(wrong), "all": len(counted), "first": first[0] if first else None, "knows": bool(placed and not first),
+        found.append({"scan": scan["id"], "student": scan["student_id"], "right": len(counted) - len(wrong), "all": len(counted),
+                      "unclear": sum(map(pages.unclear, answers)), "hard": pages.hard(answers), "failed": scan["status"] == "failed", "first": first[0] if first else None, "knows": bool(placed and not first),
                       "mistake": mistake and {key: mistake[key] for key in ("question", "wrote", "right", "slip")}})
     return found[:40]
 

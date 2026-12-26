@@ -130,3 +130,5 @@ ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
   #about .address { font-size: 16px; color: var(--soft); overflow-wrap: anywhere; }
   #app .next { display: none; }
 }
+.tag.unclear { background: var(--sun); color: #3d2d00; }
+.more { display: flex; align-items: center; justify-content: space-between; font-weight: 600; color: var(--wall); }

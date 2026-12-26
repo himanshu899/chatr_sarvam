@@ -55,6 +55,9 @@ function microphone(onHeard, label = t("speak"), kind = "name") {
 
 const groupId = (group) => `${group.skill}/${group.kind}`;
 
+const helpCard = () => (state.school.asks.length ? el("button", { type: "button", className: "card sunny", onclick: () => go("doubts") },
+  el("div", { className: "row" }, el("h3", { className: "grow" }, t("need_help", { n: state.school.asks.length })), art(icon("play")))) : null);
+
 function today() {
   const { school } = state;
   const reading = school.scans.filter((scan) => scan.status === "reading").length;
@@ -78,8 +81,7 @@ function today() {
     el("main", {}, nextStep(),
       button("go", t("scan"), () => go("scan"), "camera"),
       reading ? el("p", { className: "card", role: "status" }, t("reading_n", { n: reading })) : null,
-      school.asks.length ? el("button", { type: "button", className: "card sunny", onclick: () => go("doubts") },
-        el("div", { className: "row" }, el("h3", { className: "grow" }, t("need_help", { n: school.asks.length })), art(icon("play")))) : null,
+      helpCard(),
       again,
       school.found?.length && !reading ? button("plain", t("found"), () => go("found"), "children") : null,
       el("h2", {}, t("groups_today")), groups.length ? groups : el("p", { className: "soft" }, t("no_groups")),
@@ -89,20 +91,36 @@ function today() {
 
 // ---- What today's pages showed ----
 
+const unclear = (item) => item.doubt !== null || (item.unsure && !item.blank);
+
+const takeAgain = (scanId) => {
+  const control = button("plain", t("again"), () => during(control, async () => {
+    await api(`/scans/${scanId}/remove`, { method: "POST" });
+    go("scan");
+    sync();
+  }), "camera");
+  return control;
+};
+
 function found() {
   const pages = state.school.found ?? [];
+  const waiting = state.waiting.length + state.school.scans.filter((scan) => scan.status === "reading").length;
   return { parts: [header(t("found"), { back: "today", lines: () => pages.flatMap((page) => [childOf(page.student)?.name, page.mistake?.slip]) }), ...straps(), el("main", {},
-    pages.length ? null : el("p", { className: "soft" }, t("none_found")),
+    waiting ? el("p", { className: "card", role: "status" }, t("reading_n", { n: waiting })) : null,
+    pages.length || waiting ? null : el("p", { className: "soft" }, t("none_found")),
+    helpCard(),
     pages.map((page) => {
+      if (page.failed) return el("div", { className: "card" }, el("h3", {}, t("too_blurry")), takeAgain(page.scan));
       const child = childOf(page.student);
-      if (!child) return null;
       const { mistake } = page;
-      return el("button", { type: "button", className: "card", onclick: () => go(`child/${child.id}`) },
-        el("div", { className: "row" }, art(face(child.look)), el("div", { className: "grow" }, el("h3", {}, child.name),
-          el("p", { className: "soft" }, page.right === page.all ? t("all_right") : t("right_of", { n: page.right, all: page.all })))),
+      return el("button", { type: "button", className: "card", onclick: () => go(`page/${page.scan}/${page.student ?? ""}`) },
+        el("div", { className: "row" }, child ? art(face(child.look)) : null, el("div", { className: "grow" }, el("h3", {}, child?.name ?? t("no_name")),
+          page.all ? el("p", { className: "soft" }, page.right === page.all && !page.unclear ? t("all_right") : t("right_of", { n: page.right, all: page.all })) : page.unclear ? null : el("p", { className: "soft" }, t("no_answers")))),
+        page.unclear ? el("p", {}, el("span", { className: "tag unclear" }, t("n_unclear", { n: page.unclear }))) : null,
         mistake ? el("p", { className: "sum small" }, `${mistake.question.replace(/\s*=\s*$/, "")} = `, el("s", {}, mistake.wrote), mistake.right ? ` ${mistake.right}` : "") : null,
         mistake?.slip ? el("div", {}, el("p", { className: "soft" }, t("ai_guess")), el("p", {}, mistake.slip)) : null,
-        page.first ? el("p", {}, el("span", { className: "tag start" }, t("learn_first")), " ", nameOf(page.first)) : page.knows ? el("p", {}, el("span", { className: "tag knows" }, t("known")), " ", t("one_slip")) : null);
+        page.first ? el("p", {}, el("span", { className: "tag start" }, t("learn_first")), " ", nameOf(page.first)) : page.knows ? el("p", {}, el("span", { className: "tag knows" }, t("known")), " ", t("one_slip")) : null,
+        el("p", { className: "more" }, t("every_answer"), art(icon("play"))));
     }), button("go", t("see_groups"), () => go("today"))), nav("today")] };
 }
 
@@ -198,13 +216,15 @@ function scan() {
   return { update, leave: () => { left = true; close?.(); }, parts: [
     header(t("scan_title"), { back: "today", look: "dark", lines: () => [t("scan_help")] }), view,
     el("div", { className: "sources" }, el("label", { className: "plain button" }, art(icon("picture")), t("choose_photos"), gallery), samples, phoneCamera), strip,
-    el("div", { className: "shutter" }, count, shoot, button("plain", t("finish"), () => go(state.school.asks.length ? "doubts" : state.school.found?.length ? "found" : "today")))] };
+    el("div", { className: "shutter" }, count, shoot, button("plain", t("finish"), () => go(unnamed().length ? "doubts" : taken.length || state.school.found?.length ? "found" : "today")))] };
 }
 
 // ---- Doubts, one at a time ----
 
 const skipped = new Set();
 const askId = (ask) => `${ask.kind}-${ask.scan}-${ask.item ?? ""}`;
+
+const unnamed = () => state.school.asks.filter((ask) => ask.kind === "name" && !skipped.has(askId(ask)));
 
 function pagePhoto(scanId, y) {
   const image = el("img", { src: `/api/scans/${scanId}/photo`, alt: "" });
@@ -220,21 +240,24 @@ function pagePhoto(scanId, y) {
 }
 
 function doubts() {
-  const left = state.school.asks.filter((ask) => !skipped.has(askId(ask)));
+  const names = unnamed();
+  const left = [...names, ...state.school.asks.filter((ask) => ask.kind !== "name" && !skipped.has(askId(ask)))];
   const ask = left[0];
   if (!ask) {
     return { parts: [header(t("your_help"), { back: "today" }), el("main", {}, el("div", { className: "end" },
       el("h2", {}, t("all_checked")), el("p", { className: "big" }, String(state.school.marked)), el("p", {}, t("answers_marked")),
       state.school.found?.length ? button("go", t("found"), () => go("found")) : null, button(state.school.found?.length ? "plain" : "go", t("see_groups"), () => go("today"))))] };
   }
+  // Once every page has a name its result is shown, and the smaller questions can wait.
+  const onward = () => go(unnamed().length || (ask.kind !== "name" && left.length > 1) ? "doubts" : "found");
   const settle = (path, json) => async (event) => during(event.currentTarget, async () => {
     await api(`/scans/${ask.scan}/${path}`, json ? { json } : { method: "POST" });
     state.school.asks = state.school.asks.filter((other) => (path === "settle" || path === "whose" ? askId(other) !== askId(ask) : other.scan !== ask.scan));
     if (path === "whose") await sync(); // the page's other doubts now have a name
-    go("doubts");
+    onward();
     if (path !== "whose") sync();
   });
-  const skip = button("plain", t("cant_tell"), () => { skipped.add(askId(ask)); go("doubts"); });
+  const skip = button("plain", t("cant_tell"), () => { skipped.add(askId(ask)); onward(); });
   const choice = (label, path, json, look = "") => el("button", { type: "button", className: `answer ${look}`, onclick: settle(path, json) }, label || t("blank"));
   const child = childOf(ask.student)?.name || ask.name || t("the_child");
   let title, parts;
@@ -250,11 +273,6 @@ function doubts() {
     parts = [ask.name ? el("p", {}, t("name_written", { name: ask.name })) : null, ...(ask.name ? adding : []),
       el("div", { className: "pick" }, state.school.students.map((s) => el("button", { type: "button", onclick: settle("whose", { student_id: s.id }) }, art(face(s.look)), s.name))),
       ...(ask.name ? [] : adding), skip];
-  } else if (ask.kind === "page") {
-    title = t("hard_page");
-    parts = [el("p", {}, child),
-      button("go", t("again"), async () => { if (await settle("remove")({ currentTarget: skip }), !state.school.asks.includes(ask)) go("scan"); }, "camera"),
-      button("plain", t("keep_clear"), settle("accept")), button("plain", t("throw"), settle("remove")), skip];
   } else if (ask.kind === "mark") {
     title = t("is_right");
     parts = [el("p", { className: "sum" }, ask.question), el("p", { className: "sum" }, ask.options[0]),
@@ -376,27 +394,45 @@ function child(id) {
 
 function page(scanId, studentId) {
   const list = el("ul", { className: "marks" }, el("li", {}, "…"));
-  const draw = (answers) => list.replaceChildren(...answers.map((item, n) => {
-    const mark = el("button", { type: "button", className: `mark${item.correct ? " yes" : ""}`, "aria-label": t(item.correct ? "right" : "wrong"), onclick: () => during(mark, async () => {
-      answers[n] = await api(`/scans/${scanId}/settle`, { json: { item: n, correct: !item.correct } });
+  const draw = (answers) => {
+    const settle = (control, item, json) => during(control, async () => {
+      answers[item] = await api(`/scans/${scanId}/settle`, { json: { item, ...json } });
       draw(answers);
       sync();
-    }) }, item.correct ? "✓" : "✗");
-    return el("li", { className: "card" }, el("div", { className: "row" }, el("div", { className: "grow" }, el("p", {}, `${item.question} `, el("b", {}, item.wrote || t("blank"))),
-      item.correct || !item.right ? null : el("p", { className: "soft" }, t("should_be", { answer: item.right }))), item.blank ? null : mark));
-  }));
+    });
+    // The unclear answers come first, because only the teacher can settle them.
+    const order = answers.map((_, n) => n).sort((a, b) => unclear(answers[b]) - unclear(answers[a]));
+    list.replaceChildren(...order.map((n) => {
+      const item = answers[n];
+      if (item.doubt !== null) {
+        return el("li", { className: "card sunny" }, el("p", {}, item.question), el("p", { className: "soft" }, t("wrote_what", { name: childOf(studentId)?.name ?? t("the_child") })),
+          el("div", { className: "two" }, [...new Set([item.wrote, item.doubt])].map((option) => {
+            const one = el("button", { type: "button", className: "plain", onclick: () => settle(one, n, { wrote: option || null }) }, option || t("blank"));
+            return one;
+          })));
+      }
+      const mark = (right, look) => {
+        const one = el("button", { type: "button", className: `mark ${look}`, "aria-label": t(right ? "right" : "wrong"), onclick: () => settle(one, n, { correct: item.unsure ? right : !item.correct }) }, right ? "✓" : "✗");
+        return one;
+      };
+      return el("li", { className: `card${unclear(item) ? " sunny" : ""}` }, el("div", { className: "row" }, el("div", { className: "grow" }, el("p", {}, `${item.question} `, el("b", {}, item.wrote || t("blank"))),
+        unclear(item) ? el("p", { className: "soft" }, t("is_right")) : item.correct || !item.right ? null : el("p", { className: "soft" }, t("should_be", { answer: item.right }))),
+        item.blank ? null : unclear(item) ? [mark(true, "yes"), mark(false, "")] : mark(item.correct, item.correct ? "yes" : "")));
+    }));
+  };
   api(`/scans/${scanId}`).then((scan) => draw(scan.answers)).catch(() => list.replaceChildren(el("li", {}, t("no_net"))));
   // A page that was matched to the wrong child can be moved.
   const others = el("div", { className: "pick", hidden: true }, state.school.students.filter((s) => s.id !== Number(studentId)).map((s) => {
     const one = el("button", { type: "button", onclick: () => during(one, async () => {
       await api(`/scans/${scanId}/whose`, { json: { student_id: s.id } });
       await sync();
-      go(`child/${s.id}`);
+      go(result ? `page/${scanId}/${s.id}` : `child/${s.id}`);
     }) }, art(face(s.look)), s.name);
     return one;
   }));
-  return { update: null, parts: [header(childOf(studentId)?.name ?? "", { back: `child/${studentId}` }),
-    el("main", {}, pagePhoto(scanId), button("plain", t("wrong_child"), () => { others.hidden = !others.hidden; }), others,
+  const child = childOf(studentId), result = state.school.found?.find((one) => one.scan === Number(scanId));
+  return { update: null, parts: [header(child?.name ?? t("no_name"), { back: result ? "found" : `child/${studentId}` }),
+    el("main", {}, pagePhoto(scanId), result?.hard ? el("div", { className: "card" }, el("h3", {}, t("hard_page")), takeAgain(scanId)) : null, button("plain", t(child ? "wrong_child" : "whose"), () => { others.hidden = !others.hidden; }), others,
       el("p", { className: "soft" }, t("tap_to_change")), list)] };
 }
 
