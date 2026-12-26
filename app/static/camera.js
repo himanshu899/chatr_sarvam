@@ -41,9 +41,25 @@ function problem(canvas) {
 }
 const BLURRY = 24; // the strongest 1% of edges; 11 clear pages gave 37 to 125, and the same pages badly blurred gave 7 to 16
 
+// Some phones cannot open a very large photo in one way, but can in the other.
+async function openPhoto(file) {
+  try {
+    return await createImageBitmap(file);
+  } catch {
+    const image = new Image();
+    image.src = URL.createObjectURL(file);
+    try {
+      await image.decode();
+    } finally {
+      URL.revokeObjectURL(image.src);
+    }
+    return image;
+  }
+}
+
 // Returns {blob, problem} from a video, an image file or a picture.
 export async function takePhoto(source) {
-  const image = source instanceof Blob ? await createImageBitmap(source) : source;
+  const image = source instanceof Blob ? await openPhoto(source) : source;
   const canvas = shrink(image, image.videoWidth || image.width, image.videoHeight || image.height, LONGEST);
   const blob = await new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error("no photo"))), "image/jpeg", 0.8));
   return { blob, problem: problem(canvas) };

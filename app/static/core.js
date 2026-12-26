@@ -68,7 +68,7 @@ let shown = () => {};
 export const whenShown = (tell) => { shown = tell; };
 
 function redraw() {
-  if (!update || document.activeElement?.matches("input, textarea, select")) return;
+  if (!update || document.activeElement?.matches("input:not([type=file]), textarea, select")) return;
   if (update !== render) {
     update();
     return shown();

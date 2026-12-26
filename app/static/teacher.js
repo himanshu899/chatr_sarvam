@@ -115,65 +115,89 @@ function scan() {
   const count = el("span", {});
   const toast = el("p", { className: "toast", hidden: true });
   const view = el("div", { className: "camera" }, video, toast);
-  let close = null, left = false, refused = 0;
+  let close = null, left = false;
 
   const update = () => {
     count.textContent = t("n_scanned", { n: taken.length });
-    strip.replaceChildren(...(taken.length ? [...taken].reverse().map((id, n) => {
+    const open = taken.filter((id) => !["read", "failed"].includes(state.school.scans.find((s) => s.upload === id)?.status)).length;
+    strip.replaceChildren(...(open && !state.offline ? [t("reading_n", { n: open })] : []), ...(taken.length ? [...taken].reverse().map((id, n) => {
       const found = state.school.scans.find((s) => s.upload === id);
       const child = found && childOf(found.student);
       const [look, words] = found?.status === "failed" ? ["doubt", t("again")]
-        : found?.status === "read" ? child ? ["", `✓ ${child.name}`] : ["doubt", `? ${found.name}`] : ["wait", `${taken.length - n} …`];
+        : found?.status === "read" ? child ? ["", `✓ ${child.name}`] : ["doubt", `? ${found.name || t("no_name")}`] : ["wait", `${taken.length - n} …`];
       return el("span", { className: look }, words);
     }) : [t("scan_hint")]));
+    const held = state.waiting.filter((scan) => taken.includes(scan.id)).length;
+    if (held && (state.offline || state.limited)) tell(t(state.limited ? "photos_limit" : "photos_waiting", { n: held }));
+    else if (toast.dataset.held) toast.hidden = true;
   };
-  const add = async (source, sample = 0) => {
+  const tell = (words, ...more) => {
+    toast.replaceChildren(words, ...more);
+    toast.dataset.held = more.length ? "" : "yes";
+    toast.hidden = false;
+  };
+  const keep = async (photo, sample = 0) => {
     toast.hidden = true;
-    const photo = await takePhoto(source);
-    if (photo.problem && !sample && ++refused < 3) { // a poor camera may never do better, so the third try is kept
-      toast.textContent = t(photo.problem);
-      toast.hidden = false;
-      navigator.vibrate?.(200);
-      return;
-    }
-    refused = 0;
     taken.push(await saveScan(photo.blob, sample));
     update();
   };
+  // Only a photo from this screen's camera can be refused, because the page is still there to take again.
+  const snap = async () => {
+    const photo = await takePhoto(video);
+    if (!photo.problem) return keep(photo);
+    const anyway = button("plain", t("use_anyway"), () => during(anyway, () => keep(photo), notSaved));
+    tell(t(photo.problem), anyway);
+    navigator.vibrate?.(200);
+  };
   const notSaved = (error) => t(error.name === "QuotaExceededError" ? "phone_full" : "photo_failed");
-  const shoot = el("button", { type: "button", className: "shoot", "aria-label": t("take_photo"), onclick: () => {
+  const picker = (options) => {
+    const files = el("input", { type: "file", accept: "image/*", className: "file", ...options, onchange: async () => {
+      const chosen = [...files.files];
+      files.value = "";
+      let failed = 0;
+      for (const file of chosen) {
+        try {
+          await keep(await takePhoto(file));
+        } catch (error) {
+          console.error(error);
+          failed++;
+          notice(notSaved(error));
+        }
+      }
+      if (failed && chosen.length > 1) notice(t("photos_failed", { n: failed }));
+    } });
+    return files;
+  };
+  const gallery = picker({ multiple: true });
+  const phoneCamera = picker({ capture: "environment" }); // the phone's own camera, for when this screen may not use it
+  const shoot = el("button", { type: "button", className: "shoot", disabled: true, "aria-label": t("take_photo"), onclick: () => {
+    if (!close) return phoneCamera.click();
     view.classList.remove("flash");
     void view.offsetWidth; // starts the flash again
     view.classList.add("flash");
-    during(shoot, () => add(video), notSaved);
+    during(shoot, snap, notSaved);
   } });
-  const files = el("input", { type: "file", accept: "image/*", multiple: true, className: "file", onchange: async () => {
-    for (const file of files.files) await add(file).catch((error) => notice(notSaved(error)));
-    files.value = "";
-  } });
-  const choose = () => el("label", { className: "plain button" }, t("choose_photos"), files);
-  const samples = button("plain", t("sample_pages"), () => during(samples, async () => {
-    for (const n of SAMPLES) await add(await (await fetch(`/samples/${n}.jpg`)).blob(), n);
-  }));
-  const ask = el("div", { className: "ask" }, el("p", {}, t("scan_help")), choose(), state.school.teacher.demo ? samples : null);
+  const samples = state.school.teacher.demo ? button("plain", t("sample_pages"), () => during(samples, async () => {
+    for (const n of SAMPLES) await keep(await takePhoto(await (await fetch(`/samples/${n}.jpg`)).blob()), n);
+  })) : null;
+  const ask = el("p", { className: "ask" }, t("scan_help"));
   view.append(ask);
-  shoot.disabled = true;
   (async () => {
     try {
-      close = await openCamera(video);
-      if (left) return close();
-      shoot.disabled = false;
-      ask.replaceChildren();
-      ask.className = "";
-      if (state.school.teacher.demo) strip.before(samples);
+      const stop = await openCamera(video);
+      if (left) return stop();
+      close = stop;
+      ask.remove();
     } catch (error) {
       console.error(error);
-      ask.prepend(el("p", {}, t("no_camera")));
+      ask.textContent = t("no_camera");
     }
+    shoot.disabled = false;
   })();
   update();
   return { update, leave: () => { left = true; close?.(); }, parts: [
-    header(t("scan_title"), { back: "today", look: "dark", lines: () => [t("scan_help")] }), view, strip,
+    header(t("scan_title"), { back: "today", look: "dark", lines: () => [t("scan_help")] }), view,
+    el("div", { className: "sources" }, el("label", { className: "plain button" }, art(icon("picture")), t("choose_photos"), gallery), samples, phoneCamera), strip,
     el("div", { className: "shutter" }, count, shoot, button("plain", t("finish"), () => go(state.school.asks.length ? "doubts" : state.school.found?.length ? "found" : "today")))] };
 }
 
