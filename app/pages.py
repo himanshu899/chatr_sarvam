@@ -1,6 +1,6 @@
 """Read a notebook page: whose it is, what the child wrote, and what is behind each mistake.
 
-Two AI models read every page, and a third works out how each wrong answer came about. The teacher is asked only when they disagree or the name is unclear.
+Two AI models read every page, a third checks what they agree on against the photo, and a fourth works out how each wrong answer came about. The teacher is asked only when they disagree, the check fails or the name is unclear.
 """
 import base64
 import json
@@ -141,6 +141,28 @@ def _look_again(items, second, url):
         log.exception("Could not look again")  # the teacher is asked instead
 
 
+LIKELY = 0.5  # in tests, a right answer the child had not written got 0.37 or less, and most answers that were read correctly got 0.7 or more
+CLAIMS = ('The child wrote "{1}" as the answer to "{0}".', 'For the question "{0}", the child\'s handwritten answer is exactly "{1}".')  # two wordings are steadier than one
+
+
+def _check_marks(answers, url):
+    """Readers tend to see the right answer where a child wrote a wrong one, and two readers can make the same mistake.
+    So a model that only judges, and never writes, compares each settled answer with the photo. The teacher gets those it doubts."""
+    settled = [item for item in answers if counts(item)]
+    if not settled:
+        return
+    try:
+        likely = ai.how_likely(
+            "A photo of a child's handwritten homework page. The child may have made mistakes, so the right answer may not be what is written.",
+            [claim.format(item["question"], item[key]) for item in settled for key in ("wrote", "right") for claim in CLAIMS], url)
+    except ai.AIError:
+        log.exception("Could not check the marks")  # the two readers agreed, so the marks still stand
+        return
+    likely = [(a + b) / 2 for a, b in zip(likely[::2], likely[1::2])]
+    for item, wrote, right in zip(settled, likely[::2], likely[1::2]):
+        item["unsure"] = wrote < LIKELY if item["correct"] else right > wrote
+
+
 def read(photo, media_type, roster, language):
     """Return {"name", "child", "answers"}. An answer has "doubt", the other possible reading, when the readers disagree."""
     url = f"data:{media_type};base64,{base64.b64encode(photo).decode()}"
@@ -191,6 +213,7 @@ def read(photo, media_type, roster, language):
     if hard(answers):  # the printed question may be misread too, so nothing is called wrong before the teacher looks
         for item in answers:
             item["unsure"] = item["unsure"] or bool(item["wrote"]) and not item["correct"] and item["doubt"] is None
+    _check_marks(answers, url)
     # Models often lose track of heights; then the question's place in the list is a fair guess.
     if len({a["y"] for a in answers}) < len(answers) / 3 or not all(type(a["y"]) in (int, float) and 0 <= a["y"] <= 100 for a in answers):
         for n, item in enumerate(answers):

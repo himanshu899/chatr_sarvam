@@ -59,6 +59,7 @@ def client(request, tmp_path, monkeypatch):
             db.execute(f"DROP SCHEMA IF EXISTS {store.PG_SCHEMA} CASCADE")
         monkeypatch.setenv("DATABASE_URL", url)
     monkeypatch.setattr(ai, "ask", pretend_ai)
+    monkeypatch.setattr(ai, "how_likely", lambda state, claims, photo: [0.9, 0.9, 0.1, 0.1] * (len(claims) // 4))
     monkeypatch.setenv("SIGNUP_CODE", "neem")
     accounts._failures.clear()
     voice._used.clear()
@@ -342,6 +343,28 @@ def test_a_whole_camera_photo_is_made_small(client, student, kind):
     scan = upload(client, photo.getvalue()).json()["id"]
     saved = Image.open(io.BytesIO(client.get(f"/api/scans/{scan}/photo").content))
     assert (saved.format, saved.size) == ("JPEG", (1200, 1600))
+
+
+def test_the_teacher_is_asked_when_a_mark_does_not_match_the_photo(client, student, monkeypatch):
+    """Both readers can see the right answer where the child wrote a wrong one, or the other way round."""
+    def judge(state, claims, photo):
+        assert claims[0] == 'The child wrote "35" as the answer to "52 - 27".' and '"25"' in claims[2]
+        # 35 is less likely than 25; the second answer is unlikely; the third is fine
+        return [0.2, 0.2, 0.7, 0.7] + [0.2, 0.7] * 2 + [0.9] * 4
+
+    monkeypatch.setattr(ai, "how_likely", judge)
+    upload(client)
+    assert [(ask["kind"], ask["item"]) for ask in school(client)["asks"]] == [("mark", 0), ("mark", 1)]
+    assert answers_saved() == 1
+
+
+def test_a_page_is_marked_when_the_check_is_down(client, student, monkeypatch):
+    def down(*_):
+        raise ai.AIError("busy")
+
+    monkeypatch.setattr(ai, "how_likely", down)
+    upload(client)
+    assert school(client)["asks"] == [] and answers_saved() == 3
 
 
 def test_marks_do_not_wait_for_slow_reasons(client, student, monkeypatch):
