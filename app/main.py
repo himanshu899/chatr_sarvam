@@ -12,7 +12,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import accounts, ai, awake, classroom, demo, home, pages, photos, reading, store, topics, voice
+from . import accounts, ai, awake, classroom, demo, helper, home, pages, photos, reading, store, topics, voice
 
 MAX_PHOTO = 15 * 1024 * 1024  # a whole photo from the camera, when the phone could not make it smaller
 MAX_SPEECH = 512 * 1024  # the app records at most 10 seconds
@@ -48,6 +48,12 @@ class SignIn(BaseModel):
 class SignUp(SignIn):
     password: str = Field(min_length=8, max_length=200)
     code: str = Field(max_length=100)
+
+
+class Stuck(BaseModel):
+    skill: str = Field(max_length=80)
+    shown: str = Field(min_length=1, max_length=400)
+    asked: str = Field("", max_length=200)
 
 
 class NewStudents(BaseModel):
@@ -365,6 +371,23 @@ def show_lesson(teacher: Teacher, skill: str, language: Language):
     except ai.AIError:
         log.exception("Could not write a lesson")
         raise HTTPException(502, "The lesson is not ready") from None
+
+
+@app.post("/api/help")
+def help_child(body: Stuck, teacher: Teacher, language: Language):
+    """Say it another way to a child who is stuck, or answer what they asked. What they asked is not kept."""
+    find_skill(body.skill, teacher)
+    if body.asked and teacher["home"]:
+        raise HTTPException(403, "A home does not send what a child says")
+    if not body.asked and (say := helper.saved(body.skill, body.shown, language)):
+        return {"say": say}
+    if teacher["demo"] or teacher["home"]:
+        demo.spend("helps", demo.HELPS_A_DAY)
+    try:
+        return {"say": helper.explain(body.skill, body.shown, body.asked, language)}
+    except ai.AIError:
+        log.exception("Could not help a child")
+        raise HTTPException(502, "No help is ready") from None
 
 
 @app.get("/api/activity")

@@ -19,7 +19,7 @@ One teacher may have a whole class of children at different levels, a basic phon
 **For the teacher**
 
 1. **Scan the pile.** Take a photo, turn the page. There is no child to pick: the app reads the name on each page. It says at once if a photo is blurred. Without internet, photos wait on the phone and are sent later.
-2. **Settle only the doubts.** Two AI models read every page separately. The teacher is asked only where they disagree, one question at a time. Anything that depends on a drawing goes to the teacher too.
+2. **Settle only the doubts.** Two AI models read every page separately, and a third compares each mark with the photo. The teacher is asked only where they disagree, one question at a time. Anything that depends on a drawing goes to the teacher too.
 3. **See what happened.** For 52 − 27 = 35, the app says that the child took the smaller digit from the bigger one, and which earlier step to learn first.
 4. **Teach today's groups.** Children who need the same thing are put together, with a ten-minute activity that uses sticks, stones or chalk.
 5. **Teach any topic.** Say or type a topic. AI maps what must be learnt before it, and the map shows where the class should start.
@@ -28,6 +28,8 @@ One teacher may have a whole class of children at different levels, a basic phon
 **For the child**
 
 Tap your picture, listen, and answer five questions. A wrong answer gets a hint. Two wrong answers bring an easier step first. Then pass the phone to a friend. All of this works without internet.
+
+With internet there is more help: **I don't understand** explains the question another way, with other numbers, and reads it aloud. At school, the child can then ask a question by voice. The reply is checked, so that it helps without giving the answer away. A recording is not sent from a home.
 
 **At home, with no teacher**
 
@@ -47,12 +49,12 @@ See [`learning/memory.py`](learning/memory.py) and [`app/topics.py`](app/topics.
 
 | Product | What it does here | Code |
 |---|---|---|
-| Token Factory | `gemma4` and `qwen38-27b` read each page. `glm5.3` works out how each mistake came about, maps topics and reviews lessons. `gemma4` checks those reasons, and writes lessons and activities | [`app/pages.py`](app/pages.py), [`app/topics.py`](app/topics.py) |
+| Token Factory | `gemma4` and `qwen38-27b` read each page. `glm5.3` works out how each mistake came about, maps topics and reviews lessons. `gemma4` checks those reasons, and writes lessons and activities. `clef` judges how likely each mark is, given the photo. For a child who is stuck, `gemma4` explains and `glm5.3-flash` checks what it says | [`app/pages.py`](app/pages.py), [`app/topics.py`](app/topics.py), [`app/helper.py`](app/helper.py) |
 | Sarvam 105B | Solves every lesson question again, so a wrong one is dropped | [`app/topics.py`](app/topics.py) |
 | Bulbul | Reads lessons, instructions and messages for parents aloud | [`app/voice.py`](app/voice.py) |
-| Saaras | Lets a child say the answer, and a teacher say a name or a topic | [`app/voice.py`](app/voice.py) |
+| Saaras | Lets a child say the answer or ask a question, and a teacher say a name or a topic | [`app/voice.py`](app/voice.py) |
 
-**How mistakes by AI are kept out:** plain sums are marked by ordinary code, which overrules the AI. A lesson question is kept only if three models agree on the answer. A reason for a mistake is shown only if a second model finds that its steps lead to what the child wrote, and it is marked as a guess. Doubtful handwriting goes to the teacher.
+**How mistakes by AI are kept out:** plain sums are marked by ordinary code, which overrules the AI. A lesson question is kept only if three models agree on the answer. A reason for a mistake is shown only if a second model finds that its steps lead to what the child wrote, and it is marked as a guess. Doubtful handwriting goes to the teacher. A child who is stuck hears an explanation only if a second model finds nothing wrong with it.
 
 ## Made for slow phones and few rupees
 
@@ -68,12 +70,13 @@ See [`learning/memory.py`](learning/memory.py) and [`app/topics.py`](app/topics.
 
 It hasn't been tried in a classroom yet. This is what we could measure without one.
 
-**Reading real handwriting:** we tried 7 photos of homework, and compared every mark with the page by eye. Two were empty worksheets, and the app left them blank. On the other five it marked 47 answers by itself and asked about the rest.
+**Reading real handwriting:** we tried 7 photos of homework, and compared every mark with the page by eye. Two were empty worksheets, and the app left them blank. On the other five it marked 40 answers by itself, and all 40 marks were right. It asked about 10 more.
 
-- On three clear pages, all 15 marks were right.
-- On two pages that WhatsApp had made small, it made mistakes. It read a wrong answer, 721, as the right one, 702. It also misread some rows of a page of number boxes, and marked one right answer wrong.
+The hardest answer was a child's 721 in faint pencil, where 702 is right. Both readers often see the right answer there, so the mistake was hidden. Since a third model compares each mark with the photo, the app asked the teacher about it in all of the last six runs.
 
-So photos should come from the app's camera or the phone's gallery, not from WhatsApp. The teacher sees every mark beside the photo, and can change it with one tap. This is a small test, and we used these photos to improve the reader.
+This is a small test, and we used these photos to improve the reader, so expect some mistakes on other pages. The teacher sees every mark beside the photo, and can change it with one tap.
+
+**Helping a child who is stuck:** we asked for help with 48 questions from the lessons, in Marathi, Hindi and English. All 48 got an explanation, most in 3 to 5 seconds. Three first tries were refused by the checking model and written again. When we gave that model 33 explanations of ours to judge, some right and some wrong, it let one wrong sum through and gave no answer once, so it lowers the risk but does not remove it.
 
 **Finding the right place to start:** 1,000 simulated children, from [`scripts/measure.py`](scripts/measure.py). They answer right 9 times in 10 on what they know, and guess on the rest.
 

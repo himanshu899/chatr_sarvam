@@ -10,11 +10,14 @@ from collections import defaultdict
 import requests
 
 URL = "https://api.sarvam.ai/v2/chat/completions"
+DECIDE = "https://api.sarvam.ai/v2/systemone"
 READER = "gemma4"          # reads pages and writes lessons
 SECOND = "qwen38-27b"      # reads each page again, so doubts can go to the teacher
 PLANNER = "glm5.3"         # maps topics
 EDITOR = "glm5.3"          # checks lessons
+JUDGE = "clef"             # says how likely a statement about a photo is
 SOLVER = "sarvam-105b"     # solves every lesson question again
+CHECKER = "glm5.3-flash"   # checks what is said to a child who is stuck, while they wait
 CALLS_A_DAY = 3000         # for everyone together, so nobody can use up the Sarvam credits
 
 log = logging.getLogger(__name__)
@@ -68,3 +71,22 @@ def ask(model, prompt, photo=None, effort=None, max_tokens=6000, tries=5):
             problem = error
         time.sleep(1.5 * (attempt + 1))
     raise AIError(f"{model}: {problem}")
+
+
+def how_likely(state, claims, photo):
+    """How likely each claim about a photo is, from 0 to 1. One try, because it only adds care to work that is already done."""
+    today = time.strftime("%Y-%m-%d")
+    if _used[today] >= CALLS_A_DAY:
+        raise AIError("Too many AI calls today")
+    _used[today] += 1
+    body = {"model": JUDGE, "state": state, "images": [photo],
+            "questions": {str(n): {"type": "noul", "instructions": claim} for n, claim in enumerate(claims)}}
+    try:
+        with _slots:
+            response = requests.post(DECIDE, json=body, timeout=20,
+                                     headers={"api-subscription-key": os.environ.get("SARVAM_API_KEY", "")})
+        response.raise_for_status()
+        answers = response.json()["answers"]
+        return [float(answers[str(n)]["noul"]) for n in range(len(claims))]
+    except (requests.RequestException, ValueError, KeyError, TypeError) as error:
+        raise AIError(f"{JUDGE}: {error}") from error

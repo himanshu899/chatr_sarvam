@@ -59,6 +59,7 @@ def client(request, tmp_path, monkeypatch):
             db.execute(f"DROP SCHEMA IF EXISTS {store.PG_SCHEMA} CASCADE")
         monkeypatch.setenv("DATABASE_URL", url)
     monkeypatch.setattr(ai, "ask", pretend_ai)
+    monkeypatch.setattr(ai, "how_likely", lambda state, claims, photo: [0.9, 0.9, 0.1, 0.1] * (len(claims) // 4))
     monkeypatch.setenv("SIGNUP_CODE", "neem")
     accounts._failures.clear()
     voice._used.clear()
@@ -342,6 +343,28 @@ def test_a_whole_camera_photo_is_made_small(client, student, kind):
     scan = upload(client, photo.getvalue()).json()["id"]
     saved = Image.open(io.BytesIO(client.get(f"/api/scans/{scan}/photo").content))
     assert (saved.format, saved.size) == ("JPEG", (1200, 1600))
+
+
+def test_the_teacher_is_asked_when_a_mark_does_not_match_the_photo(client, student, monkeypatch):
+    """Both readers can see the right answer where the child wrote a wrong one, or the other way round."""
+    def judge(state, claims, photo):
+        assert claims[0] == 'The child wrote "35" as the answer to "52 - 27".' and '"25"' in claims[2]
+        # 35 is less likely than 25; the second answer is unlikely; the third is fine
+        return [0.2, 0.2, 0.7, 0.7] + [0.2, 0.7] * 2 + [0.9] * 4
+
+    monkeypatch.setattr(ai, "how_likely", judge)
+    upload(client)
+    assert [(ask["kind"], ask["item"]) for ask in school(client)["asks"]] == [("mark", 0), ("mark", 1)]
+    assert answers_saved() == 1
+
+
+def test_a_page_is_marked_when_the_check_is_down(client, student, monkeypatch):
+    def down(*_):
+        raise ai.AIError("busy")
+
+    monkeypatch.setattr(ai, "how_likely", down)
+    upload(client)
+    assert school(client)["asks"] == [] and answers_saved() == 3
 
 
 def test_marks_do_not_wait_for_slow_reasons(client, student, monkeypatch):
@@ -654,6 +677,45 @@ def test_a_home_cannot_send_photos_or_recordings_or_ask_ai(client):
     assert client.post("/api/topics", json={"topic": "Plants", "class_level": 3}).status_code == 403
     for path in ("lesson", "activity"):
         assert client.get(f"/api/{path}?skill=new_skill&language=en").status_code == 404
+
+
+STUCK = {"skill": "counting_objects", "shown": "3 + 4 = ?"}
+FINE = {"wrong": False, "tells": False, "unfit": False}
+
+
+def helping(monkeypatch, *replies):
+    """Answers for the writer and the checker, in turn. Returns the prompts they were sent."""
+    prompts, waiting = [], iter(replies)
+    monkeypatch.setattr(ai, "ask", lambda model, prompt, **_: prompts.append(prompt) or next(waiting))
+    return prompts
+
+
+def test_a_stuck_child_gets_a_checked_explanation_that_is_kept(client, monkeypatch):
+    prompts = helping(monkeypatch, {"say": "2 + 1 = 4"}, {**FINE, "wrong": True}, {"say": "२ + 1 = 3"}, FINE)
+    assert client.post("/api/help?language=mr", json=STUCK).json() == {"say": "2 + 1 = 3"}
+    assert "something in it was wrong: 2 + 1 = 4" in prompts[2]
+    assert client.post("/api/help?language=mr", json=STUCK).json() == {"say": "2 + 1 = 3"}  # no more AI replies are left
+
+
+def test_a_child_hears_nothing_that_failed_the_check(client, monkeypatch):
+    helping(monkeypatch, {"say": "It is 7"}, {**FINE, "tells": True}, {"say": "Seven"}, {"wrong": False}, {})
+    assert client.post("/api/help?language=en", json=STUCK).status_code == 502
+
+
+def test_a_question_asked_aloud_is_answered_but_not_kept(client, monkeypatch):
+    prompts = helping(monkeypatch, {"say": "Because."}, FINE, {"say": "So."}, FINE)
+    ask = {**STUCK, "asked": "why do we add"}
+    assert [client.post("/api/help?language=en", json=ask).json()["say"] for _ in range(2)] == ["Because.", "So."]
+    assert "why do we add" in prompts[0]
+
+
+def test_a_home_gets_help_within_a_limit_but_cannot_send_a_question(client, monkeypatch):
+    monkeypatch.setattr(demo, "HELPS_A_DAY", 1)
+    helping(monkeypatch, {"say": "Try 2 + 1."}, FINE)
+    start_home(client)
+    assert client.post("/api/help?language=en", json={**STUCK, "asked": "why"}).status_code == 403
+    assert [client.post("/api/help?language=en", json={**STUCK, "shown": shown}).status_code
+            for shown in ("3 + 4 = ?", "3 + 4 = ?", "5 + 1 = ?")] == [200, 200, 429]
 
 
 def test_homes_have_limits(client, monkeypatch):

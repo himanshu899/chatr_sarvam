@@ -1,10 +1,10 @@
 // The child's side: tap a face, do a five-minute lesson, hand the phone on. It works without internet.
 import { EACH, firstCheck, MOST } from "./check.js";
-import { art, button, childOf, easier, el, go, header, isNew, lessonPath, nameOf, notice, read, readIfPossible, saved, saveResult, state, sync } from "./core.js";
+import { api, art, button, childOf, easier, el, go, header, isNew, lessonPath, nameOf, notice, read, readIfPossible, saved, saveResult, state, sync } from "./core.js";
 import { newId } from "./db.js";
 import { face, icon, picture, star } from "./draw.js";
 import { canListen, listen, stopListening, voiceUrl } from "./sound.js";
-import { spoken, t } from "./text.js";
+import { language, spoken, t } from "./text.js";
 
 function pick(skill, kind) {
   const members = state.school.groups.find((g) => g.skill === skill && g.kind === kind)?.students;
@@ -62,7 +62,7 @@ function lesson(id) {
       const slide = slides[n];
       done(n);
       show([slide.say], el("h2", {}, t("five_minutes")), art(picture(slide.picture)), el("p", { className: "sum big" }, slide.show), el("p", {}, slide.say),
-        next(t("next"), () => explain(n + 1)), button("plain", t("hear"), () => read(...lines), "say"));
+        next(t("next"), () => explain(n + 1)), button("plain", t("hear"), () => read(...lines), "say"), stuckHelp(skill, `${slide.show}. ${slide.say}`));
       fetchVoice(slides[n + 1]?.say ?? questions[0].q);
     };
 
@@ -119,7 +119,7 @@ function lesson(id) {
         readIfPossible(words, lower && t("easier"));
       };
       show([item.q], el("h2", {}, t("show_know")), art(picture(item.picture)), el("p", { className: "sum" }, item.q), el("div", { className: "two" }, options), help,
-        el("div", { className: "two" }, button("plain", t("hear"), () => read(item.q), "say"), speakAnswer(item.options, choose)));
+        el("div", { className: "two" }, button("plain", t("hear"), () => read(item.q), "say"), speakAnswer(item.options, choose)), stuckHelp(skill, `${item.q} (${item.options.join(" / ")})`));
       if (questions[n + 1]) fetchVoice(questions[n + 1].q);
     };
     explain(0);
@@ -193,27 +193,57 @@ function lesson(id) {
 // Gets the next line ready while this one is being read, so it plays at once. The service worker keeps it.
 const fetchVoice = (line) => { if (!state.offline) fetch(voiceUrl(spoken(line))).catch(() => {}); };
 
-function speakAnswer(options, choose) {
+// A button that listens to the child and gives what was heard to got().
+function listenButton(label, kind, got) {
   if (!canListen || state.offline || state.school.teacher.home) return null; // a child's voice is never sent from a home
-  const control = button("plain", t("say_answer"), async () => {
+  const control = button("plain", t(label), async () => {
     if (stopListening) return stopListening(true);
     try {
-      const text = await listen("maths", (now) => {
+      const text = await listen(kind, (now) => {
         control.classList.toggle("recording", now === "on");
         control.disabled = now === "busy";
-        control.replaceChildren(art(icon(now === "on" ? "stop" : "mic")), t(now === "on" ? "stop" : "say_answer"));
+        control.replaceChildren(art(icon(now === "on" ? "stop" : "mic")), t(now === "on" ? "stop" : label));
       });
-      const heard = text ? options.findIndex((option) => plain(option) === plain(text)) : -1;
-      if (heard >= 0) choose(heard); else if (text !== null) notice(t("not_heard"));
+      if (text !== null) await got(text);
     } catch (error) {
       notice(t(["NotAllowedError", "NotFoundError"].includes(error.name) ? "no_mic" : "no_net"));
     } finally {
       control.classList.remove("recording");
       control.disabled = false;
-      control.replaceChildren(art(icon("mic")), t("say_answer"));
+      control.replaceChildren(art(icon("mic")), t(label));
     }
   }, "mic");
   return control;
+}
+
+const speakAnswer = (options, choose) => listenButton("say_answer", "maths", (text) => {
+  const heard = text ? options.findIndex((option) => plain(option) === plain(text)) : -1;
+  if (heard >= 0) choose(heard); else notice(t("not_heard"));
+});
+
+// "I don't understand" explains it another way, and then the child can ask about it aloud.
+function stuckHelp(skill, shown) {
+  if (state.offline) return null;
+  const place = el("div", { "aria-live": "polite", style: "display: grid; gap: 12px" });
+  const explain = async (asked = "") => {
+    const card = el("p", { className: "card sunny" }, "…");
+    place.replaceChildren(...(asked ? [el("p", { className: "soft" }, `${t("you_asked")}: ${asked}`)] : []), card);
+    card.scrollIntoView({ block: "nearest" });
+    let say = t("no_help");
+    try {
+      ({ say } = await api(`/help?${new URLSearchParams({ language })}`, { json: { skill, shown: shown.slice(0, 400), asked: asked.slice(0, 200) } }));
+    } catch (error) {
+      console.error(error);
+    }
+    if (!card.isConnected) return; // the child has moved on
+    card.textContent = say;
+    place.append(...[el("div", { className: "two" }, button("plain", t("hear"), () => read(say), "say"),
+      listenButton("ask_doubt", "name", (text) => (text ? explain(text) : notice(t("not_heard")))))]);
+    place.scrollIntoView({ block: "end" });
+    readIfPossible(say);
+  };
+  place.append(button("plain", t("stuck"), () => explain()));
+  return place;
 }
 
 export const screens = { pick, lesson };
