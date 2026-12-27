@@ -484,24 +484,44 @@ function teach(level = usualClass()) {
     }, ({ status }) => t({ 429: "demo_full", 502: "topic_failed" }[status] ?? "no_net"));
     working.hidden = true;
   };
-  const submit = el("button", { className: "go" }, art(icon("map")), t("map_it"));
+  const submit = el("button", { className: "plain" }, art(icon("map")), t("map_it"));
   const form = el("form", { onsubmit: (event) => {
     event.preventDefault();
     if (topic.value.trim().length > 1) choose(submit, topic.value.trim());
-  } }, el("h2", {}, t("what_topic")), el("div", { className: "field" }, topic, microphone((text) => { topic.value = text; })), pickClass, submit);
+  } }, el("h2", {}, t("other_topic")), el("div", { className: "field" }, topic, microphone((text) => { topic.value = text; })), submit);
 
-  const goal = school.goals.find((g) => g.class_level === level)?.skill;
+  const goals = school.goals.filter((g) => g.class_level === level).map((g) => g.skill);
+  const chapters = (school.chapters ?? []).filter((c) => c.class === level);
+  const chapter = chapters.find((c) => c.skills.length === goals.length && c.skills.every((skill) => goals.includes(skill)));
+  const heading = (c) => `${t("chapter_n", { n: c.chapter })}. ${c.title}`;
+  const goal = goals[0];
   const members = school.students.filter((s) => s.class_level === level);
   const known = (skill) => members.length && members.filter((s) => s.states[skill] === "known").length * 2 > members.length;
   const stateOf = (skill) => (known(skill) ? "known" : school.skills[skill].needs.every((need) => !school.skills[need] || known(need)) ? "now" : "later");
-  const map = goal ? el("div", { className: "card" }, el("h2", {}, nameOf(goal)), el("p", { className: "soft" }, t("class_goal", { n: level })),
+  const looks = { known: ["knows", "most_know"], now: ["start", "start_here"], later: ["", "later"] };
+  const map = chapter ? el("div", { className: "card" }, el("h2", {}, heading(chapter)), el("p", { className: "soft" }, `Maths Mela, NCERT. ${t("class_goal", { n: level })}`),
+    chapter.skills.map((skill) => {
+      const [look, words] = looks[stateOf(skill)];
+      return el("div", { className: "row" }, el("span", { className: "grow" }, nameOf(skill), " ", el("span", { className: "soft" }, t("book_page", { n: chapter.pages[skill] }))),
+        el("span", { className: `tag ${look}` }, t(words)));
+    })) : goal ? el("div", { className: "card" }, el("h2", {}, nameOf(goal)), el("p", { className: "soft" }, t("class_goal", { n: level })),
     art(topicMap(goal, school.skills, nameOf, stateOf)),
     el("div", { className: "row" }, el("span", { className: "tag knows" }, t("most_know")), el("span", { className: "tag start" }, t("start_here")), el("span", { className: "tag" }, t("later")))) : null;
-  const ready = Object.keys(school.skills).filter((skill) => school.skills[skill].level === level && skill !== goal).slice(0, 8).map((skill) => {
+  const book = chapters.filter((c) => c !== chapter).map((c) => {
+    const one = button("plain", heading(c), () => during(one, async () => {
+      await api(`/chapter?${new URLSearchParams({ language })}`, { json: { chapter: c.chapter, class_level: level } });
+      await sync();
+      go(`teach/${level}`);
+      document.querySelector("main").scrollTo(0, 0);
+    }));
+    one.style.justifyContent = "start";
+    return one;
+  });
+  const ready = chapters.length ? [] : Object.keys(school.skills).filter((skill) => school.skills[skill].level === level && skill !== goal).slice(0, 8).map((skill) => {
     const one = button("plain", nameOf(skill), () => choose(one, skill));
     return one;
   });
-  return { parts: [header(t("teach"), { back: "who", lines: () => [t("what_topic"), t("any_topic")] }), ...straps(), el("main", {}, working, map, form, ready), nav("teach")] };
+  return { parts: [header(t("teach"), { back: "who", lines: () => [t("what_topic"), t("any_topic")] }), ...straps(), el("main", {}, pickClass, working, map, book.length ? el("h2", {}, t("pick_chapter")) : null, book, form, ready), nav("teach")] };
 }
 
 // A home has only the child's own page.

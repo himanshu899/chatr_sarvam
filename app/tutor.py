@@ -8,7 +8,7 @@ from . import ai, store, topics
 TURNS = 4  # the most a child is asked in one talk
 
 TALK = """You are a kind, sharp maths teacher talking aloud with a child of about {age} in an Indian village school. They are learning: {skill}.
-On the screen: {shown}. The right answer is {right}. The child chose {chose}.{before}
+On the screen: {shown}. The right answer is {right}. The child chose {chose}.{before}{book}
 The talk so far. The child's words were written down by a machine, so they may have small mistakes:
 {talk}
 
@@ -40,8 +40,9 @@ def _facts(skill, shown, right, chose, talk, language):
 def reply(skill, shown, right, chose, talk, before, language):
     """What the teacher says next. talk holds what each has said so far: the teacher, the child, and so on."""
     last = len(talk) // 2 >= TURNS
+    how = store.books()["how"].get(skill)
     answer = ai.ask(ai.READER, TALK.format(
-        **_facts(skill, shown, right, chose, talk, language), words=topics.WORDS[language], last=LAST if last else "",
+        **_facts(skill, shown, right, chose, talk, language), book=f" Their textbook teaches it like this: {how}" if how else "", words=topics.WORDS[language], last=LAST if last else "",
         before=f" Earlier, this child was found to think: {before}" if before else ""), tries=3, max_tokens=800)
     say = topics.plain_digits(answer.get("say") or "")[:400] if isinstance(answer, dict) else ""
     if not say:

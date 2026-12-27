@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -97,6 +97,11 @@ class Settled(BaseModel):
 class Topic(BaseModel):
     topic: str = Field(min_length=2, max_length=100)
     class_level: int = Field(ge=1, le=8)
+
+
+class Chapter(BaseModel):
+    chapter: int
+    class_level: int
 
 
 class LessonAnswer(BaseModel):
@@ -373,20 +378,48 @@ def teach_topic(body: Topic, teacher: School):
     return {"skill": skill}
 
 
+@app.post("/api/chapter")
+def teach_chapter(body: Chapter, teacher: School, language: Language, later: BackgroundTasks):
+    """The class works towards everything a chapter of its textbook teaches, in the book's order."""
+    skills = next((c["skills"] for c in store.books()["chapters"] if (c["class"], c["chapter"]) == (body.class_level, body.chapter)), None)
+    if not skills:
+        raise HTTPException(404, "Not found")
+    with store.connect() as db:
+        db.execute("DELETE FROM goals WHERE teacher_id = ? AND class_level = ?", (teacher["id"], body.class_level))
+        for skill in skills:
+            db.execute("INSERT INTO goals (teacher_id, skill, class_level) VALUES (?, ?, ?)", (teacher["id"], skill, body.class_level))
+    later.add_task(write_lessons, teacher, skills, language)
+    return {}
+
+
+def write_lessons(teacher, skills, language):
+    """Have a chapter's lessons ready before a child opens them, because a new one takes about half a minute."""
+    try:
+        for skill in skills:
+            allow_writing(teacher, "lesson", skill, language)
+            topics.lesson(skill, language)
+    except (ai.AIError, HTTPException):  # a child's phone asks again when the lesson is needed
+        log.exception("Not all lessons of a chapter are ready")
+
+
 def allow_writing(teacher, kind, skill, language):
     if teacher["demo"] and not store.writing(kind, skill, language):
         demo.spend("writings", demo.WRITINGS_A_DAY)
 
 
 @app.get("/api/lesson")
-def show_lesson(teacher: Teacher, skill: str, language: Language):
+def show_lesson(teacher: Teacher, skill: str, language: Language, later: BackgroundTasks):
     find_skill(skill, teacher)
     allow_writing(teacher, "lesson", skill, language)
     try:
-        return topics.lesson(skill, language)
+        lesson = topics.lesson(skill, language)
     except ai.AIError:
         log.exception("Could not write a lesson")
         raise HTTPException(502, "The lesson is not ready") from None
+    count = len(lesson["questions"])
+    if not teacher["demo"] and not teacher["home"] and count < topics.MOST_QUESTIONS and store.most_answers(teacher["id"], skill) >= count:
+        later.add_task(topics.add_questions, skill, language, count)
+    return lesson
 
 
 @app.post("/api/help")

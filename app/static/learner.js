@@ -1,6 +1,6 @@
 // The child's side: tap a face, do a five-minute lesson, hand the phone on. It works without internet.
 import { EACH, firstCheck, MOST } from "./check.js";
-import { api, art, button, childOf, easier, el, go, header, isNew, lessonPath, nameOf, notice, read, readIfPossible, saved, saveResult, state, sync } from "./core.js";
+import { api, art, button, childOf, easier, el, go, header, isNew, lessonPath, nameOf, notice, read, readIfPossible, saved, savedLesson, saveResult, state, sync } from "./core.js";
 import { newId } from "./db.js";
 import { face, icon, picture, star } from "./draw.js";
 import { canListen, listen, stopListening, voiceUrl } from "./sound.js";
@@ -43,7 +43,7 @@ function lesson(id) {
     show([], el("p", { className: "end" }, t("preparing")));
     let plan;
     try {
-      plan = await saved(lessonPath(skill));
+      plan = await savedLesson(skill);
     } catch (error) {
       console.error(error);
       if (open) show([], el("div", { className: "end" }, el("p", {}, t("no_lesson")), next(t("try_again"), () => start(skill, kind)), button("plain", t("pass_phone"), () => go("pick"))));

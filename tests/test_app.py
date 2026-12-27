@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from learning import memory
 from app import accounts, ai, demo, home, main, pages, reading, store, topics, tutor, voice
 
 JPEG = b"\xff\xd8\xff" + b"0" * 20
@@ -429,7 +430,7 @@ def test_the_first_check_places_a_new_child(client, student):
 
 def test_starting_lessons_need_no_ai(client):
     for language in topics.LANGUAGES:
-        for skill in store.skills():
+        for skill in store.starting_skills():
             lesson = client.get("/api/lesson", params={"skill": skill, "language": language}).json()
             assert lesson["explain"] and len(lesson["questions"]) >= 4
             assert all(0 <= q["answer"] < len(q["options"]) for q in lesson["questions"])
@@ -720,6 +721,54 @@ def test_a_home_gets_help_within_a_limit_but_cannot_send_a_question(client, monk
 
 def talk(student, *said):
     return {"student_id": student, "skill": "subtraction_borrowing_2_digit", "shown": "52 - 27 = ?", "right": "25", "chose": "35", "talk": list(said)}
+
+
+def test_the_books_make_one_sound_map(client):
+    books = store.books()
+    skills = store.starting_skills() | books["skills"]
+    assert {c["class"] for c in books["chapters"]} == {3, 4, 5} and len(books["chapters"]) == 43
+    assert memory.order({key: skill["needs"] for key, skill in skills.items()})
+    for chapter in books["chapters"]:
+        assert chapter["skills"] and set(chapter["skills"]) == set(chapter["pages"]) and set(chapter["skills"]) <= set(skills)
+    for skill in skills.values():
+        assert set(skill["needs"]) <= set(skills) and all(skill[language] for language in topics.LANGUAGES)
+    assert set(skills) <= set(store.skills())
+
+
+def test_a_class_follows_a_chapter_of_its_book(client, student, monkeypatch):
+    written = []
+    monkeypatch.setattr(topics, "lesson", lambda skill, language: written.append(skill))
+    chapter = next(c for c in store.books()["chapters"] if c["class"] == 3)
+    assert client.post("/api/chapter?language=en", json={"chapter": chapter["chapter"], "class_level": 3}).status_code == 200
+    assert written == chapter["skills"]
+    now = school(client)
+    assert [g["skill"] for g in now["goals"]] == chapter["skills"] and set(chapter["skills"]) <= set(now["skills"])
+    assert child(client, student)["next"]["leads_to"] == chapter["skills"][0]
+    assert client.post("/api/chapter?language=en", json={"chapter": 99, "class_level": 3}).status_code == 404
+    start_home(client)
+    assert client.post("/api/chapter?language=en", json={"chapter": 1, "class_level": 3}).status_code == 403
+
+
+def test_a_lesson_gains_questions_when_a_child_has_used_them_up(client, student, monkeypatch):
+    skill = "subtraction_within_10"
+    first = client.get(f"/api/lesson?skill={skill}&language=en").json()["questions"]
+    new = [{"q": f"{n} - 1 = ?", "options": [str(n - 1), str(n)], "answer": 0, "hint": "", "picture": None} for n in (12, 13)]
+    prompts = []
+
+    def ask(model, prompt, **_):
+        prompts.append(prompt)
+        return {ai.READER: {"explain": [{"say": "Take one away"}], "questions": new},
+                ai.EDITOR: {"problems": [], "answers": [0, 1], "bad_hints": []}, ai.SOLVER: [0, 0]}[model]
+
+    monkeypatch.setattr(ai, "ask", ask)
+    client.get(f"/api/lesson?skill={skill}&language=en")
+    assert not prompts  # nobody has used them up
+    answers = [{"item": n, "correct": True} for n in range(len(first))]
+    client.post("/api/results", json={"id": "lesson-one", "student_id": student, "skill": skill, "answers": answers})
+    client.get(f"/api/lesson?skill={skill}&language=en")
+    assert first[0]["q"] in prompts[0]
+    after = client.get(f"/api/lesson?skill={skill}&language=en").json()["questions"]
+    assert after[:len(first)] == first and [q["q"] for q in after[len(first):]] == ["12 - 1 = ?"]  # the checkers disagreed on the other
 
 
 def test_a_teacher_asks_about_their_own_class(client, student, monkeypatch):

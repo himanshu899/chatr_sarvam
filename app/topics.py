@@ -3,6 +3,7 @@
 A new map joins the skills already saved, so knowledge about a child carries over between topics.
 """
 import json
+import logging
 import re
 import threading
 import unicodedata
@@ -11,6 +12,8 @@ from learning.marking import mark
 from learning.memory import order
 
 from . import ai, store
+
+log = logging.getLogger(__name__)
 
 LANGUAGES = {"mr": "Marathi", "hi": "Hindi", "en": "English"}
 _locks = {}
@@ -36,6 +39,10 @@ Reply with only JSON: {{"explain":[3 or 4 of {{"say":"one short step","show":"th
 The explanation works through one example. Questions go from easy to harder. Exactly one option is right, "answer" is its index, and the wrong options are mistakes children really make. Vary the position of the right option.
 "picture" is null, or one of: {{"kind":"sticks","a":52}} for a number up to 99 as bundles of ten; {{"kind":"parts","a":3,"b":8}} for 3 of 8 equal parts, b up to 12; {{"kind":"rows","a":3,"b":4}} for 3 rows of 4 things, up to 10 by 10. Use one only when it helps to picture this question, and never to give away the answer."""
 PICTURE = "null or a picture"
+BOOK = """The children's NCERT textbook teaches it like this: {how}
+Teach it the same way, so the lesson and the book agree, but with your own words, numbers and examples.
+"""
+MOST_QUESTIONS = 40  # saved for one lesson. New ones are written until then, when a child has used the old ones up
 WORDS = {"mr": "Use the maths words of Balbharati textbooks: एकक, दशक, शतक, हातचा, वजा करणे, मिळवणे, गुणिले, भागिले, पाढा, अंश, छेद.",
          "hi": "Use the maths words of NCERT textbooks: इकाई, दहाई, सैकड़ा, हासिल, उधार, घटाना, जोड़ना, गुणा, भाग, पहाड़ा, अंश, हर.",
          "en": "Use words a child who is new to English knows."}
@@ -97,12 +104,12 @@ def add_topic(topic, level):
                 if attempt == 2:
                     raise ai.AIError(f"No usable map for {topic}: {error}") from error
         if new:
-            _name(new)
+            name_skills(new)
             store.save_skills(new)
         return found
 
 
-def _name(skills):
+def name_skills(skills):
     """Add the Marathi and Hindi names, or keep the English one where AI gives none."""
     names = ai.ask(ai.READER, NAMES.format(names=json.dumps({key: s["en"] for key, s in skills.items()})))
     for key, skill in skills.items():
@@ -159,16 +166,43 @@ def _review(explain, questions, level, language):
     return good, not review["problems"]
 
 
+def _book(skill):
+    how = store.books()["how"].get(skill)
+    return BOOK.format(how=how) if how else ""
+
+
+def _prompt(skill, language):
+    skills = store.skills()
+    info = skills[skill]
+    needs = ", ".join(skills[n]["en"] for n in info["needs"] if n in skills)
+    return LESSON.format(level=info["level"], name=info["en"], language=LANGUAGES[language], picture=PICTURE, words=WORDS[language],
+                         before=(f"The child already knows: {needs}.\n" if needs else "") + _book(skill))
+
+
+def add_questions(skill, language, seen):
+    """Write more questions for a saved lesson. Old ones keep their places, because a child's answers point to them."""
+    with _one_at_a_time((skill, language)):
+        saved = store.writing("lesson", skill, language)
+        old = [q["q"] for q in saved["questions"]]
+        if len(old) != seen:  # somebody else's lesson has just added some
+            return
+        asked = "\nThese questions are used up. Ask different ones, with other numbers and other things:\n" + "\n".join(old[-20:])
+        try:
+            steps, new = _clean(ai.ask(ai.READER, _prompt(skill, language) + asked))
+            good, _ = _review(steps, new, store.skills()[skill]["level"], language)
+        except (ai.AIError, ValueError, KeyError, TypeError):
+            log.exception("No new questions for %s", skill)
+            return
+        saved["questions"] = (saved["questions"] + [q for q in good if q["q"] not in old])[:MOST_QUESTIONS]
+        store.change_writing("lesson", skill, language, saved)
+
+
 def lesson(skill, language):
     """The saved lesson, or a new one from AI."""
     with _one_at_a_time((skill, language)):
         if saved := store.writing("lesson", skill, language):
             return saved
-        skills = store.skills()
-        info = skills[skill]
-        needs = ", ".join(skills[n]["en"] for n in info["needs"] if n in skills)
-        prompt = LESSON.format(level=info["level"], name=info["en"], language=LANGUAGES[language], picture=PICTURE,
-                               words=WORDS[language], before=f"The child already knows: {needs}.\n" if needs else "")
+        info, prompt = store.skills()[skill], _prompt(skill, language)
         questions, explain, problem = [], None, "the explanation had mistakes"
         for _ in range(4):
             try:
@@ -195,7 +229,7 @@ def activity(skill, language, slip=""):
             return saved
         info = store.skills()[skill]
         reply = ai.ask(ai.READER, ACTIVITY.format(name=info["en"], level=info["level"], language=LANGUAGES[language], words=WORDS[language],
-                                                  slip=f" One child's mistake: {slip}." if slip else ""))
+                                                  slip=(f" One child's mistake: {slip}." if slip else "") + "\n" + _book(skill)))
         try:
             result = {"why": plain_digits(reply["why"]), "do": [plain_digits(step) for step in reply["do"]][:5]}
         except (KeyError, TypeError) as error:
