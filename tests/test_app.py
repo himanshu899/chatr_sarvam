@@ -160,6 +160,20 @@ def test_the_results_show_the_mistake_and_the_first_step(client, student):
     assert page["first"] in store.starting_skills()
 
 
+def test_reasons_already_found_survive_a_later_failure(monkeypatch):
+    replies = iter([[{"steps": "7-2=5, 5-2=3", "why": "Small from big"}, {"steps": "?", "why": "Not sure"}], [True, False], ai.AIError("no JSON")])
+
+    def ask(model, prompt, **options):
+        reply = next(replies)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(ai, "ask", ask)
+    wrong = [{"question": "52 - 27", "wrote": "35", "right": "25"}, {"question": "8 x 7", "wrote": "1", "right": "56"}]
+    assert pages.explain(wrong, "en") == ["Small from big", ""]
+
+
 @pytest.mark.parametrize("change", [{"why": None}, {"why": WHY * 2}, {"why": ["text"]}, {"checked": [False]}, {"checked": []}])
 def test_a_reason_that_fails_or_does_not_pass_its_check_is_left_out(client, student, change):
     replies.update(change)

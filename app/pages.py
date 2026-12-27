@@ -38,7 +38,7 @@ Try the mistakes children commonly make, and keep only one whose steps give exac
 Reply with only a JSON list with one object for each, in order: [{{"steps":"the child's steps, column by column, with numbers","gives":"the answer those steps give","why":"what the child did, for their teacher, in one short sentence of simple English, using the numbers in the sum"}}]
 Digits as 0-9. If no steps give the child's answer, "gives" is "" and "why" says what the child may not know yet. Never write only "calculation mistake"."""
 
-CHECK = """A teacher will read these notes about how a child got a wrong answer. The child's method is of course wrong. Check each note strictly on something else: is every calculation in it true, and do the steps it describes really lead to what the child wrote?
+CHECK = """A teacher will read these notes about how a child got a wrong answer. The child's method is of course wrong. Check each note strictly on something else: is every calculation in it true, and do the steps really lead to what the child wrote?
 {notes}
 Reply with only a JSON list of true or false, one for each note, in order."""
 
@@ -100,25 +100,34 @@ def explain(answers, language):
     The page is still useful without this, so a failure is not passed on.
     """
     wrong = [{"sum": a["question"], "wrote": a["wrote"], "right": a["right"], "why": ""} for a in answers]
-    try:
-        for _ in range(2):  # one more try for the reasons that did not pass
-            if not (left := [a for a in wrong if not a["why"]]):
-                break
-            reasons = ai.ask(ai.PLANNER, WHY.format(mistakes=_listed(left, "{sum} The child wrote {wrote}. Right: {right}")), effort="low", tries=2)
-            notes = [{**a, "why": topics.plain_digits(r["why"])[:200]} for a, r in zip(left, reasons, strict=True)]
-            passed = ai.ask(ai.READER, CHECK.format(notes=_listed(notes, "Sum: {sum}. The child wrote {wrote}. Note: {why}")))
-            for answer, note, good in zip(left, notes, passed, strict=True):
-                answer["why"] = note["why"] if good is True else ""
-        found = [a for a in wrong if a["why"]]
-        if found and language != "en":  # the model that finds the reason best does not write these languages best
+    for _ in range(2):  # one more try for the reasons that did not pass
+        if not (left := [a for a in wrong if not a["why"]]):
+            break
+        try:
+            _find_reasons(left)
+        except (ai.AIError, ValueError, KeyError, TypeError):  # the reasons found so far are kept
+            log.exception("Could not explain the mistakes")
+    found = [a for a in wrong if a["why"]]
+    if found and language != "en":  # the model that finds the reason best does not write these languages best
+        try:
             said = ai.ask(ai.READER, SAY.format(language=topics.LANGUAGES[language], child={"mr": "मुलाने", "hi": "बच्चे ने"}[language],
                                                 words=topics.WORDS[language], notes=json.dumps([a["why"] for a in found], ensure_ascii=False)))
             for answer, words in zip(found, said, strict=True):
                 answer["why"] = topics.plain_digits(words)[:200] if isinstance(words, str) else ""
-    except (ai.AIError, ValueError, KeyError, TypeError):
-        log.exception("Could not explain the mistakes")
-        return [""] * len(answers)
+        except (ai.AIError, ValueError, TypeError):
+            log.exception("Could not translate the reasons")
+            return [""] * len(answers)
     return [a["why"] for a in wrong]
+
+
+def _find_reasons(left):
+    """Fill in "why" for each wrong answer whose reason a second model agrees with. It sees the steps too, not only the short reason."""
+    reasons = ai.ask(ai.CHECKER, WHY.format(mistakes=_listed(left, "{sum} The child wrote {wrote}. Right: {right}")), effort="low", tries=2)
+    notes = [{**a, "steps": topics.plain_digits(str(r["steps"])), "why": topics.plain_digits(r["why"])[:200]}
+             for a, r in zip(left, reasons, strict=True)]
+    passed = ai.ask(ai.READER, CHECK.format(notes=_listed(notes, "Sum: {sum}. The child wrote {wrote}. Steps: {steps}. Note: {why}")))
+    for answer, note, good in zip(left, notes, passed, strict=True):
+        answer["why"] = note["why"] if good is True else ""
 
 
 def _look_again(items, second, url):
