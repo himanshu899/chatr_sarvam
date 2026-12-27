@@ -12,7 +12,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import accounts, ai, awake, classroom, demo, helper, home, pages, photos, reading, store, topics, tutor, voice
+from . import accounts, ai, ask, awake, classroom, demo, helper, home, pages, photos, reading, store, topics, tutor, voice
 
 MAX_PHOTO = 15 * 1024 * 1024  # a whole photo from the camera, when the phone could not make it smaller
 MAX_SPEECH = 512 * 1024  # the app records at most 20 seconds
@@ -64,6 +64,11 @@ class Talk(BaseModel):
     right: str = Field(max_length=100)
     chose: str = Field(max_length=100)
     talk: list[Annotated[str, Field(max_length=400)]] = Field(min_length=2, max_length=2 * tutor.TURNS + 1)
+
+
+class Question(BaseModel):
+    asked: str = Field(min_length=2, max_length=300)
+    before: tuple[Annotated[str, Field(max_length=300)], Annotated[str, Field(max_length=600)]] | None = None  # the last question and answer
 
 
 class NewStudents(BaseModel):
@@ -399,6 +404,18 @@ def help_child(body: Stuck, teacher: Teacher, language: Language):
     except ai.AIError:
         log.exception("Could not help a child")
         raise HTTPException(502, "No help is ready") from None
+
+
+@app.post("/api/ask")
+def ask_about_class(body: Question, teacher: School, language: Language):
+    """Answer a teacher's question from the class's own results. The question is not kept."""
+    if teacher["demo"]:
+        demo.spend("talks", demo.TALKS_A_DAY)
+    try:
+        return ask.answer(classroom.snapshot(teacher), body.asked, body.before, language)
+    except ai.AIError:
+        log.exception("Could not answer a teacher")
+        raise HTTPException(502, "No answer") from None
 
 
 @app.post("/api/talk")

@@ -23,7 +23,8 @@ One teacher may have a whole class of children at different levels, a basic phon
 3. **See what happened.** For 52 − 27 = 35, the app says that the child took the smaller digit from the bigger one, and which earlier step to learn first.
 4. **Teach today's groups.** Children who need the same thing are put together, with a ten-minute activity that uses sticks, stones or chalk.
 5. **Teach any topic.** Say or type a topic. AI maps what must be learnt before it, and the map shows where the class should start.
-6. **Tell the parents** with a spoken message on WhatsApp.
+6. **Ask about the class** aloud, such as "Who needs help today?" or "What should I teach first, and why?". The answer comes from the class's own results, and each child's name opens their page.
+7. **Tell the parents** with a spoken message on WhatsApp.
 
 **For the child**
 
@@ -55,7 +56,7 @@ See [`learning/memory.py`](learning/memory.py) and [`app/topics.py`](app/topics.
 
 | Product | What it does here | Code |
 |---|---|---|
-| Token Factory | `gemma4` and `qwen38-27b` read each page. `glm5.3` works out how each mistake came about, maps topics and reviews lessons. `gemma4` checks those reasons, and writes lessons and activities. `clef` judges how likely each mark is, given the photo. For a child who is stuck, `gemma4` explains and `glm5.3-flash` checks what it says. In a spoken talk, `gemma4` answers the child in about 2 seconds, and `glm5.3-flash` then works out how the child was thinking | [`app/pages.py`](app/pages.py), [`app/topics.py`](app/topics.py), [`app/helper.py`](app/helper.py), [`app/tutor.py`](app/tutor.py) |
+| Token Factory | `gemma4` and `qwen38-27b` read each page. `glm5.3` works out how each mistake came about, maps topics and reviews lessons. `gemma4` checks those reasons, and writes lessons and activities. `clef` judges how likely each mark is, given the photo. For a child who is stuck, `gemma4` explains and `glm5.3-flash` checks what it says. In a spoken talk, `gemma4` answers the child in about 2 seconds, and `glm5.3-flash` then works out how the child was thinking. `gemma4` also answers a teacher's questions about the class | [`app/pages.py`](app/pages.py), [`app/topics.py`](app/topics.py), [`app/helper.py`](app/helper.py), [`app/tutor.py`](app/tutor.py), [`app/ask.py`](app/ask.py) |
 | Sarvam 105B | Solves every lesson question again, so a wrong one is dropped | [`app/topics.py`](app/topics.py) |
 | Sarvam Translate | Puts what a talk showed into the teacher's language | [`app/ai.py`](app/ai.py) |
 | Bulbul | Speaks as the tutor, and reads lessons, instructions and messages for parents aloud | [`app/voice.py`](app/voice.py) |
@@ -94,6 +95,8 @@ This is a small test, and we used these photos to improve the reader, so expect 
 | After a talk, improved with those results | 11 of 11 (one talk did not finish in time) |
 
 Another AI model compared the reasons. Pretend children answer more clearly than real ones, so this shows that talking helps, not how often it will be right in a classroom.
+
+**Answering a teacher:** we asked which children know a skill, 42 times in three languages, and compared the answers with the made-up class's data. All 42 named exactly the right children. An earlier version, which let the model do the counting, got 18 of 21, so now ordinary code counts.
 
 **Finding the right place to start:** 1,000 simulated children, from [`scripts/measure.py`](scripts/measure.py). They answer right 9 times in 10 on what they know, and guess on the rest.
 
