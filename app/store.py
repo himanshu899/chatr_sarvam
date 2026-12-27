@@ -169,8 +169,27 @@ def starting_skills():
 
 @cache
 def books():
-    """{chapters: [{class, chapter, title, skills, pages}], how: {skill: how the book teaches it}, skills: {...}}"""
-    return json.loads(BOOKS.read_text(encoding="utf-8"))
+    """{chapters: [{class, chapter, title, area, topic, skills, pages}], how: {skill: how the book teaches it}, skills: {...}}"""
+    found = json.loads(BOOKS.read_text(encoding="utf-8"))
+    needs = {skill: body["needs"] for skill, body in (starting_skills() | found["skills"]).items()}
+    for chapter in found["chapters"]:
+        chapter["skills"] = _needed_first(chapter["skills"], needs)
+    return found
+
+
+def _needed_first(skills, needs):
+    """The skills in the order given, but each one after whatever it is built on, so that a chapter can be taught from top to bottom."""
+    done = []
+
+    def add(skill, wanted):
+        for need in needs[skill]:
+            add(need, need in skills)
+        if wanted and skill not in done:
+            done.append(skill)
+
+    for skill in skills:
+        add(skill, True)
+    return done
 
 
 def skills():
@@ -239,12 +258,12 @@ def hold_scan(db, scan_id):
     return db.execute("UPDATE scans SET status = status WHERE id = ? RETURNING *", (scan_id,)).fetchone()
 
 
-def add_evidence(db, student_id, skill, correct, source, slip, origin, item):
+def add_evidence(db, student_id, skill, correct, source, slip, origin, item, days_ago=0):
     """Save one answer. The same answer sent twice counts once, and a changed mark replaces the old one."""
     db.execute("""INSERT INTO evidence (student_id, skill, correct, source, slip, origin, item, created)
                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                   ON CONFLICT (origin, item) DO UPDATE SET correct = excluded.correct, slip = excluded.slip""",
-               (student_id, skill, int(correct), source, slip, origin, item, time_text()))
+               (student_id, skill, int(correct), source, slip, origin, item, time_text(days_ago)))
 
 
 def last_slip(db, student_id, skill):
@@ -252,6 +271,15 @@ def last_slip(db, student_id, skill):
     row = db.execute("SELECT slip FROM evidence WHERE student_id = ? AND skill = ? AND correct = 0 AND slip <> '' ORDER BY id DESC LIMIT 1",
                      (student_id, skill)).fetchone()
     return row["slip"] if row else ""
+
+
+def last_tried(db, teacher_id):
+    """When each child last answered something on each skill: {student: {skill: time}}."""
+    result = {}
+    for row in db.execute("""SELECT student_id, skill, max(created) AS latest FROM evidence JOIN students ON students.id = student_id
+                             WHERE teacher_id = ? GROUP BY student_id, skill""", (teacher_id,)):
+        result.setdefault(row["student_id"], {})[row["skill"]] = row["latest"]
+    return result
 
 
 def class_evidence(db, teacher_id):

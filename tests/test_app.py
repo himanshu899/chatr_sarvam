@@ -743,10 +743,26 @@ def test_the_books_make_one_sound_map(client):
     assert {c["class"] for c in books["chapters"]} == {3, 4, 5} and len(books["chapters"]) == 43
     assert memory.order({key: skill["needs"] for key, skill in skills.items()})
     for chapter in books["chapters"]:
+        assert chapter["area"] in ("numbers", "add", "times", "fractions", "shapes", "measures", "data") and set(chapter["topic"]) == set(topics.LANGUAGES)
+        for n, skill in enumerate(chapter["skills"]):  # nothing comes before what it is built on
+            assert not set(skills[skill]["needs"]) & set(chapter["skills"][n:])
         assert chapter["skills"] and set(chapter["skills"]) == set(chapter["pages"]) and set(chapter["skills"]) <= set(skills)
     for skill in skills.values():
         assert set(skill["needs"]) <= set(skills) and all(skill[language] for language in topics.LANGUAGES)
     assert set(skills) <= set(store.skills())
+
+
+def test_what_was_learnt_comes_back_days_later(client, student):
+    with store.connect() as db:
+        for n in range(6):
+            store.add_evidence(db, student, "counting_objects", True, "lesson", "", "a", n, days_ago=9)
+            store.add_evidence(db, student, "number_recognition", True, "lesson", "", "b", n, days_ago=5)
+    built_on = "counting_objects" in store.skills()["number_recognition"]["needs"]
+    assert child(client, student)["review"] == ("number_recognition" if built_on else "counting_objects")
+    with store.connect() as db:
+        for n, skill in enumerate(["counting_objects", "number_recognition"]):
+            store.add_evidence(db, student, skill, True, "lesson", "", "c", n)
+    assert child(client, student)["review"] is None  # practised today
 
 
 def test_a_class_follows_a_chapter_of_its_book(client, student, monkeypatch):
@@ -759,6 +775,8 @@ def test_a_class_follows_a_chapter_of_its_book(client, student, monkeypatch):
     assert [g["skill"] for g in now["goals"]] == chapter["skills"] and set(chapter["skills"]) <= set(now["skills"])
     assert child(client, student)["next"]["leads_to"] == chapter["skills"][0]
     assert client.post("/api/chapter?language=en", json={"chapter": 99, "class_level": 3}).status_code == 404
+    assert client.post("/api/goals/remove", json={"class_level": 4}).status_code == 200 and school(client)["goals"]
+    assert client.post("/api/goals/remove", json={"class_level": 3}).status_code == 200 and not school(client)["goals"]
     start_home(client)
     assert client.post("/api/chapter?language=en", json={"chapter": 1, "class_level": 3}).status_code == 403
 

@@ -136,3 +136,18 @@ ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
 }
 .tag.unclear { background: var(--sun); color: #3d2d00; }
 .more { display: flex; align-items: center; justify-content: space-between; font-weight: 600; color: var(--wall); }
+
+/* The structure of a chapter and of a lesson. */
+button.step { grid-template-columns: 34px 1fr auto; border: 0; background: none; padding: 6px 0; min-height: 52px; text-align: left; font: inherit; width: 100%; }
+small { display: block; }
+.area summary { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; list-style: none; }
+.area summary::-webkit-details-marker { display: none; }
+.area .grow { flex: 1; }
+.area[open] summary { margin-bottom: 8px; }
+.area:not([open]) { gap: 0; }
+.chapter { justify-content: start; text-align: left; margin-top: 8px; }
+.chapter small { font: 15px/1.3 system-ui, "Noto Sans Devanagari", sans-serif; }
+.slide { border-left: 4px solid var(--line); padding-left: 12px; display: grid; gap: 6px; }
+.parts { list-style: none; padding: 0; display: flex; gap: 6px; }
+.parts li { flex: 1; text-align: center; font-size: 15px; padding: 4px; border-radius: 10px; background: #e4f4f2; color: var(--soft); }
+.parts [aria-current] { background: var(--pop); color: #fff; font-weight: 600; }

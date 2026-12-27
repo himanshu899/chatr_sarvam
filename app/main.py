@@ -104,6 +104,10 @@ class Chapter(BaseModel):
     class_level: int
 
 
+class ClassLevel(BaseModel):
+    class_level: int
+
+
 class LessonAnswer(BaseModel):
     item: int = Field(ge=0, le=50)
     correct: bool
@@ -389,6 +393,14 @@ def teach_chapter(body: Chapter, teacher: School, language: Language, later: Bac
         for skill in skills:
             db.execute("INSERT INTO goals (teacher_id, skill, class_level) VALUES (?, ?, ?)", (teacher["id"], skill, body.class_level))
     later.add_task(write_lessons, teacher, skills, language)
+    return {}
+
+
+@app.post("/api/goals/remove")
+def stop_teaching(body: ClassLevel, teacher: School):
+    """The class stops working towards its chapter or topic. What the children have learnt stays."""
+    with store.connect() as db:
+        db.execute("DELETE FROM goals WHERE teacher_id = ? AND class_level = ?", (teacher["id"], body.class_level))
     return {}
 
 

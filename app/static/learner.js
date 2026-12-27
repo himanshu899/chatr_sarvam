@@ -1,6 +1,6 @@
 // The child's side: tap a face, do a five-minute lesson, hand the phone on. It works without internet.
 import { EACH, firstCheck, MOST } from "./check.js";
-import { api, art, button, childOf, easier, el, go, header, isNew, lessonPath, nameOf, notice, read, readIfPossible, saved, savedLesson, saveResult, state, sync } from "./core.js";
+import { api, art, button, childOf, easier, el, go, header, isNew, lessonIfKept, lessonPath, nameOf, notice, read, readIfPossible, saved, savedLesson, saveResult, state, sync } from "./core.js";
 import { newId } from "./db.js";
 import { face, icon, picture, star } from "./draw.js";
 import { canListen, listen, stopListening, voiceUrl } from "./sound.js";
@@ -14,6 +14,7 @@ function pick(skill, kind) {
       : el("p", {}, t("no_children")))] };
 }
 
+const REMEMBER = 2; // questions at the start on something learnt days ago
 const LENGTH = 5; // questions in one lesson, about five minutes
 // A different handful each time, still from easy to hard.
 const handful = (questions) => questions.map((question, item) => ({ ...question, item, luck: Math.random() }))
@@ -21,7 +22,7 @@ const handful = (questions) => questions.map((question, item) => ({ ...question,
 
 const plain = (text) => text.toLowerCase().replace(/[\s.,।]/g, "");
 
-function lesson(id) {
+function lesson(id, chosen) {
   let student = childOf(id);
   if (!student) return pick();
   const main = el("main", {});
@@ -31,12 +32,30 @@ function lesson(id) {
   let missed = 0, droppedTo = false; // one easier step in a lesson is enough
 
   const show = (say, ...parts) => {
-    main.replaceChildren(el("div", { className: "progress" }, progress), ...parts.filter(Boolean));
+    main.replaceChildren(el("div", { className: "progress" }, progress), parted, ...parts.filter(Boolean));
     main.scrollTo(0, 0);
     lines = say;
     if (say.length) readIfPossible(...say);
   };
   const next = (label, action) => button("go", label, action, "play");
+
+  // The parts of a lesson, so a child always knows where they are: remember, learn, practise.
+  const parted = el("ol", { className: "parts", hidden: true });
+  const part = (all, now) => {
+    parted.hidden = all.length < 2;
+    parted.replaceChildren(...all.map((name) => el("li", { ...(name === now ? { "aria-current": "step" } : {}) }, t(`part_${name}`))));
+  };
+
+  // Shows the child where today's step stands on their road, before it begins.
+  const road = (skill, kind) => {
+    const steps = student.path.some(([one]) => one === skill) ? student.path : [[skill, "now"]];
+    title.textContent = student.name;
+    progress.style.width = "0";
+    const words = t("today_learn", { skill: nameOf(skill) });
+    show([words], el("h2", {}, t("your_road")), el("div", { className: "card" }, steps.map(([one, when], n) => el("div", { className: "step" },
+      el("span", { className: `dot ${when}` }, when === "known" ? "✓" : String(n + 1)), when === "now" ? el("h3", {}, nameOf(one)) : el("p", { className: "soft" }, nameOf(one))))),
+      next(t("begin"), () => start(skill, kind)));
+  };
 
   const start = async (skill, kind) => {
     title.textContent = nameOf(skill);
@@ -51,9 +70,15 @@ function lesson(id) {
     }
     if (!open) return;
     missed = 0;
+    const review = student.review && student.review !== skill ? student.review : null;
+    const older = review && await lessonIfKept(review);
+    if (!open) return;
+    student.review = null; // once in a sitting
+    const warm = older ? handful(older.questions).slice(0, REMEMBER) : [];
     const slides = kind === "teach" ? plan.explain : [];
     const questions = handful(plan.questions);
-    const steps = slides.length + questions.length;
+    const steps = warm.length + slides.length + questions.length;
+    const parts = [warm.length && "remember", slides.length && "learn", "practise"].filter(Boolean);
     const answers = [];
     const result = { id: newId(), student_id: student.id, skill, answers };
     let sent = false;
@@ -63,7 +88,8 @@ function lesson(id) {
     const explain = (n) => {
       if (n === slides.length) return question(0);
       const slide = slides[n];
-      done(n);
+      done(warm.length + n);
+      part(parts, "learn");
       show([slide.say], el("h2", {}, t("five_minutes")), art(picture(slide.picture)), el("p", { className: "sum big" }, slide.show), el("p", {}, slide.say),
         next(t("next"), () => explain(n + 1)), button("plain", t("hear"), () => read(...lines), "say"), stuckHelp(skill, `${slide.show}. ${slide.say}`));
       fetchVoice(slides[n + 1]?.say ?? questions[0].q);
@@ -83,16 +109,34 @@ function lesson(id) {
       return { right, all, words };
     };
 
+    const remembered = [];
+    const remember = (n) => {
+      if (n < warm.length) return ask(warm[n], n, review, remembered, () => remember(n + 1));
+      if (warm.length) {
+        const old = { id: newId(), student_id: student.id, skill: review, answers: remembered };
+        saveResult(old).catch((error) => { console.error(error); notice(t("no_net")); });
+      }
+      explain(0);
+    };
+
     const question = (n) => {
       if (n === questions.length) {
+        part([]);
         const { right, all, words } = finish();
         show([words], el("div", { className: "end" }, art(star), el("h2", {}, words), el("p", {}, t("n_right", { n: right, all })),
           student.next ? next(t("another"), () => start(student.next.skill, student.next.kind)) : el("p", {}, t("all_known")),
           button("plain", t("pass_phone"), () => go("pick"))));
         return;
       }
-      const item = questions[n];
-      done(slides.length + n);
+      ask(questions[n], warm.length + slides.length + n, skill, answers, () => question(n + 1));
+      if (questions[n + 1]) fetchVoice(questions[n + 1].q);
+    };
+
+    // One question, about today's skill or the one being remembered.
+    const ask = (item, at, about, kept, after) => {
+      const today = about === skill;
+      done(at);
+      part(parts, today ? "practise" : "remember");
       let tries = 0;
       const help = el("div", { "aria-live": "polite", style: "display: grid; gap: 12px" });
       const options = item.options.map((option, place) => el("button", { type: "button", className: "answer", onclick: () => choose(place) }, option));
@@ -100,32 +144,31 @@ function lesson(id) {
         const control = options[place], correct = place === item.answer;
         if (control.disabled) return;
         if (++tries === 1) {
-          answers.push({ item: item.item, correct });
-          if (!correct) missed++;
+          kept.push({ item: item.item, correct });
+          if (!correct && today) missed++;
         }
         control.disabled = true;
         control.classList.add(correct ? "yes" : "no");
         if (!correct && tries === 1) {
           help.replaceChildren(el("p", { className: "card sunny" }, `${t("try_again")} ${item.hint}`));
           readIfPossible(t("try_again"), item.hint);
-          if (canTalk()) help.append(next(t("lets_talk"), () => talkOver(item, item.options[place], help)));
+          if (today && canTalk()) help.append(next(t("lets_talk"), () => talkOver(item, item.options[place], help)));
           return;
         }
         options.forEach((o) => { o.disabled = true; });
         options[item.answer].classList.add("yes");
         const words = correct ? t("good") : t("answer_is", { answer: item.options[item.answer] });
-        const lower = missed >= 2 && !droppedTo && easier(student, skill);
+        const lower = today && missed >= 2 && !droppedTo && easier(student, skill);
         help.replaceChildren(el("p", { className: "card" }, words), lower ? next(t("easier"), () => {
           droppedTo = true;
           finish();
           start(lower, "teach");
-        }) : next(t("next"), () => question(n + 1)));
+        }) : next(t("next"), after));
         help.scrollIntoView({ block: "end" });
         readIfPossible(words, lower && t("easier"));
       };
-      show([item.q], el("h2", {}, t("show_know")), art(picture(item.picture)), el("p", { className: "sum" }, item.q), el("div", { className: "two" }, options), help,
-        el("div", { className: "two" }, button("plain", t("hear"), () => read(item.q), "say"), speakAnswer(item.options, choose)), stuckHelp(skill, `${item.q} (${item.options.join(" / ")})`));
-      if (questions[n + 1]) fetchVoice(questions[n + 1].q);
+      show([item.q], el("h2", {}, today ? t("show_know") : `${t("do_you_remember")} ${nameOf(about)}`), art(picture(item.picture)), el("p", { className: "sum" }, item.q), el("div", { className: "two" }, options), help,
+        el("div", { className: "two" }, button("plain", t("hear"), () => read(item.q), "say"), speakAnswer(item.options, choose)), stuckHelp(about, `${item.q} (${item.options.join(" / ")})`));
     };
     // What the talk shows is kept with the answer. It can arrive after the lesson was sent, and then it is sent again.
     const talkOver = (item, chose, help) => {
@@ -143,7 +186,7 @@ function lesson(id) {
       help.replaceChildren(talk.place);
       talk.begin();
     };
-    explain(0);
+    remember(0);
   };
 
   // A new child answers a few questions first, so nobody starts far below or above what they know.
@@ -203,8 +246,9 @@ function lesson(id) {
     ask();
   };
 
-  if (student.next && isNew(student)) check();
-  else if (student.next) start(student.next.skill, student.next.kind);
+  if (chosen) road(chosen, "teach");
+  else if (student.next && isNew(student)) check();
+  else if (student.next) road(student.next.skill, student.next.kind);
   else show([t("all_known")], el("div", { className: "end" }, art(star), el("h2", {}, t("all_known")), button("plain", t("pass_phone"), () => go("pick"))));
   const top = header("", { back: "pick", look: "learn", lines: () => lines });
   top.querySelector("h1").replaceWith(title);

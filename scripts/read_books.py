@@ -7,7 +7,7 @@
 
 The books are NCERT's copyright. Nothing from them is saved except chapter names and page numbers. What a chapter
 teaches is written in new words, and refused if it repeats more than a few words of the book.
-A person may correct app/books.json by hand; running this again writes it anew.
+A person may correct app/books.json by hand; running this again writes all of it anew but each chapter's area and topic.
 Run it again to add a chapter that failed. It needs pdftotext (poppler).
 """
 import json
@@ -140,10 +140,12 @@ print(len(notes), "chapters read", flush=True)
 
 skills = dict(store.starting_skills())
 places = dict(zip(skills, vectors([s["en"] for s in skills.values()])))
+# The area and the topic of each chapter were chosen by hand, so they are kept.
+chosen = {(c["class"], c["chapter"]): {"area": c["area"], "topic": c["topic"]} for c in store.books()["chapters"]}
 chapters, how = [], {}
 for note in sorted(notes.values(), key=lambda n: (n["class"], n["chapter"])):
     placed = join(note, skills, places)
-    chapters.append({"class": note["class"], "chapter": note["chapter"], "title": note["title"],
+    chapters.append({"class": note["class"], "chapter": note["chapter"], "title": note["title"], **chosen[note["class"], note["chapter"]],
                      "skills": list(dict.fromkeys(key for key, _ in placed)), "pages": {key: line["page"] for key, line in reversed(placed)}})
     for key, line in placed:
         how.setdefault(key, []).append(line["how"])

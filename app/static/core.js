@@ -15,7 +15,7 @@ export function el(tag, props = {}, ...children) {
   for (const [key, value] of Object.entries(props)) {
     if (key in node && !key.startsWith("aria")) node[key] = value; else node.setAttribute(key, value);
   }
-  node.append(...children.flat().filter((child) => child !== null && child !== undefined && child !== false && child !== ""));
+  node.append(...children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false && child !== ""));
   return node;
 }
 
@@ -255,6 +255,8 @@ export async function savedLesson(skill) {
   if (!state.offline) api(path).then((fresh) => put("kept", path, fresh)).catch(() => {});
   return lesson;
 }
+// A lesson that is already on the phone, or null. For what a child can do without.
+export const lessonIfKept = (skill) => get("kept", lessonPath(skill)).catch(() => null);
 export const lessonPath = (skill) => `/lesson?${new URLSearchParams({ skill, language })}`;
 export const activityPath = ({ skill, slip }) => `/activity?${new URLSearchParams({ skill, language, slip })}`;
 const lessonLines = (lesson) => [...lesson.explain.map((slide) => slide.say), ...lesson.questions.flatMap((q) => [q.q, q.hint])].filter(Boolean);
@@ -278,7 +280,7 @@ async function fetchLessons() {
     const others = state.school.students.flatMap((s) => (s.next ? [s.then, easier(s, s.next.skill)] : []));
     for (const group of state.school.groups) await saved(activityPath(group));
     const lessons = [];
-    for (const skill of new Set([...next, ...others.filter(Boolean)])) lessons.push(await saved(lessonPath(skill)));
+    for (const skill of new Set([...next, ...others.filter(Boolean), ...state.school.students.map((s) => s.review).filter(Boolean)])) lessons.push(await saved(lessonPath(skill)));
     // A new child's first check may ask about any skill, so all of them must be on the phone.
     if (!state.school.teacher.demo) {
       const top = Math.max(0, ...state.school.students.filter(isNew).map((s) => s.class_level));
