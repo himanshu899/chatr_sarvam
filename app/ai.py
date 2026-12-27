@@ -18,7 +18,7 @@ PLANNER = "glm5.3"         # maps topics
 EDITOR = "glm5.3"          # checks lessons
 JUDGE = "clef"             # says how likely a statement about a photo is
 SOLVER = "sarvam-105b"     # solves every lesson question again
-CHECKER = "glm5.3-flash"   # checks what is said to a child who is stuck, while they wait
+CHECKER = "glm5.3-flash"   # quick checks, and what is behind a wrong answer
 CALLS_A_DAY = 3000         # for everyone together, so nobody can use up the Sarvam credits
 
 log = logging.getLogger(__name__)
