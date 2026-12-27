@@ -1,0 +1,2768 @@
+{
+ "book": "Maths Mela, NCERT",
+ "chapters": [
+  {
+   "class": 3,
+   "chapter": 1,
+   "title": "What's in a Name?",
+   "skills": [
+    "counting_objects",
+    "number_names_to_99",
+    "sorting_objects"
+   ],
+   "pages": {
+    "sorting_objects": 6,
+    "number_names_to_99": 5,
+    "counting_objects": 1
+   }
+  },
+  {
+   "class": 3,
+   "chapter": 2,
+   "title": "Toy Joy",
+   "skills": [
+    "identify_solids",
+    "count_shapes_in_model",
+    "position_words_shapes",
+    "faces_edges_corners",
+    "opposite_faces_die",
+    "join_cubes_build_shapes"
+   ],
+   "pages": {
+    "join_cubes_build_shapes": 15,
+    "opposite_faces_die": 14,
+    "faces_edges_corners": 11,
+    "position_words_shapes": 9,
+    "count_shapes_in_model": 9,
+    "identify_solids": 9
+   }
+  },
+  {
+   "class": 3,
+   "chapter": 3,
+   "title": "Double Century",
+   "skills": [
+    "counting_objects",
+    "pairs_total_100",
+    "numbers_to_200",
+    "number_line_to_200"
+   ],
+   "pages": {
+    "number_line_to_200": 26,
+    "numbers_to_200": 21,
+    "pairs_total_100": 19,
+    "counting_objects": 16
+   }
+  },
+  {
+   "class": 3,
+   "chapter": 4,
+   "title": "Vacation with My Nani Maa",
+   "skills": [
+    "missing_addend_within_20",
+    "addition_within_20",
+    "add_subtract_2digit_jumps",
+    "skip_counting_5_6_9_10",
+    "number_grid_2digit_moves",
+    "addition_carrying_2digit",
+    "subtract_from_100_estimate"
+   ],
+   "pages": {
+    "subtract_from_100_estimate": 39,
+    "addition_carrying_2digit": 38,
+    "number_grid_2digit_moves": 35,
+    "skip_counting_5_6_9_10": 34,
+    "add_subtract_2digit_jumps": 32,
+    "addition_within_20": 30,
+    "missing_addend_within_20": 29
+   }
+  },
+  {
+   "class": 3,
+   "chapter": 5,
+   "title": "Fun with Shapes",
+   "skills": [
+    "curved_straight_shapes",
+    "faces_edges_corners",
+    "rectangle_properties",
+    "square_vs_rectangle",
+    "right_angle_comparison",
+    "triangle_circle_properties"
+   ],
+   "pages": {
+    "triangle_circle_properties": 57,
+    "right_angle_comparison": 54,
+    "square_vs_rectangle": 51,
+    "rectangle_properties": 49,
+    "faces_edges_corners": 47,
+    "curved_straight_shapes": 44
+   }
+  },
+  {
+   "class": 3,
+   "chapter": 6,
+   "title": "House of Hundreds - I",
+   "skills": [
+    "count_tens_beyond_200",
+    "missing_numbers_200_400",
+    "place_value_3digit",
+    "number_line_3digit",
+    "comparing_3digit_numbers"
+   ],
+   "pages": {
+    "comparing_3digit_numbers": 79,
+    "number_line_3digit": 67,
+    "place_value_3digit": 67,
+    "missing_numbers_200_400": 66,
+    "count_tens_beyond_200": 64
+   }
+  },
+  {
+   "class": 3,
+   "chapter": 7,
+   "title": "Raksha Bandhan",
+   "skills": [
+    "multiplication_concept",
+    "division_concept",
+    "multiplication_tables_to_10",
+    "multiply_tens_by_5",
+    "division_repeated_subtraction"
+   ],
+   "pages": {
+    "division_repeated_subtraction": 105,
+    "multiply_tens_by_5": 101,
+    "multiplication_tables_to_10": 94,
+    "division_concept": 87,
+    "multiplication_concept": 84
+   }
+  },
+  {
+   "class": 3,
+   "chapter": 8,
+   "title": "Fair Share",
+   "skills": [
+    "fraction_concept",
+    "half_of_whole",
+    "half_double_numbers",
+    "half_double_clues",
+    "quarter_of_whole",
+    "half_quarter_threequarters"
+   ],
+   "pages": {
+    "half_quarter_threequarters": 114,
+    "quarter_of_whole": 112,
+    "half_double_clues": 112,
+    "half_double_numbers": 111,
+    "half_of_whole": 108,
+    "fraction_concept": 107
+   }
+  },
+  {
+   "class": 3,
+   "chapter": 9,
+   "title": "House of Hundreds - II",
+   "skills": [
+    "place_value_3digit",
+    "number_line_3digit",
+    "neighbouring_hundreds_tens",
+    "number_sentences_3digit",
+    "skip_counting_5_6_9_10",
+    "bhutasankhya_word_numerals"
+   ],
+   "pages": {
+    "bhutasankhya_word_numerals": 127,
+    "skip_counting_5_6_9_10": 121,
+    "number_sentences_3digit": 120,
+    "neighbouring_hundreds_tens": 119,
+    "number_line_3digit": 118,
+    "place_value_3digit": 118
+   }
+  },
+  {
+   "class": 3,
+   "chapter": 10,
+   "title": "Fun at Class Party!",
+   "skills": [
+    "compare_lengths_body_parts",
+    "compare_lengths_indirect",
+    "measure_metre_standard",
+    "estimate_lengths_metre"
+   ],
+   "pages": {
+    "estimate_lengths_metre": 138,
+    "measure_metre_standard": 134,
+    "compare_lengths_indirect": 131,
+    "compare_lengths_body_parts": 128
+   }
+  },
+  {
+   "class": 3,
+   "chapter": 11,
+   "title": "Filling and Lifting",
+   "skills": [
+    "compare_capacity_more_less",
+    "measure_capacity_units",
+    "compare_capacity_litre_fractions",
+    "compare_weight_feel",
+    "weigh_informal_units",
+    "estimate_weight_kg",
+    "heavier_ball_pan_balance"
+   ],
+   "pages": {
+    "heavier_ball_pan_balance": 149,
+    "estimate_weight_kg": 147,
+    "weigh_informal_units": 146,
+    "compare_weight_feel": 145,
+    "compare_capacity_litre_fractions": 143,
+    "measure_capacity_units": 142,
+    "compare_capacity_more_less": 140
+   }
+  },
+  {
+   "class": 3,
+   "chapter": 12,
+   "title": "Give and Take",
+   "skills": [
+    "addition_carrying_3digit",
+    "subtraction_borrowing_3digit",
+    "add_subtract_grid_3digit",
+    "money_denominations",
+    "money_word_problems_3digit",
+    "round_estimate_hundreds"
+   ],
+   "pages": {
+    "round_estimate_hundreds": 162,
+    "money_word_problems_3digit": 160,
+    "money_denominations": 157,
+    "add_subtract_grid_3digit": 155,
+    "subtraction_borrowing_3digit": 152,
+    "addition_carrying_3digit": 151
+   }
+  },
+  {
+   "class": 3,
+   "chapter": 13,
+   "title": "Time Goes On",
+   "skills": [
+    "calendar_month_grid",
+    "months_days_weeks_year",
+    "age_from_birthdate",
+    "date_format_day_month_year",
+    "time_quarter_half_hours",
+    "estimate_durations"
+   ],
+   "pages": {
+    "estimate_durations": 173,
+    "time_quarter_half_hours": 171,
+    "date_format_day_month_year": 169,
+    "age_from_birthdate": 168,
+    "months_days_weeks_year": 167,
+    "calendar_month_grid": 166
+   }
+  },
+  {
+   "class": 3,
+   "chapter": 14,
+   "title": "The Surajkund Fair",
+   "skills": [
+    "half_of_whole",
+    "mirror_image_reflection",
+    "tiling_no_gaps",
+    "map_directions_routes"
+   ],
+   "pages": {
+    "map_directions_routes": 189,
+    "tiling_no_gaps": 186,
+    "mirror_image_reflection": 184,
+    "half_of_whole": 178
+   }
+  },
+  {
+   "class": 4,
+   "chapter": 1,
+   "title": "Shapes Around Us",
+   "skills": [
+    "euler_formula_solids",
+    "recognise_nets_of_solids",
+    "classify_angles_right_acute_obtuse",
+    "rigidity_of_shapes",
+    "circle_radius_diameter",
+    "classify_2d_shapes_sides_angles"
+   ],
+   "pages": {
+    "classify_2d_shapes_sides_angles": 22,
+    "circle_radius_diameter": 16,
+    "rigidity_of_shapes": 14,
+    "classify_angles_right_acute_obtuse": 10,
+    "recognise_nets_of_solids": 9,
+    "euler_formula_solids": 3
+   }
+  },
+  {
+   "class": 4,
+   "chapter": 2,
+   "title": "Hide and Seek",
+   "skills": [
+    "top_front_side_views",
+    "rows_columns_position",
+    "map_directions_routes"
+   ],
+   "pages": {
+    "map_directions_routes": 32,
+    "rows_columns_position": 28,
+    "top_front_side_views": 25
+   }
+  },
+  {
+   "class": 4,
+   "chapter": 3,
+   "title": "Patterns Around Us",
+   "skills": [
+    "count_equal_groups",
+    "count_money_patterns",
+    "even_odd_20",
+    "even_odd_100",
+    "even_odd_alternate"
+   ],
+   "pages": {
+    "even_odd_alternate": 38,
+    "even_odd_100": 37,
+    "even_odd_20": 36,
+    "count_money_patterns": 35,
+    "count_equal_groups": 34
+   }
+  },
+  {
+   "class": 4,
+   "chapter": 4,
+   "title": "Thousands Around Us",
+   "skills": [
+    "place_value_clues",
+    "form_order_3digit",
+    "count_to_1000",
+    "regroup_place_value",
+    "place_value_4digit",
+    "compare_4digit"
+   ],
+   "pages": {
+    "compare_4digit": 58,
+    "place_value_4digit": 51,
+    "regroup_place_value": 48,
+    "count_to_1000": 43,
+    "form_order_3digit": 41,
+    "place_value_clues": 39
+   }
+  },
+  {
+   "class": 4,
+   "chapter": 5,
+   "title": "Sharing and Measuring",
+   "skills": [
+    "half_of_whole",
+    "quarter_of_whole",
+    "compare_fractions",
+    "add_like_fractions",
+    "fraction_of_group",
+    "equivalent_fractions"
+   ],
+   "pages": {
+    "equivalent_fractions": 76,
+    "fraction_of_group": 73,
+    "add_like_fractions": 70,
+    "compare_fractions": 69,
+    "quarter_of_whole": 64,
+    "half_of_whole": 63
+   }
+  },
+  {
+   "class": 4,
+   "chapter": 6,
+   "title": "Measuring Length",
+   "skills": [
+    "measure_metre_standard",
+    "measure_centimetre",
+    "convert_metre_centimetre",
+    "perimeter_boundary"
+   ],
+   "pages": {
+    "perimeter_boundary": 91,
+    "convert_metre_centimetre": 89,
+    "measure_centimetre": 84,
+    "measure_metre_standard": 80
+   }
+  },
+  {
+   "class": 4,
+   "chapter": 7,
+   "title": "The Cleanest Village",
+   "skills": [
+    "add_money_3digit",
+    "money_change_subtraction",
+    "addition_carrying_3digit",
+    "subtraction_borrowing_3digit",
+    "add_subtract_word_problems_3digit"
+   ],
+   "pages": {
+    "add_subtract_word_problems_3digit": 109,
+    "subtraction_borrowing_3digit": 106,
+    "addition_carrying_3digit": 101,
+    "money_change_subtraction": 97,
+    "add_money_3digit": 96
+   }
+  },
+  {
+   "class": 4,
+   "chapter": 8,
+   "title": "Weigh It, Pour It",
+   "skills": [
+    "compare_weight_feel",
+    "relate_grams_kilogram",
+    "convert_grams_kilograms",
+    "estimate_weights_range",
+    "relate_millilitres_litres",
+    "convert_millilitres_litres"
+   ],
+   "pages": {
+    "convert_millilitres_litres": 124,
+    "relate_millilitres_litres": 123,
+    "estimate_weights_range": 121,
+    "convert_grams_kilograms": 119,
+    "relate_grams_kilogram": 116,
+    "compare_weight_feel": 115
+   }
+  },
+  {
+   "class": 4,
+   "chapter": 9,
+   "title": "Equal Groups",
+   "skills": [
+    "skip_counting_5_6_9_10",
+    "common_multiples",
+    "multiply_2digit_1digit",
+    "multiply_3digit_1digit",
+    "long_division_one_digit"
+   ],
+   "pages": {
+    "long_division_one_digit": 140,
+    "multiply_3digit_1digit": 143,
+    "multiply_2digit_1digit": 131,
+    "common_multiples": 130,
+    "skip_counting_5_6_9_10": 128
+   }
+  },
+  {
+   "class": 4,
+   "chapter": 10,
+   "title": "Elephants, Tigers, and Leopards",
+   "skills": [
+    "addition_carrying_4digit",
+    "subtraction_borrowing_4digit"
+   ],
+   "pages": {
+    "subtraction_borrowing_4digit": 155,
+    "addition_carrying_4digit": 152
+   }
+  },
+  {
+   "class": 4,
+   "chapter": 11,
+   "title": "Fun with Symmetry",
+   "skills": [
+    "line_of_symmetry_folding",
+    "predict_holes_unfolding",
+    "count_lines_of_symmetry",
+    "mirror_image_reflection",
+    "tiling_patterns_extend"
+   ],
+   "pages": {
+    "tiling_patterns_extend": 170,
+    "mirror_image_reflection": 168,
+    "count_lines_of_symmetry": 167,
+    "predict_holes_unfolding": 166,
+    "line_of_symmetry_folding": 164
+   }
+  },
+  {
+   "class": 4,
+   "chapter": 12,
+   "title": "Ticking Clocks and Turning Calendar",
+   "skills": [
+    "leap_year_days",
+    "date_format_day_month_year",
+    "calendar_month_grid",
+    "convert_12_24_hour",
+    "time_duration_minutes_hours",
+    "time_quarter_half_hours"
+   ],
+   "pages": {
+    "time_quarter_half_hours": 183,
+    "time_duration_minutes_hours": 181,
+    "convert_12_24_hour": 179,
+    "calendar_month_grid": 176,
+    "date_format_day_month_year": 176,
+    "leap_year_days": 175
+   }
+  },
+  {
+   "class": 4,
+   "chapter": 13,
+   "title": "The Transport Museum",
+   "skills": [
+    "multiplication_grid_puzzle",
+    "multiply_by_10_tens",
+    "multiplication_tables_11_20_splitting",
+    "multiply_2digit_multiples_of_10",
+    "multiply_2digit_2digit",
+    "division_3digit_remainders",
+    "multiply_divide_100_multiples"
+   ],
+   "pages": {
+    "multiply_divide_100_multiples": 192,
+    "division_3digit_remainders": 191,
+    "multiply_2digit_2digit": 190,
+    "multiply_2digit_multiples_of_10": 189,
+    "multiplication_tables_11_20_splitting": 185,
+    "multiply_by_10_tens": 184,
+    "multiplication_grid_puzzle": 184
+   }
+  },
+  {
+   "class": 4,
+   "chapter": 14,
+   "title": "Data Handling",
+   "skills": [
+    "choose_survey_question",
+    "tally_count_responses",
+    "make_frequency_table",
+    "compare_data_tables"
+   ],
+   "pages": {
+    "compare_data_tables": 208,
+    "make_frequency_table": 205,
+    "tally_count_responses": 204,
+    "choose_survey_question": 203
+   }
+  },
+  {
+   "class": 5,
+   "chapter": 1,
+   "title": "We the Travellers — I",
+   "skills": [
+    "place_value_5digit",
+    "compare_5digit",
+    "rounding_4digit",
+    "word_problems_3digit_mult_div",
+    "expanded_form_place_value"
+   ],
+   "pages": {
+    "expanded_form_place_value": 14,
+    "word_problems_3digit_mult_div": 10,
+    "rounding_4digit": 7,
+    "compare_5digit": 5,
+    "place_value_5digit": 2
+   }
+  },
+  {
+   "class": 5,
+   "chapter": 2,
+   "title": "Fractions",
+   "skills": [
+    "equivalent_fractions",
+    "compare_fractions",
+    "improper_to_mixed",
+    "compare_fractions_benchmarks"
+   ],
+   "pages": {
+    "compare_fractions_benchmarks": 29,
+    "improper_to_mixed": 24,
+    "compare_fractions": 22,
+    "equivalent_fractions": 18
+   }
+  },
+  {
+   "class": 5,
+   "chapter": 3,
+   "title": "Angles as Turns",
+   "skills": [
+    "turns_full_half_quarter",
+    "classify_angles_right_acute_obtuse",
+    "measure_turns_as_fractions",
+    "clock_hands_as_turns",
+    "clockwise_anticlockwise_direction"
+   ],
+   "pages": {
+    "clockwise_anticlockwise_direction": 40,
+    "clock_hands_as_turns": 39,
+    "measure_turns_as_fractions": 36,
+    "classify_angles_right_acute_obtuse": 34,
+    "turns_full_half_quarter": 32
+   }
+  },
+  {
+   "class": 5,
+   "chapter": 4,
+   "title": "We the Travellers — II",
+   "skills": [
+    "equalise_sums_swapping",
+    "addition_carrying_3digit",
+    "fact_families_add_subtract",
+    "subtraction_borrowing_3digit",
+    "consecutive_number_sums",
+    "add_subtract_5digit",
+    "complements_subtract_9_99"
+   ],
+   "pages": {
+    "complements_subtract_9_99": 51,
+    "add_subtract_5digit": 46,
+    "consecutive_number_sums": 45,
+    "subtraction_borrowing_3digit": 44,
+    "fact_families_add_subtract": 44,
+    "addition_carrying_3digit": 43,
+    "equalise_sums_swapping": 42
+   }
+  },
+  {
+   "class": 5,
+   "chapter": 5,
+   "title": "Far and Near",
+   "skills": [
+    "choose_length_units",
+    "convert_metre_centimetre",
+    "convert_kilometre_metre",
+    "convert_millimetre_centimetre",
+    "convert_all_length_units",
+    "add_subtract_lengths_mixed_units",
+    "multiply_divide_lengths"
+   ],
+   "pages": {
+    "multiply_divide_lengths": 66,
+    "add_subtract_lengths_mixed_units": 64,
+    "convert_all_length_units": 63,
+    "convert_millimetre_centimetre": 61,
+    "convert_kilometre_metre": 59,
+    "convert_metre_centimetre": 58,
+    "choose_length_units": 57
+   }
+  },
+  {
+   "class": 5,
+   "chapter": 6,
+   "title": "The Dairy Farm",
+   "skills": [
+    "multiply_2digit_powers_10",
+    "multiply_halving_doubling",
+    "multiply_nearest_multiple",
+    "multiply_2digit_2digit",
+    "multiply_3digit_algorithm",
+    "estimate_products_rounding"
+   ],
+   "pages": {
+    "estimate_products_rounding": 88,
+    "multiply_3digit_algorithm": 81,
+    "multiply_2digit_2digit": 77,
+    "multiply_nearest_multiple": 76,
+    "multiply_halving_doubling": 75,
+    "multiply_2digit_powers_10": 72
+   }
+  },
+  {
+   "class": 5,
+   "chapter": 7,
+   "title": "Shapes and Patterns",
+   "skills": [
+    "repeating_weave_patterns",
+    "tessellating_shapes",
+    "classify_triangles_by_sides",
+    "kites_parallelograms",
+    "painted_cube_faces"
+   ],
+   "pages": {
+    "painted_cube_faces": 102,
+    "kites_parallelograms": 98,
+    "classify_triangles_by_sides": 97,
+    "tessellating_shapes": 94,
+    "repeating_weave_patterns": 92
+   }
+  },
+  {
+   "class": 5,
+   "chapter": 8,
+   "title": "Weight and Capacity",
+   "skills": [
+    "choose_weight_units",
+    "convert_grams_kilograms",
+    "compare_weights_mixed_units",
+    "convert_grams_milligrams",
+    "weight_word_problems_four_ops",
+    "litre_ml_convert_compare"
+   ],
+   "pages": {
+    "litre_ml_convert_compare": 114,
+    "weight_word_problems_four_ops": 110,
+    "convert_grams_milligrams": 108,
+    "compare_weights_mixed_units": 107,
+    "convert_grams_kilograms": 105,
+    "choose_weight_units": 104
+   }
+  },
+  {
+   "class": 5,
+   "chapter": 9,
+   "title": "Coconut Farm",
+   "skills": [
+    "division_facts",
+    "divide_by_10_100_tens",
+    "mental_division_splitting",
+    "long_division_one_digit",
+    "long_division_place_value",
+    "word_problems_3digit_mult_div"
+   ],
+   "pages": {
+    "word_problems_3digit_mult_div": 122,
+    "long_division_place_value": 128,
+    "long_division_one_digit": 124,
+    "mental_division_splitting": 123,
+    "divide_by_10_100_tens": 121,
+    "division_facts": 119
+   }
+  },
+  {
+   "class": 5,
+   "chapter": 10,
+   "title": "Symmetrical Designs",
+   "skills": [
+    "count_lines_of_symmetry",
+    "rotational_symmetry_order",
+    "classify_symmetry_types"
+   ],
+   "pages": {
+    "classify_symmetry_types": 139,
+    "rotational_symmetry_order": 137,
+    "count_lines_of_symmetry": 136
+   }
+  },
+  {
+   "class": 5,
+   "chapter": 11,
+   "title": "Grandmother's Quilt",
+   "skills": [
+    "perimeter_boundary",
+    "area_tiling_unit_squares",
+    "compare_area_perimeter",
+    "area_rectangle_formula",
+    "area_perimeter_word_problems"
+   ],
+   "pages": {
+    "area_perimeter_word_problems": 153,
+    "area_rectangle_formula": 150,
+    "compare_area_perimeter": 147,
+    "area_tiling_unit_squares": 143,
+    "perimeter_boundary": 142
+   }
+  },
+  {
+   "class": 5,
+   "chapter": 12,
+   "title": "Racing Seconds",
+   "skills": [
+    "time_duration_minutes_hours",
+    "convert_12_24_hour",
+    "seconds_as_unit",
+    "read_draw_seconds_hand",
+    "convert_hours_minutes_seconds",
+    "add_subtract_durations_start_end"
+   ],
+   "pages": {
+    "add_subtract_durations_start_end": 163,
+    "convert_hours_minutes_seconds": 161,
+    "read_draw_seconds_hand": 159,
+    "seconds_as_unit": 157,
+    "convert_12_24_hour": 156,
+    "time_duration_minutes_hours": 155
+   }
+  },
+  {
+   "class": 5,
+   "chapter": 13,
+   "title": "Animal Jumps",
+   "skills": [
+    "factors_arrays",
+    "prime_numbers",
+    "common_multiples",
+    "common_factors",
+    "divisibility_2_5_10"
+   ],
+   "pages": {
+    "divisibility_2_5_10": 170,
+    "common_factors": 168,
+    "common_multiples": 165,
+    "prime_numbers": 165,
+    "factors_arrays": 164
+   }
+  },
+  {
+   "class": 5,
+   "chapter": 14,
+   "title": "Maps And Locations",
+   "skills": [
+    "cardinal_directions",
+    "object_directions_nsew",
+    "map_directions_routes",
+    "metro_map_routes",
+    "path_distance_direction",
+    "ordered_pairs_grid"
+   ],
+   "pages": {
+    "ordered_pairs_grid": 178,
+    "path_distance_direction": 177,
+    "metro_map_routes": 175,
+    "map_directions_routes": 173,
+    "object_directions_nsew": 172,
+    "cardinal_directions": 171
+   }
+  },
+  {
+   "class": 5,
+   "chapter": 15,
+   "title": "Data Through Pictures",
+   "skills": [
+    "compare_data_tables",
+    "read_pictographs_scale",
+    "read_bar_graphs",
+    "bar_graph_multiply_word_problem"
+   ],
+   "pages": {
+    "bar_graph_multiply_word_problem": 186,
+    "read_bar_graphs": 182,
+    "read_pictographs_scale": 181,
+    "compare_data_tables": 179
+   }
+  }
+ ],
+ "how": {
+  "counting_objects": "Children keep a one-to-one record by drawing one mark per object and crossing marks off, so they can tell how many there are and notice if some are missing, without using written numbers. By counting the letters in names, children compare which names are longer or shorter, find the longest and shortest, and group names by their first or last letter.",
+  "number_names_to_99": "Using cards with tens words (twenty to ninety) and ones words (one to nineteen), children build two-digit numbers and see how their number names are formed, then count the letters in the names.",
+  "sorting_objects": "Children sort everyday objects by a chosen property, such as needing electricity or not, and see that the same set can be grouped in different valid ways.",
+  "identify_solids": "Children look at toys and everyday things made from boxes, bottles and cans, and name the solid shape each part looks like, then sort given shapes into these categories.",
+  "count_shapes_in_model": "Pictures of a rocket, a toy engine and toy-shop items show models built from several solids; children count how many of each shape (small numbers up to about 6) were used.",
+  "position_words_shapes": "Using stacked models like a rocket, children say which shape lies between two others, which is on top of another and which is underneath, learning position words.",
+  "faces_edges_corners": "Children handle real objects and say whether faces are flat or curved and edges straight or curved, and name shapes with no edges or only flat faces. Children trace the faces of boxes and cuboidal objects and observe that the outlines are rectangles, discussing why different faces give different rectangles.",
+  "opposite_faces_die": "By looking at a real die with 1 to 6 dots, children work out which number sits opposite 1, 2 and 3 and notice the pattern that opposite faces add to 7.",
+  "join_cubes_build_shapes": "With 3 to 6 dice or cubes, children build cuboids, towers and other arrangements, exploring how many different shapes can be made by joining cubes.",
+  "pairs_total_100": "Using bundles of ten sticks, a bead string and a number line marked in tens, children find pairs like 65 and 35 that add to 100, including filling flower petals with matching pairs.",
+  "numbers_to_200": "Numbers are built as 100 plus some ones using matchstick bundles and loose sticks, with a table showing the digits, a number sentence like '100 and 14 more', and the number name. The same bundle-and-stick table continues past 150 up to 200, showing 200 as two bundles of 100, with children extending the table and placing numbers like 167 and 182 in order.",
+  "number_line_to_200": "Children mark given two-digit and three-digit numbers (up to 200) on number lines, and draw jumps of 5 or 20 between 100 and 200, plus find one more and one less.",
+  "missing_addend_within_20": "A hidden-object trick: children see a total and the visible part, then work out how many are hidden, practising complements of small numbers.",
+  "addition_within_20": "Counting objects like sweets and books, then using tens frames to work out sums and differences within 20.",
+  "add_subtract_2digit_jumps": "A bead string and number line are used to make friendly jumps of 1, 5 or 10, showing several different routes to the same answer for sums and differences up to 100.",
+  "skip_counting_5_6_9_10": "A frog or grasshopper jumping on a numbered bead string marks landing points when hopping repeatedly by 10, then tables extend this to jumps of 5, 6 and 9. Children fill missing numbers in sequences that increase by 10, 15, 25, 30 or 100, reading the jump size from arrows or given terms in the pattern.",
+  "number_grid_2digit_moves": "A 1–100 grid game where children roll dice, form a two-digit number and move a counter, learning to break moves into tens and ones jumps.",
+  "addition_carrying_2digit": "Bundle-and-stick drawings, box diagrams and number lines are used to add quantities like 25+36 and 85+67, with estimation first.",
+  "subtract_from_100_estimate": "Finding the missing part when a total of 100 is known, and judging whether answers to additions and subtractions are more or less than 100 before solving.",
+  "curved_straight_shapes": "Children copy a dot-pattern design and then name and count the shapes in it, sorting them by whether their outlines are curved or straight.",
+  "rectangle_properties": "Children build and draw rectangles of different sizes, then count sides and corners and notice that opposite sides are equal.",
+  "square_vs_rectangle": "By comparing tiles and boards, children see that a square must have all four sides equal while a rectangle only needs opposite sides equal, and they count squares in combined figures.",
+  "right_angle_comparison": "Children pile up shapes to compare corners and use two joined paper strips to show corners that are equal to, smaller than, or larger than a square corner, then mark such corners in shapes.",
+  "triangle_circle_properties": "Children count sides and corners of triangular objects, and fold a circular paper plate in half to find lines meeting at the centre of the circle.",
+  "count_tens_beyond_200": "Children count large collections of objects by making groups of ten and ten tens, then counting on in tens and ones beyond two hundred.",
+  "missing_numbers_200_400": "Exercises give sequences of numbers with gaps, and children write the missing neighbours using one-more/one-less and ten-more/ten-less reasoning.",
+  "place_value_3digit": "Using bundles of matchsticks or blocks for hundreds, tens and ones, children express numbers as sums like 200 + 35 and as phrases like '15 less than 250'. Children draw tiles or bundles grouped in hundreds, tens and ones to represent given numbers up to 1000, and later use paper slips marked 100, 10 or 1 to build numbers and find the largest and smallest possible numbers.",
+  "number_line_3digit": "Children place numbers between labelled marks on number lines, judging which two numbers a given number lies between and how far it is from the next hundred. Children place numbers between 500 and 1000 on number lines marked in jumps of tens and fifties, deciding where each number falls between the labelled marks.",
+  "comparing_3digit_numbers": "Children compare hundreds first, then tens and ones, and use the open-mouth symbol pointing to the bigger number, including ordering lists of numbers.",
+  "multiplication_concept": "Uses festival items like flowers, threads and beads grouped equally, converting repeated addition sentences into multiplication facts with small numbers up to 10 groups.",
+  "division_concept": "Children distribute sweets and other items one by one among people, tracking items left after each round, to find how many each person gets (dividends up to about 30).",
+  "multiplication_tables_to_10": "Builds tables through jumps of equal size on a number track and through repeated addition, extending to a full printed multiplication grid up to 10 × 10.",
+  "multiply_tens_by_5": "Breaks a big multiplication like 30 × 5 into groups of ten wheels needing five spokes each, then adds the partial results; extends to multiples of 10 up to 100 × 5.",
+  "division_repeated_subtraction": "Repeatedly subtracts the group size (like 28 shells from 112) and counts how many groups fit, including money and sharing problems with numbers up to about 500.",
+  "fraction_concept": "Children compare two pieces of an object and fold paper over itself to check whether the parts are the same size, learning that a fair share means equal parts.",
+  "half_of_whole": "A whole shared equally between two people is named a half; children spot coloured halves in shapes, fold paper in different ways, and see that two halves make one whole. Children make bead strings with two colours and check whether one half matches the other, then tick which arrangements are symmetrical and which are not.",
+  "half_double_numbers": "Using marble counts and a number line from 0 to 17, children fill blanks saying one number is the half or double of another, including odd numbers like 13 and 14.",
+  "half_double_clues": "Children use two spoken clues, such as less than the double of one number and more than the half of another, to pick the correct marble count from three options.",
+  "quarter_of_whole": "A whole shared equally among four people is named a quarter; children fold paper, tick shapes showing quarters, and see that four quarters make a whole. Children fold and cut paper in different ways to make four equal parts, learning that each part is a quarter written as 1/4, and match part-pictures to their wholes.",
+  "half_quarter_threequarters": "Children choose the right word for coloured parts of birds and flowers, compare halves and quarters as double or half of each other, and colour shapes to show 1 to 4 quarters.",
+  "neighbouring_hundreds_tens": "For each given number children identify the two hundreds, fifties and tens it lies between, building estimation and comparison sense for numbers up to about 900.",
+  "number_sentences_3digit": "Children express a number in many ways, such as adding hundreds, tens and ones, or finding numbers a given amount more or less than another, and solve matching and clue-based puzzles on these forms.",
+  "bhutasankhya_word_numerals": "Children learn the old practice of naming numbers through well-known words, such as moon for one or directions for four, and decode or create cards for two-digit numbers.",
+  "compare_lengths_body_parts": "Children measure objects with informal units like hand spans, footsteps and paper strings, and learn that different people get different results, so comparisons are made by matching lengths directly or indirectly.",
+  "compare_lengths_indirect": "Using a table that must pass through a door, children learn to check indirectly whether one length is smaller than another using a third object like a thread as a common reference.",
+  "measure_metre_standard": "Children make a one-metre rope by marking a metre rod or tape on a string, then use it to measure heights and objects, and fold the rope to get half-metre and quarter-metre lengths. Children make 1 m, half-metre and quarter-metre ropes and use them to draw lines, measure jumps and estimate classroom sizes, building a feel for metre-sized lengths.",
+  "estimate_lengths_metre": "Children guess lengths such as a metre of thread or a jump distance, then check their estimates by measuring with the metre rope, working with lengths up to 1 metre including halves and quarters.",
+  "compare_capacity_more_less": "Children pour liquid from differently sized containers into identical glasses to see which holds more or less, then fill in blanks using the words more and less.",
+  "measure_capacity_units": "Children guess and then check how many ladles, glasses or bowls are needed to fill a larger container, learning that quantity stays the same however it is poured.",
+  "compare_capacity_litre_fractions": "Using a 1 litre bottle and measuring cups, children guess and check whether everyday containers hold a litre, half litre or quarter litre, relating 4 quarters and 2 halves to 1 litre.",
+  "compare_weight_feel": "Children hold objects in each hand and observe which side dips, recording which object is heavier or lighter and comparing observations with a partner. Children compare and order animals and household objects from heaviest to lightest, then verify guesses on a weighing balance.",
+  "weigh_informal_units": "Using a simple pan-balance, children guess and verify how many coins, erasers or sand-filled matchboxes balance an object, then order objects from lightest to heaviest.",
+  "estimate_weight_kg": "Children use a 1 kg packet as a reference to find and check household objects of about 1 kg, half kg and quarter kg, ticking whether items weigh more or less than 1 kg.",
+  "heavier_ball_pan_balance": "Children reason out the fewest weighings needed to spot a heavier ball among similar ones, comparing pairs of balls without any weights.",
+  "addition_carrying_3digit": "Uses place-value blocks of hundreds, tens and ones, box diagrams and number-line jumps to combine quantities, bundling ten tens into a hundred when needed. The book shows regrouping of ones into tens and tens into hundreds with blocks and tokens, then moves to the column algorithm, starting with 2-digit sums like 24 + 28 and building to 3-digit sums like 438 + 476.",
+  "subtraction_borrowing_3digit": "Breaks a ten into ten ones or a hundred into tens using place-value blocks and box diagrams to take away, showing each regrouping step. Subtraction is shown by taking away tokens, regrouping a ten into ten ones and a hundred into ten tens when needed, then writing the column method, with numbers up to about 900.",
+  "add_subtract_grid_3digit": "Children move on a hundred-grid, colouring answers, to see how digits change when adding or subtracting 1, 10 and 100.",
+  "money_denominations": "Compares what different notes and coins can buy, matches equal values and makes amounts in more than one way using notes and coins.",
+  "money_word_problems_3digit": "Draws box diagrams, estimates first, then adds or subtracts rupee amounts up to three digits using play notes or a number line.",
+  "round_estimate_hundreds": "Children round each number in an expression to the nearest hundred and compare with the exact answer through class discussion.",
+  "calendar_month_grid": "Children build a full month grid for July 2024 by placing dates under the correct weekday, then answer questions counting Sundays, listing Thursday dates and adding days to a date. Children name relative days like yesterday and tomorrow, and count forward in weeks to find dates of the same weekday, spotting the monthly pattern.",
+  "months_days_weeks_year": "Children list the 12 months, identify short months, count days in a year and check whether a year has 52 or 53 weeks, using collected calendars from two years to spot what stays the same.",
+  "age_from_birthdate": "Using family ages and a sample birth certificate, children work out how old a person is or will be in a given year, and how many months old a baby was, with years up to 2030.",
+  "date_format_day_month_year": "Children interpret dates like 02/05/2015 from a certificate and record their own key dates (birth, school admission) in date boxes. Children work out ages and upcoming birthdays from written dates, learning that the date format shows day, month and year.",
+  "time_quarter_half_hours": "Children read clock faces showing 7:00 and 7:15, work out minutes elapsed, and show quarter past and half past times by placing hour and minute hands. Three children read the same clocks differently; children discuss which reading is right and learn to count hour and minute hands properly.",
+  "estimate_durations": "Children sort everyday activities by how long they take, from minutes to months, and state the number of minutes for school routines like a period or lunch break.",
+  "mirror_image_reflection": "A two-sided game where one child places counters and the other must copy them as a reflection across a dividing line, checked with a real mirror. A mirror is placed along a line to test which digits and 3- or 4-digit numbers look the same in reflection, and to read reversed words.",
+  "tiling_no_gaps": "Children fill outline shapes using pattern blocks and then build their own composite tiles, tracing repeats to make continuous paths.",
+  "map_directions_routes": "A fair map with labelled picture icons is used to locate places, follow step-by-step turn instructions (left, right, lanes) and describe routes between spots. Children trace routes between places on a school sight map, count and compare path lengths, and describe turns like left and right to reach a spot.",
+  "euler_formula_solids": "Children build prisms and pyramids from paper nets and straws, then count faces, corners and edges of each solid and discover that F+V−E equals 2.",
+  "recognise_nets_of_solids": "Learners match flat cut-out nets to the correct solid and decide which nets fold into a given shape like a cube or pyramid.",
+  "classify_angles_right_acute_obtuse": "Children spot angles in pictures and objects, make a paper right-angle checker, then classify angles on dot grids and in letters as smaller, equal to or bigger than a right angle. A straw or paper fan is rotated around a fixed side, and the resulting angle is named by comparing the turn with a quarter, half or full turn.",
+  "rigidity_of_shapes": "By pushing straw models, learners see that triangles keep their shape while rectangles and squares change their angles into acute and obtuse ones.",
+  "circle_radius_diameter": "Children mark points equidistant from a centre, fold circular paper to compare creases, and find that all diameters are equal and the diameter is double the radius.",
+  "classify_2d_shapes_sides_angles": "Learners sort shapes by number of angles, relate sides to angles, and solve matchstick puzzles changing the number of triangles.",
+  "top_front_side_views": "Children compare drawings of the same object, like a brick, made from different viewpoints, and match each drawing to the view it shows.",
+  "rows_columns_position": "Objects are located in a classroom seating picture and in a 3x3 grid by naming the row and column, such as third desk in the first row.",
+  "count_equal_groups": "Uses pictures of trees and trays with identical arrangements so children count by grouping and multiplying small numbers rather than counting one by one.",
+  "count_money_patterns": "Children count play notes of 1, 2, 5 and 10 laid out in repeating rows, then arrange notes themselves to make totals up to about 183.",
+  "even_odd_20": "Coins are arranged in pairs; numbers that pair completely are called even and those with one left over odd, and children sort numbers 1–20 this way.",
+  "even_odd_100": "Children circle odd and box even numbers in lists up to 100, use the book's page numbers, and reason about the last digit to classify larger numbers like 78 or 415.",
+  "even_odd_alternate": "Children write consecutive numbers and label each even or odd to discover that even and odd numbers alternate and what numbers come before and after each type.",
+  "place_value_clues": "Children convert descriptions like sums of tens and ones, or phrases like 'ten more than a number', into written numerals.",
+  "form_order_3digit": "Learners build several 3-digit numbers from a small set of digits, then pick the smallest and largest and place them on a number line.",
+  "count_to_1000": "Using a large counting chart from 1 to 1100, children continue number sequences and fill in missing numbers around 1000.",
+  "regroup_place_value": "Children circle groups of ten among loose ones, tens and hundreds, then write the resulting number in a place-value table.",
+  "place_value_4digit": "Tokens representing thousands, hundreds, tens and ones are used to build numbers, write them in expanded form and name them in words.",
+  "compare_4digit": "Using < and > signs and a thousands-hundreds-tens-ones table, children compare pairs of numbers and arrange sets in increasing or decreasing order.",
+  "compare_fractions": "Using a fraction kit and a fraction chart, children see that sharing among more people gives smaller pieces, then fill in blanks comparing unit fractions like 1/5 vs 1/4 and 1/6 vs 1/8. Children reason that with equal parts, the fraction with more pieces is bigger, using chikki sharing and fraction kit pieces, then practise with < and > signs on fractions with denominators up to 10.",
+  "add_like_fractions": "A garden divided into fifths shows how repeated one-fifth parts add up to two-fifths, three-fifths and so on up to a whole, practised with sevenths and dosa toppings.",
+  "fraction_of_group": "Children find one-fourth of 8 objects by splitting the group into 4 equal parts, then find fractions of groups like 12 cookies or 16 sweets.",
+  "equivalent_fractions": "Repeated folding of paper shows that 1/3 equals 2/6 and 1/2 equals 2/4, and the fraction chart shows how many small pieces make a bigger piece. Using a fraction kit and shading grids, children break each equal part of a whole into smaller equal parts to see that the same shaded amount can be named by different fractions, then extend the pattern by multiplying numerator and denominator by the same number (up to 100).",
+  "measure_centimetre": "A metre scale is shown divided into 100 equal parts to introduce the centimetre, then children measure small objects and estimate whether things are less or more than 1 cm.",
+  "convert_metre_centimetre": "By comparing readings like 120 cm with 1 m 20 cm on a tape, children learn 1 m equals 100 cm and convert depths and heights between the two units, with numbers up to 800. A double number line scaled by 100 links metres to centimetres, followed by matching pairs of measures like 540 cm with 5 m 40 cm and comparing mixed-unit lengths.",
+  "perimeter_boundary": "Children colour the boundary of shapes on 1 cm dot grids and count the side lengths around them to find perimeter, then compare and estimate perimeters of everyday objects. ",
+  "add_money_3digit": "Children compute costs of fruits and vegetables using number lines and play money, then find totals and possible combinations for a given amount.",
+  "money_change_subtraction": "Children work out balances owed to shop customers by finding missing numbers in cost-paid-balance sets, using number lines or play money.",
+  "add_subtract_word_problems_3digit": "Mixed story situations about book pages, train passengers and library totals require choosing whether to add or subtract with 2- and 3-digit numbers, including quick strategies like subtracting 19 by taking away 20 and adding 1.",
+  "relate_grams_kilogram": "Uses packets of 500 g, 250 g and 100 g to show how many make 1000 g or 1 kg, expressing each as a fraction of a kilogram.",
+  "convert_grams_kilograms": "Packing and balance-scale tasks: finding how many 50 g, 100 g, 250 g or 500 g boxes fill 1 kg, and which pan tilts for weights up to a few kg. A double number line links kg and g with the ×1000 relationship, and learners fill missing values, then convert mixed quantities like kg-and-g amounts into grams and grams back into kg and g.",
+  "estimate_weights_range": "Children lift items, estimate weights from a few grams to hundreds of kilograms, and match objects to sensible weight ranges.",
+  "relate_millilitres_litres": "Filling a 1 litre bottle with 500 ml, 250 ml and 100 ml bottles shows how many of each make a litre, written as fractions of a litre.",
+  "convert_millilitres_litres": "Bottling and dosing-cup tasks: how many 50 ml to 500 ml bottles fill 1 litre, and how many small measures fill larger ones up to 1 l.",
+  "common_multiples": "Comparing the landing points of two animals with different jump sizes shows which numbers both touch, introducing common multiples. Uses number-line jumps of different sizes (e.g., 3 and 4, 3 and 6) to see which landing numbers are shared, then lists common multiples from times tables.",
+  "multiply_2digit_1digit": "Equal groups of petals, saplings and boxes are counted in rows and columns; the multiplier is split into tens and ones (e.g. 18 × 4 as 10 × 4 plus 8 × 4) and doubling is used as a strategy.",
+  "multiply_3digit_1digit": "Large groups like 125 × 8 are broken into 100s, 10s and 5s, and patterns show that multiplying by 10 or 100 multiplies the product accordingly.",
+  "long_division_one_digit": "Division is done by repeatedly subtracting easy chunks (tens, fives) of the divisor, keeping track of how many groups are taken out and what remains, including remainders. Builds division step by step by subtracting large groups of the divisor (partial quotients), then introduces remainders and the check N = D × Q + R.",
+  "addition_carrying_4digit": "Uses token bundles (thousands, hundreds, tens, ones) to show regrouping, then moves to column addition with carrying marks, alongside estimation first.",
+  "subtraction_borrowing_4digit": "Starts from a token model where a thousand or hundred is regrouped into smaller units, then shows the column method with borrowing and an estimate beforehand.",
+  "line_of_symmetry_folding": "Children fold paper, press colour or make cuts, then open it to see that the crease divides the pattern into two matching halves, introducing the line of symmetry.",
+  "predict_holes_unfolding": "Paper is folded once or twice and cut; children reason where the holes will appear and how many sides a cut shape will have when opened, using symmetry of folds.",
+  "count_lines_of_symmetry": "Common shapes are traced on a dot grid and checked by folding to count how many lines of symmetry each has. Children fold paper and cut out half or quarter of a letter along the fold to see which letters have vertical, horizontal or both lines of symmetry, then sort letters and digits by their symmetry lines.",
+  "tiling_patterns_extend": "Children count sides of traced shapes and find the repeating tile unit in patterns, extending them by sliding, flipping or rotating the tile.",
+  "leap_year_days": "Children compare calendars of two consecutive Februaries to see one has 29 days, then list leap years four years apart and find the total days in a leap year.",
+  "convert_12_24_hour": "A table pairs times like 1:00 PM with 13:00 hours, and children fill in missing entries, adding 12 to afternoon hours. A matching and fill-in table links morning and afternoon times written with a.m./p.m. to the same times written in 24-hour format, adding 12 to afternoon hours.",
+  "time_duration_minutes_hours": "Children add minutes to a start time to get the finish time on clock faces, and see that 60 minutes makes one hour through quarter and half-hour fractions. Children work out how long an activity lasted by counting forward from the start time to the end time, first with minutes only, then across hours, sharing their own mental strategies.",
+  "multiplication_grid_puzzle": "A multiplication matrix where children fill in factors and products so rows and columns match given totals.",
+  "multiply_by_10_tens": "Pictures of tens blocks show that multiplying by 10 gives tens, e.g. 5 × 10 = 5 tens = 50.",
+  "multiplication_tables_11_20_splitting": "Arrangements of pebbles are split into 10 and the leftover part, so 5 × 15 becomes 5 × 10 plus 5 × 5; doubling equal halves builds tables like times-14.",
+  "multiply_2digit_multiples_of_10": "Problems like 12 × 20 are solved by splitting into tens, e.g. 12 × 2 tens = 24 tens = 240, with several splitting strategies shown.",
+  "multiply_2digit_2digit": "An array is split into tens and ones and the four partial products are added, e.g. 15 × 14 = 100 + 40 + 50 + 20. Breaks each number into tens and ones, multiplies the parts separately (shown with grids and partial products), then adds the partial products.",
+  "division_3digit_remainders": "Long division by repeated subtraction of easy multiples of the divisor (10 times, then 1, 2...), leaving a remainder when it does not divide exactly.",
+  "multiply_divide_100_multiples": "Hundreds blocks show 11 × 100 as 11 hundreds = 1100, extending to 200s, 500s and patterns like 14 × 50 being a tenth of 14 × 500.",
+  "choose_survey_question": "Two possible questions are compared and children discuss which wording gives clear answers about a single favourite choice.",
+  "tally_count_responses": "Children tally 45 recorded responses using letter codes for each subject and count how many times each code appears.",
+  "make_frequency_table": "The counted responses are placed in a table with subjects and number of children, then used to find the most and least common choices.",
+  "compare_data_tables": "Sales of two items over three days are shown in tables; children add small totals (numbers up to about 20) and compare days to find highest sales. Children answer questions by comparing counts in a frequency table of hours spent on an activity, including comparing categories and checking true/false statements.",
+  "place_value_5digit": "Extends the place value chart with a ten-thousands column, using thousand-blocks and tokens to build numbers up to about 45,000 and name them in words.",
+  "compare_5digit": "Fills gaps in sequences that increase or decrease by a fixed step, and orders sets of 4- and 5-digit numbers using a number line.",
+  "rounding_4digit": "Uses a number-line picture of jumps to the neighbouring ten, hundred or thousand, then fills a table rounding 4-digit numbers.",
+  "word_problems_3digit_mult_div": "Multiplies speed by hours and divides group sizes by vehicle capacity to find how many vehicles are needed. Applies division to equal sharing, money and packing situations, including finding costs, quantities and remainders in real-life contexts.",
+  "expanded_form_place_value": "Breaks 3- to 5-digit numbers into thousands, hundreds, tens and ones in non-standard ways, and counts how many ₹10, ₹100, ₹500 notes or thousands fit in an amount.",
+  "improper_to_mixed": "Children count pieces like halves or fourths of parathas and place them on a number line divided into equal parts, seeing that groups of equal parts make wholes, e.g. 9 fourths equals 2 and a quarter.",
+  "compare_fractions_benchmarks": "Children judge whether each fraction is more or less than one whole or than half by comparing numerator with denominator, then use these benchmarks to decide which of two fractions is larger, with numbers up to about 20.",
+  "turns_full_half_quarter": "Children turn their own bodies and watch clock hands and a giant wheel to feel what a full, half and quarter turn mean, then combine quarter turns to see they equal half or full turns.",
+  "measure_turns_as_fractions": "Learners fold a paper circle into 8 or 6 and 12 equal parts, cut out sectors, and use these pieces with a straw to measure angles as unit fractions or sums of fractions of a turn.",
+  "clock_hands_as_turns": "The minute hand's movement in minutes (15, 30, 45, 60) is linked to the fraction of a full circle it sweeps, converting between minutes and turns.",
+  "clockwise_anticlockwise_direction": "Clock movement defines clockwise direction; learners tick the direction of quarter turns and track which way they face after turns of several right angles.",
+  "equalise_sums_swapping": "Two groups of numbers with different totals are shown; children swap pairs of numbers between groups, tracking how each swap changes both sums, until the totals match in the fewest moves.",
+  "fact_families_add_subtract": "From one given addition or subtraction sentence, children write the related family facts, and use addition to check subtraction answers.",
+  "consecutive_number_sums": "Tables of sums of 2, 3, 4 and 5 consecutive numbers reveal how each sum relates to the middle number, letting children compute sums of large consecutive runs without adding directly.",
+  "add_subtract_5digit": "Column addition and subtraction of large numbers (up to five digits) with regrouping, aligning digits by place value without labelling columns, applied to distances and money word problems.",
+  "complements_subtract_9_99": "A trick of adding 1 to both numbers shows how to find the number needed to reach 100, 1,000 or 10,000, and how subtracting 9 or 99 can be done by subtracting 10 or 100 and adjusting.",
+  "choose_length_units": "Children pick the right unit for everyday objects of different sizes, from small items measured in centimetres to tall structures measured in metres.",
+  "convert_kilometre_metre": "Walking measured 100 m and 200 m tracks builds a sense of long distance, then 1,000 m is named as 1 km, practised through race setups at regular intervals and a long train route table with subtraction of distances.",
+  "convert_millimetre_centimetre": "The scale's small marks show each centimetre split into ten equal millimetres; children measure short lengths and convert both ways, e.g. 4 cm 5 mm to 45 mm and 89 mm to 8 cm 9 mm.",
+  "convert_all_length_units": "Paired double number lines for each unit pair (×10, ×100, ×1,000) lead to conversion exercises with numbers up to about 40,000 between all four units.",
+  "add_subtract_lengths_mixed_units": "Worked examples show two strategies: column addition/subtraction keeping km, m (or m, cm) columns with carrying across units, or converting everything to one unit first; exercises use lengths up to a few thousand metres.",
+  "multiply_divide_lengths": "Multiplying a mixed length by breaking it into m and cm parts (e.g. 20 × 1 m 80 cm), and dividing a total length by a number of days or finding unit cost with a double number line.",
+  "multiply_2digit_powers_10": "Uses place-value tables to show digits shifting left and zeros being added when multiplying by 10, 100 and 1,000, with patterns of products to complete.",
+  "multiply_halving_doubling": "Shows butter packet arrangements where one factor is halved and the other doubled to get an easier product, then gives practice items using 5, 25 and similar numbers.",
+  "multiply_nearest_multiple": "Teaches adjusting to a nearby round multiple, adding or subtracting one extra group, with worked examples and practice products.",
+  "multiply_3digit_algorithm": "Builds from splitting by place value to a column algorithm with carrying, including 3-digit by 3-digit products, and asks children to check and fix errors in sample solutions.",
+  "estimate_products_rounding": "Rounds each factor to a nearby ten or hundred and matches products to approximate values without full calculation.",
+  "repeating_weave_patterns": "Children weave paper strips over and under according to written rules for each row, learning to read and extend repeating patterns.",
+  "tessellating_shapes": "By fitting cutouts of regular triangles, squares, pentagons, hexagons and octagons around a point, children see which shapes cover a surface without gaps.",
+  "classify_triangles_by_sides": "Folding and measuring triangles made from rhombus pieces shows which have two, three or no equal sides, introducing isosceles, equilateral and scalene triangles.",
+  "kites_parallelograms": "Measuring sides and angles of quadrilaterals built from triangle pieces teaches which pairs of sides are equal, distinguishing kites, parallelograms and rectangles.",
+  "painted_cube_faces": "A 27-cube solid painted on the outside is analysed to count how many small cubes have 3, 2, 1 or 0 painted faces, using positions like corners, edges and centre.",
+  "choose_weight_units": "Learners judge whether recorded weights of everyday household items are reasonable, checking that heavy things are in kilograms and light things in grams.",
+  "compare_weights_mixed_units": "Learners order fruit weights and use <, =, > signs by converting mixed units to a common unit before comparing.",
+  "convert_grams_milligrams": "Using 1 g = 1000 mg, a double number line and small mixed quantities, learners convert g-and-mg amounts fully into milligrams and compare them.",
+  "weight_word_problems_four_ops": "Word problems are solved by adding/subtracting kg and g parts separately with column methods or by converting everything to grams; multiplication and division split the kg and g parts or convert first.",
+  "litre_ml_convert_compare": "A double number line shows 1 l = 1000 ml; learners convert mixed l-and-ml quantities to ml and back, compare amounts with <, =, >, and add or subtract them in word problems.",
+  "division_facts": "Uses arrays of objects to show that one multiplication fact gives two related division facts, and states the relation Dividend = Divisor × Quotient.",
+  "divide_by_10_100_tens": "Explores patterns in quotients when dividing numbers like 1000, 2000, 4000 by 10, 100 and tens, using place value charts to see how digits shift.",
+  "mental_division_splitting": "Teaches splitting the dividend into convenient parts (e.g., 1200 + 48) or using repeated halving for divisors like 4 and 8, then adding the partial quotients.",
+  "long_division_place_value": "Divides hundreds, tens and ones column by column, regrouping into smaller places and writing zeros in the quotient where a place cannot be divided.",
+  "rotational_symmetry_order": "Using a paper pinwheel marked with a dot, children rotate it by quarter, half, three-quarter and full turns to see when it looks the same, then test letters and numbers the same way.",
+  "classify_symmetry_types": "Children examine given patterns, decide whether they look the same after a half or quarter turn, whether they have reflection symmetry, and sort designs into the three symmetry categories.",
+  "area_tiling_unit_squares": "",
+  "compare_area_perimeter": "",
+  "area_rectangle_formula": "",
+  "area_perimeter_word_problems": "",
+  "seconds_as_unit": "Race timings show that 1 minute equals 60 seconds, and children estimate and verify which everyday activities take seconds versus minutes, then count how many actions fit in a minute.",
+  "read_draw_seconds_hand": "Children read the position of the seconds hand to state how many seconds an activity took, and draw the seconds hand at the correct mark for a given number of seconds.",
+  "convert_hours_minutes_seconds": "Double number lines scaled by 60 are used to change hours to minutes and minutes to seconds, and to break totals like 220 minutes back into hours and minutes.",
+  "add_subtract_durations_start_end": "Word problems ask children to add a duration to a start time or subtract it from an end time, solved orally rather than with column algorithms.",
+  "factors_arrays": "Builds rectangular arrays for numbers like 12 and 15, reading each row as a multiplication fact so every factor pair is listed.",
+  "prime_numbers": "After making arrays, children notice numbers such as 13 and 37 have only one array, so their only factors are 1 and the number itself.",
+  "common_factors": "Checks which equal jump sizes can land exactly on both numbers on a number line, then lists the shared factors.",
+  "divisibility_2_5_10": "Sorts two-digit numbers up to 95 into groups by whether they are divisible by 2, 5, 10, or several of these.",
+  "cardinal_directions": "Children face the rising sun to work out east, then name the other directions (west, north, south) relative to their body.",
+  "object_directions_nsew": "Using simple picture maps with a direction arrow, children state which direction a tent, room or landmark lies relative to another, following written clues.",
+  "metro_map_routes": "Children read a metro map with coloured lines and symbols, trace possible routes between two stations and compare the number of stations on each route.",
+  "path_distance_direction": "On a 1 cm grid, children describe an ant's path as a sequence of moves, each with a small distance (up to a few cm) and a direction, and compare route lengths.",
+  "ordered_pairs_grid": "Children learn that a position is written as a pair of numbers by moving east along columns first, then north along rows, then read and write positions like (4,1) on a zoo map with numbers up to 12.",
+  "read_pictographs_scale": "One icon stands for several items (like 5 toys or 3 vehicles), so children multiply the number of icons by the scale to find totals and differences between categories.",
+  "read_bar_graphs": "Time spent on daily activities is shown first with icons (1 icon = 1 hour) and then as a vertical bar graph, and children compare bar heights to answer who spent more or fewer hours.",
+  "bar_graph_multiply_word_problem": "A bar graph of food wastage in kilograms over weekdays is read to find highest, lowest and total amounts, then multiplied by a rate (1 kg feeds 3 children) to find how many could be fed."
+ },
+ "skills": {
+  "number_names_to_99": {
+   "en": "Read and write number names up to 99",
+   "level": 3,
+   "needs": [
+    "number_recognition",
+    "place_value_tens_ones"
+   ],
+   "mr": "99 पर्यंतच्या संख्या अक्षरात वाचणे आणि लिहिणे",
+   "hi": "99 तक संख्याओं का नाम पढ़ना और लिखना"
+  },
+  "sorting_objects": {
+   "en": "Sort objects into two groups",
+   "level": 3,
+   "needs": [],
+   "mr": "वस्तूंचे दोन गटांत वर्गीकरण करणे",
+   "hi": "वस्तुओं को दो समूहों में छाँटना"
+  },
+  "identify_solids": {
+   "en": "Identify cube, cuboid, cone, cylinder, sphere in objects",
+   "level": 3,
+   "needs": [],
+   "mr": "वस्तूंमधील घन, घनाभ, शंकू, वृत्तचिती आणि गोल ओळखणे",
+   "hi": "वस्तुओं में घन, घनाभ, शंकु, बेलन और गोले की पहचान करना"
+  },
+  "count_shapes_in_model": {
+   "en": "Count shapes used in a model",
+   "level": 3,
+   "needs": [
+    "identify_solids",
+    "counting_objects"
+   ],
+   "mr": "मॉडेलमध्ये वापरलेल्या आकारांची संख्या मोजणे",
+   "hi": "मॉडल में प्रयुक्त आकृतियों की संख्या गिनना"
+  },
+  "position_words_shapes": {
+   "en": "Describe position of shapes: between, on top, under",
+   "level": 3,
+   "needs": [
+    "identify_solids"
+   ],
+   "mr": "आकारांची स्थिती सांगणे: मध्ये, वर, खाली",
+   "hi": "आकृतियों की स्थिति बताना: बीच में, ऊपर, नीचे"
+  },
+  "faces_edges_corners": {
+   "en": "Identify faces, edges and corners of solids",
+   "level": 3,
+   "needs": [
+    "identify_solids"
+   ],
+   "mr": "घनाकृती वस्तूंचे पृष्ठ, कडा आणि कोपरे ओळखणे",
+   "hi": "ठोस आकृतियों के फलक, किनारे और शीर्षों की पहचान करना"
+  },
+  "opposite_faces_die": {
+   "en": "Find opposite faces on a die",
+   "level": 3,
+   "needs": [
+    "identify_solids",
+    "addition_within_20"
+   ],
+   "mr": "फाश्यावरचे विरुद्ध पृष्ठ शोधणे",
+   "hi": "पासे के विपरीत फलकों को खोजना"
+  },
+  "join_cubes_build_shapes": {
+   "en": "Join small cubes to make new shapes",
+   "level": 3,
+   "needs": [
+    "identify_solids",
+    "count_shapes_in_model"
+   ],
+   "mr": "लहान घन जोडून नवीन आकार तयार करणे",
+   "hi": "छोटे घनों को जोड़कर नई आकृतियाँ बनाना"
+  },
+  "pairs_total_100": {
+   "en": "Make pairs of numbers that total 100",
+   "level": 3,
+   "needs": [
+    "place_value_tens_ones",
+    "addition_within_20"
+   ],
+   "mr": "100 पूरक संख्या",
+   "hi": "100 बनाने वाली संख्याएँ"
+  },
+  "numbers_to_200": {
+   "en": "Read and write numbers 100 to 150",
+   "level": 3,
+   "needs": [
+    "number_recognition",
+    "place_value_tens_ones"
+   ],
+   "mr": "100 ते 150 पर्यंतच्या संख्यांचे वाचन व लेखन",
+   "hi": "100 से 150 तक की संख्याएँ"
+  },
+  "number_line_to_200": {
+   "en": "Locate numbers on a number line and skip count",
+   "level": 3,
+   "needs": [
+    "skip_counting_2_5_10",
+    "numbers_to_200"
+   ],
+   "mr": "संख्यारेषेवर संख्या ओळखणे व पुढची संख्या मोजणे",
+   "hi": "संख्या रेखा और कूदकर गिनती"
+  },
+  "missing_addend_within_20": {
+   "en": "Find missing addend to make 9, 10 or 20",
+   "level": 3,
+   "needs": [
+    "addition_within_20",
+    "subtraction_within_20"
+   ],
+   "mr": "9, 10 किंवा 20 करण्यासाठी गाळलेली संख्या शोधणे",
+   "hi": "9, 10 या 20 बनाने के लिए लुप्त संख्या ज्ञात करना"
+  },
+  "add_subtract_2digit_jumps": {
+   "en": "Add and subtract two-digit numbers using jumps",
+   "level": 3,
+   "needs": [
+    "place_value_tens_ones",
+    "subtraction_without_borrowing"
+   ],
+   "mr": "उड्या मारून दोन अंकी संख्यांची बेरीज आणि वजाबाकी करणे",
+   "hi": "छलांग विधि से दो अंकों की संख्याओं का जोड़ और घटाव"
+  },
+  "skip_counting_5_6_9_10": {
+   "en": "Skip count forward and backward by 5, 6, 9 and 10",
+   "level": 3,
+   "needs": [
+    "skip_counting_2_5_10",
+    "multiplication_tables_to_10"
+   ],
+   "mr": "5, 6, 9 आणि 10 च्या पटीत पुढे आणि मागे मोजणे",
+   "hi": "5, 6, 9 और 10 की छलांग द्वारा आगे और पीछे की गिनती"
+  },
+  "number_grid_2digit_moves": {
+   "en": "Move on a number grid by adding two-digit numbers",
+   "level": 3,
+   "needs": [
+    "place_value_tens_ones",
+    "comparing_numbers"
+   ],
+   "mr": "दोन अंकी संख्यांची बेरीज करून संख्या ग्रीडवर हालचाल करणे",
+   "hi": "दो अंकों की संख्याओं को जोड़कर संख्या ग्रिड पर आगे बढ़ना"
+  },
+  "addition_carrying_2digit": {
+   "en": "Add two-digit numbers with carrying up to 150",
+   "level": 3,
+   "needs": [
+    "place_value_tens_ones",
+    "addition_within_20"
+   ],
+   "mr": "150 पर्यंतच्या दोन अंकी संख्यांची हातचा घेऊन बेरीज करणे",
+   "hi": "150 तक दो अंकों की संख्याओं का हासिल वाला जोड़"
+  },
+  "subtract_from_100_estimate": {
+   "en": "Subtract from 100 and compare estimates",
+   "level": 3,
+   "needs": [
+    "pairs_total_100",
+    "subtraction_borrowing_2_digit"
+   ],
+   "mr": "100 मधून वजा करणे आणि अंदाजे तुलना करणे",
+   "hi": "100 में से घटाना और अनुमानित तुलना करना"
+  },
+  "curved_straight_shapes": {
+   "en": "Name shapes made of curved and straight lines",
+   "level": 3,
+   "needs": [
+    "count_shapes_in_model",
+    "sorting_objects"
+   ],
+   "mr": "वक्र आणि सरळ रेषांनी बनलेले आकार ओळखणे",
+   "hi": "वक्र और सीधी रेखाओं से बनी आकृतियों के नाम बताना"
+  },
+  "rectangle_properties": {
+   "en": "Describe properties of rectangles",
+   "level": 3,
+   "needs": [
+    "faces_edges_corners"
+   ],
+   "mr": "आयताचे गुणधर्म सांगणे",
+   "hi": "आयत के गुणों का वर्णन करना"
+  },
+  "square_vs_rectangle": {
+   "en": "Distinguish squares from rectangles",
+   "level": 3,
+   "needs": [
+    "rectangle_properties"
+   ],
+   "mr": "चौरस आणि आयत यातील फरक ओळखणे",
+   "hi": "वर्ग और आयत के बीच अंतर करना"
+  },
+  "right_angle_comparison": {
+   "en": "Recognise square corners (right angles)",
+   "level": 3,
+   "needs": [
+    "rectangle_properties"
+   ],
+   "mr": "काटकोन ओळखणे",
+   "hi": "समकोण को पहचानना"
+  },
+  "triangle_circle_properties": {
+   "en": "Describe triangles and circles",
+   "level": 3,
+   "needs": [
+    "faces_edges_corners"
+   ],
+   "mr": "त्रिकोण आणि वर्तुळाचे गुणधर्म सांगणे",
+   "hi": "त्रिभुज और वृत्त के गुणों का वर्णन करना"
+  },
+  "count_tens_beyond_200": {
+   "en": "Count and read numbers up to 300 by grouping tens",
+   "level": 3,
+   "needs": [
+    "counting_objects",
+    "place_value_tens_ones",
+    "numbers_to_200"
+   ],
+   "mr": "दशकांच्या गटाने 300 पर्यंतच्या संख्या मोजणे व वाचणे",
+   "hi": "दहाई के समूहों द्वारा 300 तक की संख्याओं की गिनती और पढ़ना"
+  },
+  "missing_numbers_200_400": {
+   "en": "Fill in missing numbers between 200 and 400",
+   "level": 3,
+   "needs": [
+    "count_tens_beyond_200",
+    "numbers_to_200"
+   ],
+   "mr": "200 ते 400 मधील गाळलेल्या संख्या भरणे",
+   "hi": "200 से 400 के बीच छूटी हुई संख्याएँ भरना"
+  },
+  "place_value_3digit": {
+   "en": "Write 3-digit numbers as hundreds, tens and ones",
+   "level": 3,
+   "needs": [
+    "place_value_tens_ones",
+    "numbers_to_200"
+   ],
+   "mr": "3-अंकी संख्या शतक, दशक आणि एकक मध्ये लिहिणे",
+   "hi": "3-अंकीय संख्याओं को सैकड़ा, दहाई और इकाई में लिखना"
+  },
+  "number_line_3digit": {
+   "en": "Locate 3-digit numbers on a number line",
+   "level": 3,
+   "needs": [
+    "number_line_to_200",
+    "place_value_3digit"
+   ],
+   "mr": "संख्यारेषेवर 3-अंकी संख्या दर्शवणे",
+   "hi": "संख्या रेखा पर 3-अंकीय संख्याओं को दर्शाना"
+  },
+  "comparing_3digit_numbers": {
+   "en": "Compare 3-digit numbers using greater than and less than signs",
+   "level": 3,
+   "needs": [
+    "comparing_numbers",
+    "place_value_3digit"
+   ],
+   "mr": "मोठे आणि लहान चिन्हांचा वापर करून 3-अंकी संख्यांची तुलना करणे",
+   "hi": "बड़ी और छोटी चिह्नों का उपयोग करके 3-अंकीय संख्याओं की तुलना करना"
+  },
+  "multiply_tens_by_5": {
+   "en": "Multiply larger numbers by 5 using tens",
+   "level": 3,
+   "needs": [
+    "multiplication_tables_to_10",
+    "place_value_tens_ones",
+    "multiplication_concept"
+   ],
+   "mr": "10 च्या पटीतील संख्येला 5 ने गुणणे",
+   "hi": "दहाई संख्याओं को 5 से गुणा करना"
+  },
+  "division_repeated_subtraction": {
+   "en": "Divide by repeated subtraction with bigger numbers",
+   "level": 3,
+   "needs": [
+    "division_concept",
+    "subtraction_borrowing_2_digit"
+   ],
+   "mr": "मोठ्या संख्यांचा पुन्हा पुन्हा वजाबाकी करून भागाकार",
+   "hi": "बड़ी संख्याओं का बार-बार घटाकर भाग करना"
+  },
+  "half_of_whole": {
+   "en": "Understand one half of a whole",
+   "level": 3,
+   "needs": [
+    "fraction_concept"
+   ],
+   "mr": "पूर्ण वस्तूचा अर्धा भाग समजून घेणे",
+   "hi": "एक पूरी वस्तु का आधा हिस्सा समझना"
+  },
+  "half_double_numbers": {
+   "en": "Relate half and double of numbers up to about 17",
+   "level": 3,
+   "needs": [
+    "addition_within_20"
+   ],
+   "mr": "17 पर्यंतच्या संख्यांचा अर्धा आणि दुप्पट संबंध ओळखणे",
+   "hi": "17 तक की संख्याओं के आधे और दुगुने के बीच संबंध बताना"
+  },
+  "half_double_clues": {
+   "en": "Find a number from half and double clues",
+   "level": 3,
+   "needs": [
+    "half_double_numbers",
+    "comparing_numbers"
+   ],
+   "mr": "अर्धा आणि दुप्पट संकेतावरून संख्या शोधणे",
+   "hi": "आधे और दुगुने के संकेतों से संख्या ज्ञात करना"
+  },
+  "quarter_of_whole": {
+   "en": "Understand one quarter of a whole",
+   "level": 3,
+   "needs": [
+    "fraction_concept"
+   ],
+   "mr": "पूर्ण वस्तूचा पाव भाग समजून घेणे",
+   "hi": "एक पूरी वस्तु का एक चौथाई हिस्सा समझना"
+  },
+  "half_quarter_threequarters": {
+   "en": "Distinguish half, quarter and three-quarters",
+   "level": 3,
+   "needs": [
+    "half_of_whole",
+    "quarter_of_whole"
+   ],
+   "mr": "अर्धा, पाव आणि पाऊण भाग यातील फरक ओळखणे",
+   "hi": "आधा, चौथाई और तीन-चौथाई के बीच अंतर करना"
+  },
+  "neighbouring_hundreds_tens": {
+   "en": "Name neighbouring hundreds, fifties and tens of a number",
+   "level": 3,
+   "needs": [
+    "place_value_3digit",
+    "number_line_3digit"
+   ],
+   "mr": "शेकडा, दशक आणि दशक संख्या",
+   "hi": "पड़ोसी सैकड़ा, दहाई और दहाई संख्या"
+  },
+  "number_sentences_3digit": {
+   "en": "Write numbers as different number sentences",
+   "level": 3,
+   "needs": [
+    "place_value_3digit",
+    "add_subtract_2digit_jumps"
+   ],
+   "mr": "संख्यांचे विस्तारित रूप",
+   "hi": "संख्याओं का विस्तारित रूप"
+  },
+  "bhutasankhya_word_numerals": {
+   "en": "Read word numerals (Bhutasankhya)",
+   "level": 3,
+   "needs": [
+    "number_names_to_99",
+    "number_recognition"
+   ],
+   "mr": "भूतसंख्या",
+   "hi": "शब्द संख्याएँ"
+  },
+  "compare_lengths_body_parts": {
+   "en": "Compare lengths using body parts",
+   "level": 3,
+   "needs": [],
+   "mr": "शरीराच्या अवयवांच्या साहाय्याने लांबीची तुलना",
+   "hi": "शरीर के अंगों द्वारा लंबाई की तुलना"
+  },
+  "compare_lengths_indirect": {
+   "en": "Compare lengths without placing side by side",
+   "level": 3,
+   "needs": [
+    "compare_lengths_body_parts"
+   ],
+   "mr": "एकमेकांसमोर न ठेवता लांबीची तुलना",
+   "hi": "बिना पास रखे लंबाई की तुलना"
+  },
+  "measure_metre_standard": {
+   "en": "Measure with a metre as standard unit",
+   "level": 3,
+   "needs": [
+    "half_of_whole",
+    "quarter_of_whole"
+   ],
+   "mr": "मीटर या प्रमाणिक एककाचा वापर करून मोजमाप",
+   "hi": "मानक इकाई मीटर से मापन"
+  },
+  "estimate_lengths_metre": {
+   "en": "Estimate and verify lengths up to a metre",
+   "level": 3,
+   "needs": [
+    "measure_metre_standard"
+   ],
+   "mr": "1 मीटरपर्यंतच्या लांबीचा अंदाज लावणे व पडताळणे",
+   "hi": "1 मीटर तक की लंबाई का अनुमान और सत्यापन"
+  },
+  "compare_capacity_more_less": {
+   "en": "Compare capacities of different vessels",
+   "level": 3,
+   "needs": [],
+   "mr": "धारितेची तुलना (जास्त-कमी)",
+   "hi": "धारिता की तुलना (अधिक-कम)"
+  },
+  "measure_capacity_units": {
+   "en": "Measure capacity by counting smaller units",
+   "level": 3,
+   "needs": [
+    "counting_objects",
+    "compare_capacity_more_less"
+   ],
+   "mr": "लहान एककांद्वारे धारिता मोजणे",
+   "hi": "छोटी इकाइयों द्वारा धारिता मापना"
+  },
+  "compare_capacity_litre_fractions": {
+   "en": "Compare volumes to 1 litre and its fractions",
+   "level": 3,
+   "needs": [
+    "half_quarter_threequarters",
+    "measure_capacity_units"
+   ],
+   "mr": "1 लिटर व त्याच्या अपूर्णांकांशी धारितेची तुलना",
+   "hi": "1 लीटर और उसके भिन्नों से धारिता की तुलना"
+  },
+  "compare_weight_feel": {
+   "en": "Compare weights of objects by feel",
+   "level": 3,
+   "needs": [],
+   "mr": "वजनाची तुलना (स्पर्शानुभव)",
+   "hi": "वस्तुओं के भार की तुलना (अनुभव द्वारा)"
+  },
+  "weigh_informal_units": {
+   "en": "Weigh objects with informal units",
+   "level": 3,
+   "needs": [
+    "counting_objects",
+    "compare_weight_feel"
+   ],
+   "mr": "अनौपचारिक एककांद्वारे वजन करणे",
+   "hi": "गैर-मानक इकाइयों से भार मापना"
+  },
+  "estimate_weight_kg": {
+   "en": "Estimate weights around 1 kilogram",
+   "level": 3,
+   "needs": [
+    "weigh_informal_units",
+    "half_quarter_threequarters"
+   ],
+   "mr": "1 किलोग्रॅमच्या आसपासच्या वजनाचा अंदाज लावणे",
+   "hi": "1 किलोग्राम के आसपास भार का अनुमान लगाना"
+  },
+  "heavier_ball_pan_balance": {
+   "en": "Identify heavier ball using a pan-balance",
+   "level": 3,
+   "needs": [
+    "compare_weight_feel"
+   ],
+   "mr": "तराजू वापरून जड चेंडू ओळखणे",
+   "hi": "तराजू का उपयोग करके भारी गेंद की पहचान करना"
+  },
+  "addition_carrying_3digit": {
+   "en": "Add 3-digit numbers with regrouping",
+   "level": 3,
+   "needs": [
+    "place_value_3digit",
+    "addition_carrying_2digit"
+   ],
+   "mr": "3-अंकी संख्यांची हातच्याची बेरीज",
+   "hi": "3-अंकीय संख्याओं का हासिल वाला जोड़"
+  },
+  "subtraction_borrowing_3digit": {
+   "en": "Subtract 3-digit numbers with borrowing",
+   "level": 3,
+   "needs": [
+    "place_value_3digit",
+    "subtraction_borrowing_2_digit"
+   ],
+   "mr": "3-अंकी संख्यांची हातच्याची वजाबाकी",
+   "hi": "3-अंकीय संख्याओं का उधार वाला घटाव"
+  },
+  "add_subtract_grid_3digit": {
+   "en": "Add and subtract using a number grid",
+   "level": 3,
+   "needs": [
+    "number_grid_2digit_moves",
+    "place_value_3digit"
+   ],
+   "mr": "संख्या ग्रीड वापरून बेरीज आणि वजाबाकी",
+   "hi": "संख्या ग्रिड का उपयोग करके जोड़ और घटाव"
+  },
+  "money_denominations": {
+   "en": "Understand money values and denominations",
+   "level": 3,
+   "needs": [
+    "place_value_tens_ones"
+   ],
+   "mr": "नाणी आणि नोटांची ओळख",
+   "hi": "मुद्रा और उसके मूल्य"
+  },
+  "money_word_problems_3digit": {
+   "en": "Solve money word problems with addition and subtraction",
+   "level": 3,
+   "needs": [
+    "addition_carrying_3digit",
+    "subtraction_borrowing_3digit"
+   ],
+   "mr": "पैशांवरील 3-अंकी शाब्दिक उदाहरणे",
+   "hi": "रुपयों से संबंधित 3-अंकीय इबारती प्रश्न"
+  },
+  "round_estimate_hundreds": {
+   "en": "Estimate sums and differences to nearest hundred",
+   "level": 3,
+   "needs": [
+    "place_value_3digit",
+    "neighbouring_hundreds_tens"
+   ],
+   "mr": "जवळच्या 100 पर्यंत अंदाजे बेरीज आणि वजाबाकी",
+   "hi": "निकटतम सौ तक अनुमानित जोड़ और घटाव"
+  },
+  "calendar_month_grid": {
+   "en": "Read and complete a monthly calendar",
+   "level": 3,
+   "needs": [
+    "number_recognition",
+    "counting_objects"
+   ],
+   "mr": "मासिक कॅलेंडर वाचणे आणि पूर्ण करणे",
+   "hi": "मासिक कैलेंडर पढ़ना और पूरा करना"
+  },
+  "months_days_weeks_year": {
+   "en": "Compare months, days and weeks in a year",
+   "level": 3,
+   "needs": [
+    "calendar_month_grid"
+   ],
+   "mr": "वर्षातील महिने, दिवस आणि आठवड्यांची तुलना करणे",
+   "hi": "वर्ष के महीनों, दिनों और सप्ताहों की तुलना करना"
+  },
+  "age_from_birthdate": {
+   "en": "Calculate ages from dates of birth",
+   "level": 3,
+   "needs": [
+    "calendar_month_grid",
+    "subtraction_borrowing_2_digit"
+   ],
+   "mr": "जन्मदिनांकावरून वय काढणे",
+   "hi": "जन्म तिथि से आयु की गणना करना"
+  },
+  "date_format_day_month_year": {
+   "en": "Read and write dates in day/month/year form",
+   "level": 3,
+   "needs": [
+    "calendar_month_grid",
+    "number_recognition"
+   ],
+   "mr": "दिनांक दिवस/महिना/वर्ष स्वरूपात वाचणे आणि लिहिणे",
+   "hi": "दिनांक को दिन/माह/वर्ष प्रारूप में पढ़ना और लिखना"
+  },
+  "time_quarter_half_hours": {
+   "en": "Tell time to quarter and half hours",
+   "level": 3,
+   "needs": [
+    "half_of_whole",
+    "quarter_of_whole"
+   ],
+   "mr": "पाऊण आणि अर्धा तास वेळ सांगणे",
+   "hi": "सवा, पौने और आधे घंटे का समय बताना"
+  },
+  "estimate_durations": {
+   "en": "Estimate durations in minutes, hours, days, weeks and months",
+   "level": 3,
+   "needs": [
+    "time_quarter_half_hours",
+    "months_days_weeks_year"
+   ],
+   "mr": "मिनिटे, तास, दिवस, आठवडे आणि महिने यांचा अंदाजे कालावधी काढणे",
+   "hi": "मिनट, घंटे, दिन, सप्ताह और महीनों की अवधि का अनुमान लगाना"
+  },
+  "mirror_image_reflection": {
+   "en": "Find mirror images of arrangements",
+   "level": 3,
+   "needs": [],
+   "mr": "आरशातील प्रतिमा",
+   "hi": "दर्पण प्रतिबिंब"
+  },
+  "tiling_no_gaps": {
+   "en": "Recognise tiling without gaps or overlaps",
+   "level": 3,
+   "needs": [
+    "right_angle_comparison"
+   ],
+   "mr": "टाईलिंग",
+   "hi": "टाइलिंग"
+  },
+  "map_directions_routes": {
+   "en": "Read a simple map and follow directions",
+   "level": 3,
+   "needs": [
+    "position_words_shapes"
+   ],
+   "mr": "नकाशा आणि दिशा",
+   "hi": "मानचित्र और दिशाएं"
+  },
+  "euler_formula_solids": {
+   "en": "Identify 3D shapes and their parts",
+   "level": 4,
+   "needs": [
+    "faces_edges_corners",
+    "identify_solids"
+   ],
+   "mr": "त्रिमितीय आकार आणि त्यांचे भाग ओळखणे",
+   "hi": "3D आकृतियों और उनके भागों की पहचान"
+  },
+  "recognise_nets_of_solids": {
+   "en": "Recognise nets of solids",
+   "level": 4,
+   "needs": [
+    "faces_edges_corners",
+    "identify_solids"
+   ],
+   "mr": "घनाकृतींची जाळी ओळखणे",
+   "hi": "ठोस आकृतियों के जाल की पहचान"
+  },
+  "classify_angles_right_acute_obtuse": {
+   "en": "Identify angles as right, acute or obtuse",
+   "level": 4,
+   "needs": [
+    "right_angle_comparison"
+   ],
+   "mr": "काटकोन, लघुकोन आणि विस्तृतकोन ओळखणे",
+   "hi": "समकोण, न्यूनकोण और अधिककोण की पहचान"
+  },
+  "rigidity_of_shapes": {
+   "en": "Understand rigidity of shapes",
+   "level": 4,
+   "needs": [
+    "right_angle_comparison",
+    "rectangle_properties"
+   ],
+   "mr": "आकारांची दृढता समजून घेणे",
+   "hi": "आकृतियों की दृढ़ता को समझना"
+  },
+  "circle_radius_diameter": {
+   "en": "Learn parts of a circle",
+   "level": 4,
+   "needs": [
+    "triangle_circle_properties"
+   ],
+   "mr": "वर्तुळाचे भाग शिकणे",
+   "hi": "वृत्त के भागों को सीखना"
+  },
+  "classify_2d_shapes_sides_angles": {
+   "en": "Count and classify 2D shapes by sides and angles",
+   "level": 4,
+   "needs": [
+    "right_angle_comparison",
+    "count_shapes_in_model"
+   ],
+   "mr": "द्विमितीय आकारांची बाजू व कोन मोजून त्यांचे वर्गीकरण करणे",
+   "hi": "भुजाओं और कोणों के आधार पर 2D आकृतियों का वर्गीकरण"
+  },
+  "top_front_side_views": {
+   "en": "Identify top, front and side views of objects",
+   "level": 4,
+   "needs": [
+    "faces_edges_corners",
+    "mirror_image_reflection"
+   ],
+   "mr": "वस्तूंचे वरून, समोरून आणि बाजूने दिसणारे रूप",
+   "hi": "वस्तुओं के ऊपर, सामने और पार्श्व दृश्य"
+  },
+  "rows_columns_position": {
+   "en": "Describe position using rows and columns",
+   "level": 4,
+   "needs": [
+    "position_words_shapes"
+   ],
+   "mr": "ओळी आणि स्तंभ वापरून स्थान सांगणे",
+   "hi": "पंक्तियों और स्तंभों का उपयोग करके स्थिति बताना"
+  },
+  "count_equal_groups": {
+   "en": "Count objects in equal groups",
+   "level": 4,
+   "needs": [
+    "counting_objects",
+    "multiplication_concept"
+   ],
+   "mr": "समान गटांतील वस्तू मोजणे",
+   "hi": "समान समूहों में वस्तुओं की गिनती"
+  },
+  "count_money_patterns": {
+   "en": "Count money arranged in patterns",
+   "level": 4,
+   "needs": [
+    "money_denominations",
+    "addition_carrying_2digit"
+   ],
+   "mr": "नमुन्यात मांडलेल्या पैशांची मोजणी",
+   "hi": "पैटर्न में व्यवस्थित पैसों की गिनती"
+  },
+  "even_odd_20": {
+   "en": "Identify even and odd numbers up to 20",
+   "level": 4,
+   "needs": [
+    "counting_objects",
+    "skip_counting_2_5_10"
+   ],
+   "mr": "20 पर्यंतच्या सम आणि विषम संख्या ओळखणे",
+   "hi": "20 तक सम और विषम संख्याओं की पहचान"
+  },
+  "even_odd_100": {
+   "en": "Identify even and odd numbers up to 100",
+   "level": 4,
+   "needs": [
+    "even_odd_20",
+    "number_recognition"
+   ],
+   "mr": "100 पर्यंतच्या सम आणि विषम संख्या ओळखणे",
+   "hi": "100 तक सम और विषम संख्याओं की पहचान"
+  },
+  "even_odd_alternate": {
+   "en": "Recognise patterns in consecutive even and odd numbers",
+   "level": 4,
+   "needs": [
+    "even_odd_100"
+   ],
+   "mr": "क्रमिक सम आणि विषम संख्यांमधील नमुने ओळखणे",
+   "hi": "क्रमिक सम और विषम संख्याओं में पैटर्न की पहचान"
+  },
+  "place_value_clues": {
+   "en": "Write numbers from place-value clues",
+   "level": 4,
+   "needs": [
+    "place_value_3digit",
+    "number_sentences_3digit"
+   ],
+   "mr": "स्थानिक किमतीवरून संख्या लिहिणे",
+   "hi": "स्थानीय मान के संकेतों से संख्या लिखना"
+  },
+  "form_order_3digit": {
+   "en": "Make and order 3-digit numbers from given digits",
+   "level": 4,
+   "needs": [
+    "place_value_3digit",
+    "comparing_3digit_numbers"
+   ],
+   "mr": "3-अंकी संख्या तयार करणे व क्रम लावणे",
+   "hi": "3-अंकों वाली संख्याएं बनाना और क्रमबद्ध करना"
+  },
+  "count_to_1000": {
+   "en": "Count forward and backward to and past 1000",
+   "level": 4,
+   "needs": [
+    "count_tens_beyond_200",
+    "missing_numbers_200_400"
+   ],
+   "mr": "1000 पर्यंत व त्यापुढील पुढची व मागची मोजणी",
+   "hi": "1000 तक और उससे आगे आगे और पीछे की गिनती"
+  },
+  "regroup_place_value": {
+   "en": "Regroup ones, tens and hundreds into a number",
+   "level": 4,
+   "needs": [
+    "place_value_3digit",
+    "count_tens_beyond_200"
+   ],
+   "mr": "एकक, दशक व शतक यांचे पुनर्गट करून संख्या तयार करणे",
+   "hi": "इकाई, दहाई और सैकड़ा का पुनर्गठन कर संख्या बनाना"
+  },
+  "place_value_4digit": {
+   "en": "Read and write 4-digit numbers with place value",
+   "level": 4,
+   "needs": [
+    "place_value_3digit",
+    "number_names_to_99"
+   ],
+   "mr": "4-अंकी संख्यांचे वाचन व लेखन",
+   "hi": "4-अंकों वाली संख्याओं का स्थानीय मान और लेखन"
+  },
+  "compare_4digit": {
+   "en": "Compare and order numbers up to 4 digits",
+   "level": 4,
+   "needs": [
+    "comparing_3digit_numbers",
+    "place_value_4digit"
+   ],
+   "mr": "4-अंकी संख्यांची तुलना व क्रम लावणे",
+   "hi": "4-अंकों वाली संख्याओं की तुलना और क्रमबद्ध करना"
+  },
+  "fraction_of_group": {
+   "en": "Find a fraction of a group of objects",
+   "level": 4,
+   "needs": [
+    "fraction_concept",
+    "division_concept"
+   ],
+   "mr": "वस्तूंच्या गटाचा अपूर्णांक शोधणे",
+   "hi": "वस्तुओं के समूह का भिन्न ज्ञात करना"
+  },
+  "measure_centimetre": {
+   "en": "Measure small objects in centimetres",
+   "level": 4,
+   "needs": [
+    "measure_metre_standard"
+   ],
+   "mr": "सेंटिमीटरमध्ये मोजमाप",
+   "hi": "सेंटीमीटर में मापन"
+  },
+  "convert_metre_centimetre": {
+   "en": "Convert between metres and centimetres",
+   "level": 4,
+   "needs": [
+    "measure_metre_standard",
+    "measure_centimetre"
+   ],
+   "mr": "मीटर आणि सेंटिमीटरमधील रूपांतर",
+   "hi": "मीटर और सेंटीमीटर में परिवर्तन"
+  },
+  "perimeter_boundary": {
+   "en": "Find perimeter as boundary length",
+   "level": 4,
+   "needs": [
+    "measure_centimetre",
+    "addition_carrying_2digit"
+   ],
+   "mr": "परिमिती",
+   "hi": "परिमाप"
+  },
+  "add_money_3digit": {
+   "en": "Add money amounts to 3 digits with regrouping",
+   "level": 4,
+   "needs": [
+    "addition_carrying_3digit",
+    "money_denominations"
+   ],
+   "mr": "3 अंकी पैशांची हातच्याची बेरीज",
+   "hi": "3 अंकों वाली राशि का जोड़ (हासिल सहित)"
+  },
+  "money_change_subtraction": {
+   "en": "Subtract to find change (2- and 3-digit numbers)",
+   "level": 4,
+   "needs": [
+    "subtraction_borrowing_3digit",
+    "money_denominations"
+   ],
+   "mr": "शिल्लक पैसे काढण्यासाठी वजाबाकी (2 आणि 3 अंकी संख्या)",
+   "hi": "शेष राशि निकालने के लिए घटाव (2 और 3 अंकों वाली संख्याएं)"
+  },
+  "add_subtract_word_problems_3digit": {
+   "en": "Solve word problems using addition and subtraction",
+   "level": 4,
+   "needs": [
+    "addition_carrying_3digit",
+    "subtraction_borrowing_3digit"
+   ],
+   "mr": "बेरीज आणि वजाबाकी वापरून शाब्दिक उदाहरणे सोडवणे",
+   "hi": "जोड़ और घटाव का उपयोग करके इबारती सवाल हल करना"
+  },
+  "relate_grams_kilogram": {
+   "en": "Relate grams and kilograms (g to 1 kg)",
+   "level": 4,
+   "needs": [
+    "estimate_weight_kg",
+    "fraction_concept"
+   ],
+   "mr": "ग्रॅम आणि किलोग्रॅम यांचा संबंध (ग्रॅम ते 1 कि.ग्रॅ.)",
+   "hi": "ग्राम और किलोग्राम का संबंध (ग्राम से 1 कि.ग्रा.)"
+  },
+  "convert_grams_kilograms": {
+   "en": "Convert between grams and kilograms in problems",
+   "level": 4,
+   "needs": [
+    "relate_grams_kilogram",
+    "multiplication_tables_to_10"
+   ],
+   "mr": "ग्रॅम आणि किलोग्रॅममधील रूपांतरण",
+   "hi": "ग्राम और किलोग्राम के बीच रूपांतरण"
+  },
+  "estimate_weights_range": {
+   "en": "Estimate weights of real objects",
+   "level": 4,
+   "needs": [
+    "estimate_weight_kg"
+   ],
+   "mr": "वस्तूंच्या वजनाचा अंदाज लावणे",
+   "hi": "वस्तुओं के भार का अनुमान लगाना"
+  },
+  "relate_millilitres_litres": {
+   "en": "Relate millilitres and litres (ml to 1 l)",
+   "level": 4,
+   "needs": [
+    "compare_capacity_litre_fractions",
+    "fraction_concept"
+   ],
+   "mr": "मिलिलिटर आणि लिटर यांचा संबंध (मि.लि. ते 1 लि.)",
+   "hi": "मिलीलीटर और लीटर का संबंध (मिलीलीटर से 1 ली.)"
+  },
+  "convert_millilitres_litres": {
+   "en": "Convert between millilitres and litres in problems",
+   "level": 4,
+   "needs": [
+    "relate_millilitres_litres",
+    "multiplication_tables_to_10"
+   ],
+   "mr": "मिलिलिटर आणि लिटरमधील रूपांतरण",
+   "hi": "मिलीलीटर और लीटर के बीच रूपांतरण"
+  },
+  "multiply_2digit_1digit": {
+   "en": "Multiply 2-digit numbers by 1-digit numbers",
+   "level": 4,
+   "needs": [
+    "multiplication_tables_to_10",
+    "place_value_tens_ones"
+   ],
+   "mr": "2-अंकी संख्येला 1-अंकी संख्येने गुणणे",
+   "hi": "2-अंकीय संख्याओं का 1-अंकीय संख्याओं से गुणा"
+  },
+  "multiply_3digit_1digit": {
+   "en": "Multiply 3-digit numbers by 1-digit numbers",
+   "level": 4,
+   "needs": [
+    "multiply_2digit_1digit",
+    "place_value_3digit"
+   ],
+   "mr": "3-अंकी संख्येला 1-अंकी संख्येने गुणणे",
+   "hi": "3-अंकीय संख्याओं का 1-अंकीय संख्याओं से गुणा"
+  },
+  "addition_carrying_4digit": {
+   "en": "Add 4-digit numbers with carrying",
+   "level": 4,
+   "needs": [
+    "addition_carrying_3digit",
+    "place_value_4digit"
+   ],
+   "mr": "4-अंकी संख्यांची हातच्याची बेरीज",
+   "hi": "4-अंकों वाली संख्याओं का हासिल वाला जोड़"
+  },
+  "subtraction_borrowing_4digit": {
+   "en": "Subtract 4-digit numbers with borrowing",
+   "level": 4,
+   "needs": [
+    "subtraction_borrowing_3digit",
+    "place_value_4digit"
+   ],
+   "mr": "4-अंकी संख्यांची हातच्याची वजाबाकी",
+   "hi": "4-अंकों वाली संख्याओं का उधार वाला घटाव"
+  },
+  "line_of_symmetry_folding": {
+   "en": "Find the line of symmetry in folded designs",
+   "level": 4,
+   "needs": [
+    "mirror_image_reflection"
+   ],
+   "mr": "घडी घातलेल्या आकृत्यांमधील सममिती रेषा शोधणे",
+   "hi": "मोड़े हुए डिजाइनों में सममिति रेखा ज्ञात करना"
+  },
+  "predict_holes_unfolding": {
+   "en": "Predict holes and cuts after unfolding paper",
+   "level": 4,
+   "needs": [
+    "mirror_image_reflection",
+    "recognise_nets_of_solids"
+   ],
+   "mr": "कागद उघडल्यानंतर तयार होणाऱ्या छिद्रांचा अंदाज लावणे",
+   "hi": "कागज खोलने के बाद छिद्रों और कट का अनुमान लगाना"
+  },
+  "count_lines_of_symmetry": {
+   "en": "Identify symmetrical shapes and count their lines of symmetry",
+   "level": 4,
+   "needs": [
+    "line_of_symmetry_folding",
+    "classify_2d_shapes_sides_angles"
+   ],
+   "mr": "सममित आकृत्या ओळखणे व त्यांच्या सममिती रेषांची संख्या मोजणे",
+   "hi": "सममित आकृतियों की पहचान करना और उनकी सममिति रेखाओं की संख्या गिनना"
+  },
+  "tiling_patterns_extend": {
+   "en": "Count sides of shapes and continue tiling patterns",
+   "level": 4,
+   "needs": [
+    "tiling_no_gaps",
+    "classify_2d_shapes_sides_angles"
+   ],
+   "mr": "आकृत्यांच्या बाजू मोजणे व टायलिंग पॅटर्न पूर्ण करणे",
+   "hi": "आकृतियों की भुजाएं गिनना और टाइलिंग पैटर्न को आगे बढ़ाना"
+  },
+  "leap_year_days": {
+   "en": "Count days in February and leap years",
+   "level": 4,
+   "needs": [
+    "months_days_weeks_year",
+    "count_to_1000"
+   ],
+   "mr": "फेब्रुवारीतील दिवस आणि लीप वर्ष मोजणे",
+   "hi": "फरवरी के दिन और लीप वर्ष गिनना"
+  },
+  "convert_12_24_hour": {
+   "en": "Convert between AM/PM and 24-hour clock times",
+   "level": 4,
+   "needs": [
+    "time_quarter_half_hours"
+   ],
+   "mr": "12 आणि 24 तासांच्या घड्याळातील वेळ बदलणे",
+   "hi": "12 और 24 घंटे की घड़ी के समय का परिवर्तन"
+  },
+  "time_duration_minutes_hours": {
+   "en": "Find time duration in minutes and hours",
+   "level": 4,
+   "needs": [
+    "time_quarter_half_hours",
+    "estimate_durations"
+   ],
+   "mr": "मिनिटे आणि तासांमधील वेळेचे अंतर शोधणे",
+   "hi": "मिनट और घंटों में समय की अवधि ज्ञात करना"
+  },
+  "multiplication_grid_puzzle": {
+   "en": "Multiply 1-digit numbers in a grid puzzle",
+   "level": 4,
+   "needs": [
+    "multiplication_tables_to_10"
+   ],
+   "mr": "कोडे वापरून 1 अंकी संख्येचा गुणाकार",
+   "hi": "ग्रिड पहेली का उपयोग करके 1 अंकीय संख्याओं का गुणा"
+  },
+  "multiply_by_10_tens": {
+   "en": "Multiply by 10 using tens",
+   "level": 4,
+   "needs": [
+    "place_value_tens_ones",
+    "multiplication_tables_to_10"
+   ],
+   "mr": "दशकांचा वापर करून 10 ने गुणाकार",
+   "hi": "दहाई का उपयोग करके 10 से गुणा"
+  },
+  "multiplication_tables_11_20_splitting": {
+   "en": "Build times-tables of 11 to 20 by splitting",
+   "level": 4,
+   "needs": [
+    "multiplication_tables_to_10",
+    "place_value_tens_ones"
+   ],
+   "mr": "विभाजन करून 11 ते 20 पर्यंतचे पाढे तयार करणे",
+   "hi": "विभाजन विधि द्वारा 11 से 20 तक के पहाड़े बनाना"
+  },
+  "multiply_2digit_multiples_of_10": {
+   "en": "Multiply 2-digit numbers by multiples of 10",
+   "level": 4,
+   "needs": [
+    "multiply_by_10_tens",
+    "multiply_2digit_1digit"
+   ],
+   "mr": "2 अंकी संख्येला 10 च्या पटीतील संख्येने गुणणे",
+   "hi": "2 अंकीय संख्याओं को 10 के गुणजों से गुणा करना"
+  },
+  "multiply_2digit_2digit": {
+   "en": "Multiply 2-digit by 2-digit numbers",
+   "level": 4,
+   "needs": [
+    "multiply_2digit_1digit",
+    "multiply_2digit_multiples_of_10"
+   ],
+   "mr": "2 अंकी संख्येला 2 अंकी संख्येने गुणणे",
+   "hi": "2 अंकीय संख्या को 2 अंकीय संख्या से गुणा करना"
+  },
+  "division_3digit_remainders": {
+   "en": "Divide 3-digit numbers with remainders",
+   "level": 4,
+   "needs": [
+    "long_division_one_digit",
+    "remainder_concept"
+   ],
+   "mr": "3 अंकी संख्येचा बाकी ठेवून भागाकार",
+   "hi": "3 अंकीय संख्याओं का शेषफल के साथ भाग"
+  },
+  "multiply_divide_100_multiples": {
+   "en": "Multiply and divide by 100 and multiples of 100",
+   "level": 4,
+   "needs": [
+    "multiply_by_10_tens",
+    "place_value_3digit"
+   ],
+   "mr": "100 आणि 100 च्या पटीतील संख्येने गुणाकार व भागाकार",
+   "hi": "100 और 100 के गुणजों से गुणा और भाग"
+  },
+  "choose_survey_question": {
+   "en": "Choose a good survey question",
+   "level": 4,
+   "needs": [],
+   "mr": "सर्वेक्षणासाठी योग्य प्रश्न निवडणे",
+   "hi": "सर्वेक्षण के लिए सही प्रश्न का चयन करना"
+  },
+  "tally_count_responses": {
+   "en": "Count responses for each category",
+   "level": 4,
+   "needs": [
+    "counting_objects"
+   ],
+   "mr": "गणांच्या खुणा वापरून मोजणी करणे",
+   "hi": "मिलान चिह्नों द्वारा गणना करना"
+  },
+  "make_frequency_table": {
+   "en": "Organise data into a frequency table",
+   "level": 4,
+   "needs": [
+    "tally_count_responses"
+   ],
+   "mr": "वारंवारता सारणी तयार करणे",
+   "hi": "बारंबारता सारणी बनाना"
+  },
+  "compare_data_tables": {
+   "en": "Read and compare data from tables",
+   "level": 4,
+   "needs": [
+    "make_frequency_table",
+    "addition_within_20"
+   ],
+   "mr": "माहिती सारणी वाचून तुलना करणे",
+   "hi": "आंकड़ों की सारणियों को पढ़ना और तुलना करना"
+  },
+  "place_value_5digit": {
+   "en": "Read and write 5-digit numbers",
+   "level": 5,
+   "needs": [
+    "place_value_4digit"
+   ],
+   "mr": "5-अंकी संख्यांचे वाचन व लेखन",
+   "hi": "5-अंकों वाली संख्याओं को पढ़ना और लिखना"
+  },
+  "compare_5digit": {
+   "en": "Continue and compare number patterns up to 5 digits",
+   "level": 5,
+   "needs": [
+    "place_value_5digit",
+    "compare_4digit"
+   ],
+   "mr": "5-अंकी संख्यांचे नमुने पूर्ण करणे व तुलना करणे",
+   "hi": "5-अंकों तक की संख्या प्रतिरूपों को पूरा करना और तुलना करना"
+  },
+  "rounding_4digit": {
+   "en": "Round numbers to nearest ten, hundred, thousand",
+   "level": 5,
+   "needs": [
+    "place_value_4digit",
+    "neighbouring_hundreds_tens"
+   ],
+   "mr": "जवळची दशक, शतक व हजार संख्या शोधणे",
+   "hi": "निकटतम दहाई, सैकड़ा और हज़ार तक सन्निकट मान"
+  },
+  "word_problems_3digit_mult_div": {
+   "en": "Solve word problems with 3-digit numbers",
+   "level": 5,
+   "needs": [
+    "multiply_3digit_1digit",
+    "long_division_one_digit"
+   ],
+   "mr": "3-अंकी संख्यांच्या गुणाकार व भागाकारावरील शाब्दिक उदाहरणे",
+   "hi": "3-अंकों वाली संख्याओं के गुणा और भाग के इबारती सवाल"
+  },
+  "expanded_form_place_value": {
+   "en": "Expanded form and place value decomposition",
+   "level": 5,
+   "needs": [
+    "place_value_5digit",
+    "regroup_place_value"
+   ],
+   "mr": "विस्तारित रूप व स्थानिक किंमत",
+   "hi": "विस्तारित रूप और स्थानीय मान"
+  },
+  "improper_to_mixed": {
+   "en": "Convert fractions greater than 1 to mixed numbers",
+   "level": 5,
+   "needs": [
+    "fraction_concept",
+    "division_concept"
+   ],
+   "mr": "असंयुक्त अपूर्णांकांचे मिश्र अपूर्णांकात रूपांतर",
+   "hi": "विषम भिन्न को मिश्र भिन्न में बदलना"
+  },
+  "compare_fractions_benchmarks": {
+   "en": "Compare fractions using 1 and 1/2 as reference",
+   "level": 5,
+   "needs": [
+    "compare_fractions",
+    "fraction_concept"
+   ],
+   "mr": "1 आणि 1/2 चा संदर्भ घेऊन अपूर्णांकांची तुलना",
+   "hi": "1 और 1/2 को संदर्भ मानकर भिन्नों की तुलना"
+  },
+  "turns_full_half_quarter": {
+   "en": "Recognise full, half and quarter turns",
+   "level": 5,
+   "needs": [
+    "right_angle_comparison",
+    "half_quarter_threequarters"
+   ],
+   "mr": "पूर्ण, अर्धे आणि पाव फेरे ओळखणे",
+   "hi": "पूर्ण, आधा और चौथाई घुमाव की पहचान"
+  },
+  "measure_turns_as_fractions": {
+   "en": "Measure turns as fractions of a circle",
+   "level": 5,
+   "needs": [
+    "fraction_concept",
+    "circle_radius_diameter",
+    "turns_full_half_quarter"
+   ],
+   "mr": "फेऱ्यांचे वर्तुळाच्या अपूर्णांकात मोजमाप करणे",
+   "hi": "घुमाव को वृत्त के भिन्न के रूप में मापना"
+  },
+  "clock_hands_as_turns": {
+   "en": "Relate clock-hand movement to turns",
+   "level": 5,
+   "needs": [
+    "time_quarter_half_hours",
+    "turns_full_half_quarter"
+   ],
+   "mr": "घड्याळाच्या काट्यांची हालचाल आणि फेरे यांचा संबंध लावणे",
+   "hi": "घड़ी की सुइयों की गति को घुमाव से जोड़ना"
+  },
+  "clockwise_anticlockwise_direction": {
+   "en": "Identify clockwise and anti-clockwise direction",
+   "level": 5,
+   "needs": [
+    "turns_full_half_quarter",
+    "right_angle_comparison"
+   ],
+   "mr": "घड्याळाच्या काट्याच्या दिशेने आणि विरुद्ध दिशेने ओळखणे",
+   "hi": "दक्षिणावर्त और वामावर्त दिशा की पहचान"
+  },
+  "equalise_sums_swapping": {
+   "en": "Interchange numbers to equalise two sums",
+   "level": 5,
+   "needs": [
+    "add_subtract_word_problems_3digit",
+    "comparing_numbers"
+   ],
+   "mr": "बेरीज समान करण्यासाठी संख्यांची अदलाबदल",
+   "hi": "योगफल समान करने के लिए संख्याओं की अदला-बदली"
+  },
+  "fact_families_add_subtract": {
+   "en": "Link addition and subtraction facts",
+   "level": 5,
+   "needs": [
+    "addition_carrying_2digit",
+    "subtraction_borrowing_2_digit"
+   ],
+   "mr": "बेरीज आणि वजाबाकी यांचा परस्पर संबंध",
+   "hi": "जोड़ और घटाव के तथ्यों का संबंध"
+  },
+  "consecutive_number_sums": {
+   "en": "Spot patterns in sums of consecutive numbers",
+   "level": 5,
+   "needs": [
+    "repeated_addition",
+    "addition_carrying_2digit"
+   ],
+   "mr": "क्रमवार संख्यांच्या बेरजेतील नमुने ओळखणे",
+   "hi": "क्रमागत संख्याओं के योग में पैटर्न पहचानना"
+  },
+  "add_subtract_5digit": {
+   "en": "Add and subtract 4- and 5-digit numbers",
+   "level": 5,
+   "needs": [
+    "addition_carrying_4digit",
+    "subtraction_borrowing_4digit",
+    "place_value_5digit"
+   ],
+   "mr": "4 आणि 5 अंकी संख्यांची बेरीज व वजाबाकी",
+   "hi": "4 और 5 अंकों की संख्याओं का जोड़ और घटाव"
+  },
+  "complements_subtract_9_99": {
+   "en": "Quick complements and subtracting 9 or 99",
+   "level": 5,
+   "needs": [
+    "pairs_total_100",
+    "subtraction_borrowing_2_digit"
+   ],
+   "mr": "पूरक संख्या आणि 9 किंवा 99 ची वजाबाकी",
+   "hi": "पूरक संख्याएँ और 9 या 99 घटाना"
+  },
+  "choose_length_units": {
+   "en": "Choose suitable length units (m or cm)",
+   "level": 5,
+   "needs": [
+    "measure_metre_standard",
+    "measure_centimetre"
+   ],
+   "mr": "लांबीची योग्य एकके निवडणे (मी किंवा सेमी)",
+   "hi": "लंबाई की उपयुक्त इकाइयों का चयन करना (मी या सेमी)"
+  },
+  "convert_kilometre_metre": {
+   "en": "Use kilometres and relate km to m",
+   "level": 5,
+   "needs": [
+    "measure_metre_standard",
+    "convert_metre_centimetre"
+   ],
+   "mr": "कि.मी. आणि मी यांचा संबंध",
+   "hi": "किमी और मी का संबंध"
+  },
+  "convert_millimetre_centimetre": {
+   "en": "Convert between mm and cm",
+   "level": 5,
+   "needs": [
+    "measure_centimetre",
+    "convert_metre_centimetre"
+   ],
+   "mr": "मि.मी. आणि सेमी यांचे रूपांतर",
+   "hi": "मिमी और सेमी का रूपांतरण"
+  },
+  "convert_all_length_units": {
+   "en": "Convert among mm, cm, m and km",
+   "level": 5,
+   "needs": [
+    "convert_metre_centimetre",
+    "convert_kilometre_metre",
+    "convert_millimetre_centimetre"
+   ],
+   "mr": "मि.मी., सेमी, मी आणि कि.मी. यांचे रूपांतर",
+   "hi": "मिमी, सेमी, मी और किमी का रूपांतरण"
+  },
+  "add_subtract_lengths_mixed_units": {
+   "en": "Add and subtract lengths in mixed units",
+   "level": 5,
+   "needs": [
+    "convert_metre_centimetre",
+    "convert_kilometre_metre",
+    "add_subtract_5digit"
+   ],
+   "mr": "मिश्र एककातील लांबीची बेरीज आणि वजाबाकी",
+   "hi": "मिश्र इकाइयों में लंबाई का जोड़ और घटाव"
+  },
+  "multiply_divide_lengths": {
+   "en": "Multiply and divide lengths",
+   "level": 5,
+   "needs": [
+    "convert_metre_centimetre",
+    "multiply_2digit_1digit",
+    "long_division_one_digit"
+   ],
+   "mr": "लांबीचा गुणाकार आणि भागाकार",
+   "hi": "लंबाई का गुणा और भाग"
+  },
+  "multiply_2digit_powers_10": {
+   "en": "Multiply 2-digit numbers by 10s and 100s",
+   "level": 5,
+   "needs": [
+    "multiply_by_10_tens",
+    "place_value_4digit"
+   ],
+   "mr": "2-अंकी संख्येला 10 आणि 100 ने गुणणे",
+   "hi": "2-अंकीय संख्याओं को 10 और 100 से गुणा करना"
+  },
+  "multiply_halving_doubling": {
+   "en": "Multiply using halving and doubling",
+   "level": 5,
+   "needs": [
+    "half_double_numbers",
+    "multiply_2digit_1digit"
+   ],
+   "mr": "अर्धे आणि दुप्पट करून गुणणे",
+   "hi": "आधा और दुगुना करके गुणा करना"
+  },
+  "multiply_nearest_multiple": {
+   "en": "Multiply using the nearest multiple",
+   "level": 5,
+   "needs": [
+    "multiply_2digit_1digit"
+   ],
+   "mr": "जवळच्या पटीचा वापर करून गुणणे",
+   "hi": "निकटतम गुणज का उपयोग करके गुणा करना"
+  },
+  "multiply_3digit_algorithm": {
+   "en": "Multiply 3-digit numbers using the standard algorithm",
+   "level": 5,
+   "needs": [
+    "multiply_3digit_1digit",
+    "multiply_2digit_2digit"
+   ],
+   "mr": "3-अंकी संख्यांचा हातचा वापरून गुणाकार",
+   "hi": "3-अंकीय संख्याओं का मानक विधि से गुणा"
+  },
+  "estimate_products_rounding": {
+   "en": "Estimate products of large numbers",
+   "level": 5,
+   "needs": [
+    "rounding_4digit",
+    "multiply_2digit_2digit"
+   ],
+   "mr": "अंदाजे गुणाकार करणे",
+   "hi": "गुणांक का अनुमान लगाना"
+  },
+  "repeating_weave_patterns": {
+   "en": "Continue repeating weave patterns",
+   "level": 5,
+   "needs": [
+    "tiling_patterns_extend"
+   ],
+   "mr": "विणकामाच्या पुनरावृत्ती होणाऱ्या नक्षी",
+   "hi": "बुनाई के दोहराव वाले पैटर्न"
+  },
+  "tessellating_shapes": {
+   "en": "Identify shapes that tessellate",
+   "level": 5,
+   "needs": [
+    "tiling_no_gaps",
+    "classify_2d_shapes_sides_angles"
+   ],
+   "mr": "टाईल्ससारख्या जोडल्या जाणाऱ्या आकृत्या",
+   "hi": "टिसलेशन आकृतियाँ"
+  },
+  "classify_triangles_by_sides": {
+   "en": "Classify triangles by equal sides",
+   "level": 5,
+   "needs": [
+    "triangle_circle_properties",
+    "classify_2d_shapes_sides_angles"
+   ],
+   "mr": "बाजूंच्या गुणधर्मावरून त्रिकोणांचे वर्गीकरण",
+   "hi": "भुजाओं के आधार पर त्रिभुजों का वर्गीकरण"
+  },
+  "kites_parallelograms": {
+   "en": "Recognise kites and parallelograms",
+   "level": 5,
+   "needs": [
+    "classify_2d_shapes_sides_angles",
+    "square_vs_rectangle"
+   ],
+   "mr": "पतंग आणि समांतरभुज चौकोन",
+   "hi": "पतंग और समांतर चतुर्भुज"
+  },
+  "painted_cube_faces": {
+   "en": "Count painted faces on small cubes",
+   "level": 5,
+   "needs": [
+    "join_cubes_build_shapes",
+    "faces_edges_corners"
+   ],
+   "mr": "लहान घनांच्या रंगवलेल्या पृष्ठांची संख्या",
+   "hi": "छोटे घनों के रंगे हुए फलकों की गिनती"
+  },
+  "choose_weight_units": {
+   "en": "Choose sensible weight units for objects",
+   "level": 5,
+   "needs": [
+    "estimate_weights_range",
+    "weigh_informal_units"
+   ],
+   "mr": "वजनासाठी योग्य एकक निवडणे",
+   "hi": "वस्तुओं के लिए उचित वजन इकाई चुनना"
+  },
+  "compare_weights_mixed_units": {
+   "en": "Compare weights in kg and g",
+   "level": 5,
+   "needs": [
+    "convert_grams_kilograms",
+    "relate_grams_kilogram"
+   ],
+   "mr": "किग्रॅ आणि ग्रॅममधील वजनांची तुलना करणे",
+   "hi": "किग्रा और ग्राम में वजन की तुलना करना"
+  },
+  "convert_grams_milligrams": {
+   "en": "Convert grams to milligrams",
+   "level": 5,
+   "needs": [
+    "convert_grams_kilograms"
+   ],
+   "mr": "ग्रॅमचे मिलिग्रॅममध्ये रूपांतर करणे",
+   "hi": "ग्राम को मिलीग्राम में बदलना"
+  },
+  "weight_word_problems_four_ops": {
+   "en": "Add, subtract, multiply and divide weights",
+   "level": 5,
+   "needs": [
+    "convert_grams_kilograms"
+   ],
+   "mr": "वजनाची बेरीज, वजाबाकी, गुणाकार आणि भागाकार",
+   "hi": "वजन की जोड़, घटाव, गुणा और भाग की समस्याएँ"
+  },
+  "litre_ml_convert_compare": {
+   "en": "Convert litres to millilitres and compare",
+   "level": 5,
+   "needs": [
+    "convert_millilitres_litres",
+    "relate_millilitres_litres"
+   ],
+   "mr": "लिटरचे मिलीलिटरमध्ये रूपांतर आणि तुलना",
+   "hi": "लीटर को मिलीलीटर में बदलना और तुलना करना"
+  },
+  "divide_by_10_100_tens": {
+   "en": "Divide by 10, 100 and multiples of tens",
+   "level": 5,
+   "needs": [
+    "division_facts",
+    "multiply_divide_100_multiples"
+   ],
+   "mr": "10, 100 आणि दशकानी भागाकार",
+   "hi": "10, 100 और दहाई से भाग"
+  },
+  "mental_division_splitting": {
+   "en": "Divide 3- and 4-digit numbers mentally by splitting",
+   "level": 5,
+   "needs": [
+    "division_3digit_remainders",
+    "multiply_halving_doubling"
+   ],
+   "mr": "3 आणि 4 अंकी संख्यांचा फोड करून मनातल्या मनात भागाकार",
+   "hi": "विभाजन द्वारा 3 और 4 अंकों की संख्याओं का मानसिक भाग"
+  },
+  "long_division_place_value": {
+   "en": "Long division using place value",
+   "level": 5,
+   "needs": [
+    "long_division_one_digit",
+    "place_value_4digit"
+   ],
+   "mr": "स्थानिक किमतीनुसार भागाकार",
+   "hi": "स्थानीय मान द्वारा लंबी विभाजन विधि"
+  },
+  "rotational_symmetry_order": {
+   "en": "Identify rotational symmetry and its turn",
+   "level": 5,
+   "needs": [
+    "turns_full_half_quarter",
+    "count_lines_of_symmetry"
+   ],
+   "mr": "परिभ्रमण सममिती आणि त्याचा फिरका ओळखणे",
+   "hi": "घूर्णन सममिति और उसके घुमाव की पहचान करना"
+  },
+  "classify_symmetry_types": {
+   "en": "Classify designs by reflection and rotational symmetry",
+   "level": 5,
+   "needs": [
+    "count_lines_of_symmetry",
+    "rotational_symmetry_order"
+   ],
+   "mr": "प्रतिबिंब आणि परिभ्रमण सममितीनुसार रचनांचे वर्गीकरण करणे",
+   "hi": "परावर्तन और घूर्णन सममिति द्वारा डिजाइनों का वर्गीकरण करना"
+  },
+  "area_tiling_unit_squares": {
+   "en": "Measure area by tiling with unit squares",
+   "level": 5,
+   "needs": [
+    "tiling_no_gaps",
+    "measure_centimetre"
+   ],
+   "mr": "एकक चौरसांनी क्षेत्रफळ मोजणे",
+   "hi": "इकाई वर्गों द्वारा क्षेत्रफल मापना"
+  },
+  "compare_area_perimeter": {
+   "en": "Compare areas and perimeters of shapes",
+   "level": 5,
+   "needs": [
+    "area_tiling_unit_squares",
+    "perimeter_boundary"
+   ],
+   "mr": "आकार आणि परिमितीची तुलना करणे",
+   "hi": "क्षेत्रफल और परिमाप की तुलना करना"
+  },
+  "area_rectangle_formula": {
+   "en": "Find area of rectangles by multiplying length and breadth",
+   "level": 5,
+   "needs": [
+    "area_tiling_unit_squares",
+    "multiply_2digit_2digit"
+   ],
+   "mr": "लांबी × रुंदी वापरून आयताचे क्षेत्रफळ काढणे",
+   "hi": "लंबाई और चौड़ाई के गुणनफल से आयत का क्षेत्रफल ज्ञात करना"
+  },
+  "area_perimeter_word_problems": {
+   "en": "Solve word problems on area and perimeter",
+   "level": 5,
+   "needs": [
+    "area_rectangle_formula",
+    "perimeter_boundary",
+    "add_subtract_lengths_mixed_units"
+   ],
+   "mr": "क्षेत्रफळ आणि परिमितीवरील शाब्दिक उदाहरणे सोडवणे",
+   "hi": "क्षेत्रफल और परिमाप के इबारती सवालों को हल करना"
+  },
+  "seconds_as_unit": {
+   "en": "Understand seconds as a unit of time",
+   "level": 5,
+   "needs": [
+    "time_duration_minutes_hours",
+    "estimate_durations"
+   ],
+   "mr": "सेकंद हे वेळेचे एकक म्हणून समजून घेणे",
+   "hi": "समय की इकाई के रूप में सेकंड को समझना"
+  },
+  "read_draw_seconds_hand": {
+   "en": "Read and draw the seconds hand on a clock",
+   "level": 5,
+   "needs": [
+    "seconds_as_unit",
+    "clock_hands_as_turns",
+    "time_quarter_half_hours"
+   ],
+   "mr": "घड्याळातील सेकंदाचा काटा वाचणे आणि काढणे",
+   "hi": "घड़ी में सेकंड की सुई को पढ़ना और बनाना"
+  },
+  "convert_hours_minutes_seconds": {
+   "en": "Convert hours, minutes and seconds",
+   "level": 5,
+   "needs": [
+    "seconds_as_unit",
+    "time_duration_minutes_hours"
+   ],
+   "mr": "तास, मिनिटे आणि सेकंद यांचे रूपांतर करणे",
+   "hi": "घंटे, मिनट और सेकंड का परिवर्तन"
+  },
+  "add_subtract_durations_start_end": {
+   "en": "Add and subtract time durations to find start or end times",
+   "level": 5,
+   "needs": [
+    "time_duration_minutes_hours",
+    "convert_hours_minutes_seconds"
+   ],
+   "mr": "सुरुवात किंवा शेवटची वेळ काढण्यासाठी कालावधीची बेरीज आणि वजाबाकी करणे",
+   "hi": "आरंभ या समाप्ति समय ज्ञात करने के लिए समय अवधि का जोड़ और घटाव"
+  },
+  "factors_arrays": {
+   "en": "Find factors of a number using arrays",
+   "level": 5,
+   "needs": [
+    "multiplication_concept",
+    "multiplication_tables_to_10"
+   ],
+   "mr": "आरे वापरून संख्यांचे अवयव शोधणे",
+   "hi": "ऐरे का उपयोग करके संख्या के गुणनखंड ज्ञात करना"
+  },
+  "prime_numbers": {
+   "en": "Identify prime numbers",
+   "level": 5,
+   "needs": [
+    "factors_arrays"
+   ],
+   "mr": "मूळ संख्या ओळखणे",
+   "hi": "अभाज्य संख्याओं की पहचान करना"
+  },
+  "common_factors": {
+   "en": "Find common factors of two numbers",
+   "level": 5,
+   "needs": [
+    "factors_arrays"
+   ],
+   "mr": "दोन संख्यांचे सामायिक अवयव शोधणे",
+   "hi": "दो संख्याओं के उभयनिष्ठ गुणनखंड ज्ञात करना"
+  },
+  "divisibility_2_5_10": {
+   "en": "Test divisibility by 2, 5 and 10",
+   "level": 5,
+   "needs": [
+    "even_odd_100",
+    "skip_counting_2_5_10",
+    "division_facts"
+   ],
+   "mr": "2, 5 आणि 10 ची विभाज्यतेची कसोटी",
+   "hi": "2, 5 और 10 से विभाज्यता की जाँच"
+  },
+  "cardinal_directions": {
+   "en": "Identify cardinal directions",
+   "level": 5,
+   "needs": [
+    "map_directions_routes"
+   ],
+   "mr": "मुख्य दिशा ओळखणे",
+   "hi": "मुख्य दिशाओं की पहचान"
+  },
+  "object_directions_nsew": {
+   "en": "Give directions of objects using north, south, east, west",
+   "level": 5,
+   "needs": [
+    "cardinal_directions",
+    "map_directions_routes"
+   ],
+   "mr": "उत्तर, दक्षिण, पूर्व, पश्चिम वापरून वस्तूंच्या दिशा सांगणे",
+   "hi": "उत्तर, दक्षिण, पूर्व, पश्चिम का उपयोग कर वस्तुओं की दिशा बताना"
+  },
+  "metro_map_routes": {
+   "en": "Follow routes on a metro map",
+   "level": 5,
+   "needs": [
+    "map_directions_routes"
+   ],
+   "mr": "मेट्रो नकाशावरील मार्ग शोधणे",
+   "hi": "मेट्रो मानचित्र पर मार्गों का अनुसरण करना"
+  },
+  "path_distance_direction": {
+   "en": "Describe paths with distances and directions",
+   "level": 5,
+   "needs": [
+    "map_directions_routes",
+    "measure_centimetre"
+   ],
+   "mr": "अंतर आणि दिशांसह मार्गाचे वर्णन करणे",
+   "hi": "दूरी और दिशा के साथ पथ का वर्णन करना"
+  },
+  "ordered_pairs_grid": {
+   "en": "Locate points on a grid using ordered pairs",
+   "level": 5,
+   "needs": [
+    "rows_columns_position"
+   ],
+   "mr": "क्रमजोड्या वापरून ग्रिडवरील बिंदू शोधणे",
+   "hi": "क्रमित युग्मों का उपयोग कर ग्रिड पर बिंदुओं को खोजना"
+  },
+  "read_pictographs_scale": {
+   "en": "Read pictographs with a scale of 5 or 3",
+   "level": 5,
+   "needs": [
+    "multiplication_tables_to_10",
+    "compare_data_tables"
+   ],
+   "mr": "चित्रालेख वाचन (प्रमाण 5 किंवा 3)",
+   "hi": "चित्रालेख पढ़ना (पैमाना 5 या 3)"
+  },
+  "read_bar_graphs": {
+   "en": "Read bar graphs in whole hours",
+   "level": 5,
+   "needs": [
+    "read_pictographs_scale",
+    "compare_data_tables"
+   ],
+   "mr": "स्तंभालेख वाचन (पूर्ण तास)",
+   "hi": "दंड आलेख पढ़ना (पूर्ण घंटे)"
+  },
+  "bar_graph_multiply_word_problem": {
+   "en": "Interpret a bar graph and multiply to scale up",
+   "level": 5,
+   "needs": [
+    "read_bar_graphs",
+    "multiply_2digit_1digit"
+   ],
+   "mr": "स्तंभालेखावरून गुणाकार करून किंमत काढणे",
+   "hi": "दंड आलेख की व्याख्या और गुणा करना"
+  }
+ }
+}

@@ -83,6 +83,9 @@ def snapshot(teacher):
         scans = db.execute("""SELECT id, student_id, status, name, answers, created FROM scans
                               WHERE teacher_id = ? ORDER BY id DESC LIMIT 200""", (teacher["id"],)).fetchall()
         recent = recent_scans(db, teacher["id"])
+    # In the order of the textbook, because that is the order to learn them in.
+    place = {(c["class"], skill): n for c in store.books()["chapters"] for n, skill in enumerate(c["skills"])}
+    goals = sorted(goals, key=lambda g: place.get((g["class_level"], g["skill"]), 0))
     skills = _in_use(store.skills(), [g["skill"] for g in goals] + [e[0] for seen in evidence.values() for e in seen])
     needs = {skill: [n for n in body["needs"] if n in skills] for skill, body in skills.items()}
     levels = {skill: body["level"] for skill, body in skills.items()}
@@ -96,7 +99,7 @@ def snapshot(teacher):
         child["page"] = latest.get(child["id"])
     return {"teacher": {"name": teacher["name"], "demo": teacher["demo"], "home": teacher["home"], "id": teacher["id"]},
             "students": children, "groups": _groups(children),
-            "goals": [dict(g) for g in goals], "skills": skills,
+            "goals": [dict(g) for g in goals], "chapters": store.books()["chapters"], "skills": skills,
             "scans": recent, "found": _found(scans, memories, needs), "starting": list(store.starting_skills()),
             "asks": [ask for scan in reversed(scans) for ask in pages.questions(scan)][:60],
             "marked": sum(len(json.loads(s["answers"])) for s in scans if s["created"] > store.time_text(days_ago=1))}

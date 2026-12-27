@@ -22,7 +22,7 @@ One teacher may have a whole class of children at different levels, a basic phon
 2. **Settle only the doubts.** Two AI models read every page separately, and a third compares each mark with the photo. The teacher is asked only where they disagree, one question at a time. Anything that depends on a drawing goes to the teacher too.
 3. **See what happened.** For 52 − 27 = 35, the app says that the child took the smaller digit from the bigger one, and which earlier step to learn first.
 4. **Teach today's groups.** Children who need the same thing are put together, with a ten-minute activity that uses sticks, stones or chalk.
-5. **Teach any topic.** Say or type a topic. AI maps what must be learnt before it, and the map shows where the class should start.
+5. **Follow the textbook.** Choose the class and the chapter of Maths Mela, NCERT's book for Classes 3 to 5. The app shows what the chapter teaches, page by page, and works back to what each child still needs first. For anything else, say or type a topic: AI maps what must be learnt before it, and the map shows where the class should start.
 6. **Ask about the class** aloud, such as "Who needs help today?" or "What should I teach first, and why?". The answer comes from the class's own results, and each child's name opens their page.
 7. **Tell the parents** with a spoken message on WhatsApp.
 
@@ -44,6 +44,8 @@ A parent taps **घरी शिका** (Learn at home), gives a nickname and a
 
 ## How it knows what a child needs next
 
+- **The map follows the textbook.** For each of the 43 chapters of NCERT's maths books for Classes 3, 4 and 5, AI noted what is taught, how and on which page. These became 204 skills on one map, so a gap in Class 5 can lead back to a chapter of Class 3. Lessons and the spoken tutor teach the way the book does.
+- **Questions don't run out.** When a child has used up a lesson's questions, AI writes new ones, up to 40, and each must pass the same checks.
 - **Nothing about a topic is written in the code.** AI breaks a topic into small skills and says which ones each skill needs. The code only checks the map (no circles, no missing skills) and follows it. New topics join the same map, so what is known about a child carries over.
 - **Each child has a memory.** Every answer, from a notebook or a lesson, updates the chance that the child knows that skill ([Bayesian knowledge tracing](https://en.wikipedia.org/wiki/Bayesian_knowledge_tracing)). The last misunderstanding is kept too.
 - **To find the gap**, the app walks back from the mistake along the map to the first skill that is missing. If it has no evidence about a skill, it checks before it teaches.
@@ -59,6 +61,7 @@ See [`learning/memory.py`](learning/memory.py) and [`app/topics.py`](app/topics.
 | Token Factory | `gemma4` and `qwen38-27b` read each page. `glm5.3` works out how each mistake came about, maps topics and reviews lessons. `gemma4` checks those reasons, and writes lessons and activities. `clef` judges how likely each mark is, given the photo. For a child who is stuck, `gemma4` explains and `glm5.3-flash` checks what it says. In a spoken talk, `gemma4` answers the child in about 2 seconds, and `glm5.3-flash` then works out how the child was thinking. `gemma4` also answers a teacher's questions about the class | [`app/pages.py`](app/pages.py), [`app/topics.py`](app/topics.py), [`app/helper.py`](app/helper.py), [`app/tutor.py`](app/tutor.py), [`app/ask.py`](app/ask.py) |
 | Sarvam 105B | Solves every lesson question again, so a wrong one is dropped | [`app/topics.py`](app/topics.py) |
 | Sarvam Translate | Puts what a talk showed into the teacher's language | [`app/ai.py`](app/ai.py) |
+| Embeddings | Finds which skills in two chapters may be the same | [`scripts/read_books.py`](scripts/read_books.py) |
 | Bulbul | Speaks as the tutor, and reads lessons, instructions and messages for parents aloud | [`app/voice.py`](app/voice.py) |
 | Saaras | Hears the child in a talk, lets them say the answer or ask a question, and a teacher say a name or a topic | [`app/voice.py`](app/voice.py) |
 
@@ -85,6 +88,8 @@ The hardest answer was a child's 721 in faint pencil, where 702 is right. Both r
 This is a small test, and we used these photos to improve the reader, so expect some mistakes on other pages. The teacher sees every mark beside the photo, and can change it with one tap.
 
 **Helping a child who is stuck:** we asked for help with 48 questions from the lessons, in Marathi, Hindi and English. All 48 got an explanation, most in 3 to 5 seconds. Three first tries were refused by the checking model and written again. When we gave that model 33 explanations of ours to judge, some right and some wrong, it let one wrong sum through and gave no answer once, so it lowers the risk but does not remove it.
+
+**Following the textbook:** no note repeats more than 7 words in a row of the books. We checked that every page number falls inside its chapter. Two AI models then looked for skills in the wrong order, and we corrected 6 links that both questioned and we agreed with. We read 11 new lessons written from the map and found no wrong answer in the questions we read. A teacher hasn't checked the map yet.
 
 **Finding how a child thinks:** we wrote 12 wrong answers, each with a known reason, such as "adds the bottom numbers too". An AI model played the child and kept the reason to itself.
 
@@ -167,3 +172,5 @@ Set `TEST_DATABASE_URL` to an empty Postgres database to run them there too.
 ## Built with
 
 FastAPI, SQLite or Postgres, and plain JavaScript that installs on a phone with no app store. The lettering is [Baloo 2](https://github.com/EkType/Baloo2) by Ek Type, under the SIL Open Font License.
+
+Maths Mela is © NCERT, and the books are free to read at [ncert.nic.in](https://ncert.nic.in/textbook.php). This project isn't linked to NCERT. It contains no pages, pictures or questions from the books, only chapter names, page numbers and our own notes on what is taught.

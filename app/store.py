@@ -17,6 +17,7 @@ from psycopg_pool import ConnectionPool
 PG_SCHEMA = "chatr_sarvam"
 VOICES_KEPT = 2500  # about 220 MB, because the free database holds 1 GB
 SEED = Path(__file__).parent / "seed.json"  # maps and lessons AI wrote earlier, so a new school starts with some
+BOOKS = Path(__file__).with_name("books.json")  # what each textbook chapter teaches, from scripts/read_books.py
 TABLES = """
 CREATE TABLE IF NOT EXISTS teachers (
     id INTEGER PRIMARY KEY, name TEXT NOT NULL, salt BLOB NOT NULL, password BLOB NOT NULL,
@@ -140,6 +141,8 @@ def set_up():
             _save_skills(db, seed["skills"])
             for kind, skill, language, body in seed["writings"]:
                 _save_writing(db, kind, skill, language, body)
+        saved = {row["skill"] for row in db.execute("SELECT skill FROM skills")}
+        _save_skills(db, {skill: body for skill, body in books()["skills"].items() if skill not in saved})
 
 
 def delete_accounts(db, which, values):
@@ -162,6 +165,12 @@ def _text(value):
 @cache
 def starting_skills():
     return json.loads(SEED.read_text(encoding="utf-8"))["skills"]
+
+
+@cache
+def books():
+    """{chapters: [{class, chapter, title, skills, pages}], how: {skill: how the book teaches it}, skills: {...}}"""
+    return json.loads(BOOKS.read_text(encoding="utf-8"))
 
 
 def skills():
@@ -190,6 +199,20 @@ def writing(kind, skill, language):
 def _save_writing(db, kind, skill, language, body):
     db.execute("INSERT INTO writings (kind, skill, language, body) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
                (kind, skill, language, _text(body)))
+
+
+def change_writing(kind, skill, language, body):
+    with connect() as db:
+        db.execute("UPDATE writings SET body = ? WHERE kind = ? AND skill = ? AND language = ?", (_text(body), kind, skill, language))
+
+
+def most_answers(teacher_id, skill):
+    """How many lesson questions on this skill the busiest child in a class has answered."""
+    with connect() as db:
+        row = db.execute("""SELECT count(*) AS n FROM evidence JOIN students ON students.id = student_id
+                            WHERE teacher_id = ? AND skill = ? AND source = 'lesson' GROUP BY student_id ORDER BY n DESC LIMIT 1""",
+                         (teacher_id, skill)).fetchone()
+    return row["n"] if row else 0
 
 
 def save_writing(kind, skill, language, body):

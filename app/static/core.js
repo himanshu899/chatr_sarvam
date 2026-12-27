@@ -248,6 +248,13 @@ export async function saved(path) {
   await put("kept", path, fresh).catch(console.error);
   return fresh;
 }
+// The lesson on the phone now, and a newer one for next time, because lessons gain questions as they are used.
+export async function savedLesson(skill) {
+  const path = lessonPath(skill);
+  const lesson = await saved(path);
+  if (!state.offline) api(path).then((fresh) => put("kept", path, fresh)).catch(() => {});
+  return lesson;
+}
 export const lessonPath = (skill) => `/lesson?${new URLSearchParams({ skill, language })}`;
 export const activityPath = ({ skill, slip }) => `/activity?${new URLSearchParams({ skill, language, slip })}`;
 const lessonLines = (lesson) => [...lesson.explain.map((slide) => slide.say), ...lesson.questions.flatMap((q) => [q.q, q.hint])].filter(Boolean);
