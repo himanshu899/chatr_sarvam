@@ -19,7 +19,7 @@ PAGES_A_DAY = 120   # for all demo visitors together, about ₹30 of Sarvam cred
 VOICES_A_DAY = 400  # each of new recordings made and heard, also for all of them together
 MAPS_A_DAY = 40     # new topics, for all of them together
 WRITINGS_A_DAY = 150  # new lessons and activities, for all of them together
-TALKS_A_DAY = 500     # replies to a child in a spoken talk, for all demo visitors
+TALKS_A_DAY = 500     # replies to a child in a spoken talk or to a teacher, for all demo visitors
 HELPS_A_DAY = 300     # new answers to a child who is stuck, for demo visitors and homes together
 _used = defaultdict(list)
 

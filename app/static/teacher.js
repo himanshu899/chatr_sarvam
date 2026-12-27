@@ -1,5 +1,5 @@
 // The teacher's side: scan the pile, settle doubts, see today's groups, and look at each child.
-import { activityPath, api, art, button, childOf, during, el, go, header, nameOf, notice, read, saved, saveScan, state, sync } from "./core.js";
+import { activityPath, api, art, button, childOf, during, el, go, header, nameOf, notice, read, readIfPossible, saved, saveScan, state, sync } from "./core.js";
 import { openCamera, takePhoto } from "./camera.js";
 import * as home from "./home.js";
 import { face, icon, LOOKS, topicMap } from "./draw.js";
@@ -58,6 +58,36 @@ const groupId = (group) => `${group.skill}/${group.kind}`;
 const helpCard = () => (state.school.asks.length ? el("button", { type: "button", className: "card sunny", onclick: () => go("doubts") },
   el("div", { className: "row" }, el("h3", { className: "grow" }, t("need_help", { n: state.school.asks.length })), art(icon("play")))) : null);
 
+// The teacher asks aloud, or taps an example. The next question can follow on from the last answer.
+let lastAsked = null; // kept while the app is open: { asked, say, children, language }
+
+function askClass() {
+  if (state.offline || state.school.teacher.home || !state.school.students.length) return null;
+  const place = el("div", { "aria-live": "polite", className: "talk" });
+  const show = ({ asked, say, children }) => place.replaceChildren(
+    el("p", { className: "card child" }, asked), el("p", { className: "card sunny" }, say),
+    el("div", { className: "two" }, children.map(childOf).filter(Boolean).map((child) => button("plain", child.name, () => go(`child/${child.id}`)))),
+    button("plain", t("hear"), () => read(say), "say"));
+  const ask = async (asked) => {
+    place.replaceChildren(el("p", { className: "card child" }, asked), el("p", { className: "card sunny" }, "…"));
+    try {
+      const before = lastAsked?.language === language ? [lastAsked.asked, lastAsked.say] : null;
+      const reply = await api(`/ask?${new URLSearchParams({ language })}`, { json: { asked: asked.slice(0, 300), before } });
+      lastAsked = { asked: asked.slice(0, 300), ...reply, language };
+      if (place.isConnected) show(lastAsked);
+      else if (location.hash === "#today") dispatchEvent(new Event("hashchange")); // the screen was drawn again meanwhile
+      else return;
+      readIfPossible(reply.say);
+    } catch (error) {
+      console.error(error);
+      place.replaceChildren(el("p", { className: "card sunny" }, t("no_answer")));
+    }
+  };
+  if (lastAsked?.language === language) show(lastAsked);
+  else place.append(...["ask_1", "ask_2", "ask_3"].map((key) => button("plain", t(key), () => ask(t(key)))));
+  return el("section", { className: "talk" }, el("div", { className: "row" }, el("h2", { className: "grow" }, t("ask_class")), microphone(ask, t("ask_class"))), place);
+}
+
 function today() {
   const { school } = state;
   const reading = school.scans.filter((scan) => scan.status === "reading").length;
@@ -85,7 +115,7 @@ function today() {
       again,
       school.found?.length && !reading ? button("plain", t("found"), () => go("found"), "children") : null,
       el("h2", {}, t("groups_today")), groups.length ? groups : el("p", { className: "soft" }, t("no_groups")),
-      compared ? el("p", { className: "card" }, t("better", { n: better, all: compared })) : null),
+      compared ? el("p", { className: "card" }, t("better", { n: better, all: compared })) : null, askClass()),
     nav("today")] };
 }
 

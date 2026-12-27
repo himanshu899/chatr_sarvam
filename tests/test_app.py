@@ -722,6 +722,20 @@ def talk(student, *said):
     return {"student_id": student, "skill": "subtraction_borrowing_2_digit", "shown": "52 - 27 = ?", "right": "25", "chose": "35", "talk": list(said)}
 
 
+def test_a_teacher_asks_about_their_own_class(client, student, monkeypatch):
+    prompts = helping(monkeypatch, {"say": "Asha has no answers yet.", "children": [999, "x"]}, {"say": "Scan a page.", "children": None})
+    assert client.post("/api/ask?language=en", json={"asked": "How is Asha?"}).json() == {"say": "Asha has no answers yet.", "children": [student]}
+    assert "Asha, Class" in prompts[0] and "no answers yet" in prompts[0]
+    follow = {"asked": "And why?", "before": ["How is Asha?", "Asha has no answers yet."]}
+    assert client.post("/api/ask?language=en", json=follow).json()["children"] == []
+    assert 'the teacher asked "How is Asha?"' in prompts[1]
+
+
+def test_a_home_cannot_ask_about_a_class(client):
+    start_home(client)
+    assert client.post("/api/ask?language=en", json={"asked": "Who needs help?"}).status_code == 403
+
+
 def test_a_talk_finds_how_a_child_thinks_and_remembers_it(client, student, monkeypatch):
     prompts = helping(monkeypatch, {"say": "What is ५ - २?", "end": False}, {"kind": "idea", "reason": "Takes the small digit from the big one"},
                       {"say": "Good. Try again.", "end": True})
