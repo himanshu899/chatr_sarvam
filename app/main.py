@@ -12,10 +12,10 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import accounts, ai, awake, classroom, demo, helper, home, pages, photos, reading, store, topics, voice
+from . import accounts, ai, awake, classroom, demo, helper, home, pages, photos, reading, store, topics, tutor, voice
 
 MAX_PHOTO = 15 * 1024 * 1024  # a whole photo from the camera, when the phone could not make it smaller
-MAX_SPEECH = 512 * 1024  # the app records at most 10 seconds
+MAX_SPEECH = 512 * 1024  # the app records at most 20 seconds
 PAGES_A_DAY = 200  # for each teacher, so one account cannot use up the Sarvam credits
 PHOTO_DAYS = 3     # a teacher can look back at a page for this long
 PHOTOS_KEPT = 1000  # for everyone together, about 200 MB, because the free database holds 1 GB
@@ -56,6 +56,16 @@ class Stuck(BaseModel):
     asked: str = Field("", max_length=200)
 
 
+class Talk(BaseModel):
+    """What the teacher and the child have said about a wrong answer, in turn. The teacher speaks first."""
+    student_id: int
+    skill: str = Field(max_length=80)
+    shown: str = Field(min_length=1, max_length=400)
+    right: str = Field(max_length=100)
+    chose: str = Field(max_length=100)
+    talk: list[Annotated[str, Field(max_length=400)]] = Field(min_length=2, max_length=2 * tutor.TURNS + 1)
+
+
 class NewStudents(BaseModel):
     names: list[str] = Field(min_length=1, max_length=80)
     class_level: int = Field(ge=1, le=8)
@@ -87,6 +97,7 @@ class Topic(BaseModel):
 class LessonAnswer(BaseModel):
     item: int = Field(ge=0, le=50)
     correct: bool
+    slip: str = Field("", max_length=200)  # how the child was thinking, found by talking with them
 
 
 class LessonResult(BaseModel):
@@ -390,6 +401,38 @@ def help_child(body: Stuck, teacher: Teacher, language: Language):
         raise HTTPException(502, "No help is ready") from None
 
 
+@app.post("/api/talk")
+def talk(body: Talk, teacher: School, language: Language):
+    """The teacher's next words to a child who chose a wrong answer. The talk itself is not kept."""
+    find_skill(body.skill, teacher)
+    with store.connect() as db:
+        find_student(db, teacher, body.student_id)
+        before = store.last_slip(db, body.student_id, body.skill)
+    if teacher["demo"]:
+        demo.spend("talks", demo.TALKS_A_DAY)
+    try:
+        return tutor.reply(body.skill, body.shown, body.right, body.chose, body.talk, before, language)
+    except ai.AIError:
+        log.exception("Could not talk with a child")
+        raise HTTPException(502, "The talk stopped") from None
+
+
+@app.post("/api/talk/reason")
+def talk_reason(body: Talk, teacher: School, language: Language):
+    """Why the child went wrong. Empty when the talk showed no wrong idea."""
+    find_skill(body.skill, teacher)
+    with store.connect() as db:
+        find_student(db, teacher, body.student_id)
+    if teacher["demo"]:
+        demo.spend("talks", demo.TALKS_A_DAY)
+    try:
+        found = tutor.reason(body.skill, body.shown, body.right, body.chose, body.talk, language)
+    except ai.AIError:
+        log.exception("Could not find a reason")
+        raise HTTPException(502, "No reason was found") from None
+    return {"slip": found["reason"] if found["kind"] in ("idea", "new") else ""}
+
+
 @app.get("/api/activity")
 def show_activity(teacher: Teacher, skill: str, language: Language, slip: str = Query("", max_length=200)):
     find_skill(skill, teacher)
@@ -410,7 +453,7 @@ def save_result(body: LessonResult, teacher: Teacher):
         if teacher["home"]:
             home.check_answers(db, teacher)
         for answer in body.answers:
-            store.add_evidence(db, body.student_id, body.skill, answer.correct, "check" if body.passed else "lesson", "",
+            store.add_evidence(db, body.student_id, body.skill, answer.correct, "check" if body.passed else "lesson", "" if answer.correct else answer.slip,
                                f"lesson-{teacher['id']}-{body.id}", answer.item)
     return {}
 

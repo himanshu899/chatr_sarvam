@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app import accounts, ai, demo, home, main, pages, reading, store, topics, voice
+from app import accounts, ai, demo, home, main, pages, reading, store, topics, tutor, voice
 
 JPEG = b"\xff\xd8\xff" + b"0" * 20
 
@@ -716,6 +716,52 @@ def test_a_home_gets_help_within_a_limit_but_cannot_send_a_question(client, monk
     assert client.post("/api/help?language=en", json={**STUCK, "asked": "why"}).status_code == 403
     assert [client.post("/api/help?language=en", json={**STUCK, "shown": shown}).status_code
             for shown in ("3 + 4 = ?", "3 + 4 = ?", "5 + 1 = ?")] == [200, 200, 429]
+
+
+def talk(student, *said):
+    return {"student_id": student, "skill": "subtraction_borrowing_2_digit", "shown": "52 - 27 = ?", "right": "25", "chose": "35", "talk": list(said)}
+
+
+def test_a_talk_finds_how_a_child_thinks_and_remembers_it(client, student, monkeypatch):
+    prompts = helping(monkeypatch, {"say": "What is ५ - २?", "end": False}, {"kind": "idea", "reason": "Takes the small digit from the big one"},
+                      {"say": "Good. Try again.", "end": True})
+    said = ["How did you get 35?", "seven take away two"]
+    assert client.post("/api/talk?language=en", json=talk(student, *said)).json() == {"say": "What is 5 - 2?", "end": False}
+    assert "Child: seven take away two" in prompts[0] and "Earlier" not in prompts[0]
+    slip = client.post("/api/talk/reason?language=en", json=talk(student, *said)).json()["slip"]
+    result = {"id": "lesson-one", "student_id": student, "skill": "subtraction_borrowing_2_digit", "answers": [{"item": 0, "correct": False}]}
+    client.post("/api/results", json=result)  # the lesson can end before the reason is known
+    client.post("/api/results", json={**result, "answers": [{"item": 0, "correct": False, "slip": slip}]})
+    assert answers_saved() == 1
+    assert client.post("/api/talk?language=en", json=talk(student, *said)).json()["end"]
+    assert "Earlier, this child was found to think: Takes the small digit from the big one" in prompts[2]
+
+
+def test_a_reason_reaches_the_teacher_in_their_language(client, student, monkeypatch):
+    helping(monkeypatch, {"kind": "idea", "reason": "The student did 7 - 2 instead of 2 - 7."})
+    monkeypatch.setattr(ai, "translate", lambda text, language: f"{language}: {text}")
+    slip = client.post("/api/talk/reason?language=mr", json=talk(student, "How?", "seven take away two")).json()["slip"]
+    assert slip == "mr: The student did 7 - 2 instead of 2 - 7."
+
+
+def test_a_careless_answer_is_not_called_a_wrong_idea(client, student, monkeypatch):
+    helping(monkeypatch, {"kind": "slip", "reason": "Lost count once"})
+    assert client.post("/api/talk/reason?language=en", json=talk(student, "How?", "I lost count")).json() == {"slip": ""}
+
+
+def test_a_talk_ends_after_a_few_turns(client, student, monkeypatch):
+    helping(monkeypatch, {"say": "And now?", "end": False})
+    said = ["How?", "I counted"] * tutor.TURNS
+    assert client.post("/api/talk?language=en", json=talk(student, *said)).json()["end"]
+    assert client.post("/api/talk?language=en", json=talk(student, *said, *said)).status_code == 422
+
+
+def test_only_the_teachers_own_children_can_talk_and_never_a_home(client, student):
+    said = ["How?", "I counted"]
+    assert client.post("/api/talk?language=en", json=talk(student + 99, *said)).status_code == 404
+    home_child = start_home(client)
+    for path in ("talk", "talk/reason"):
+        assert client.post(f"/api/{path}?language=en", json=talk(home_child, *said)).status_code == 403
 
 
 def test_homes_have_limits(client, monkeypatch):
