@@ -679,6 +679,45 @@ def test_a_home_cannot_send_photos_or_recordings_or_ask_ai(client):
         assert client.get(f"/api/{path}?skill=new_skill&language=en").status_code == 404
 
 
+STUCK = {"skill": "counting_objects", "shown": "3 + 4 = ?"}
+FINE = {"wrong": False, "tells": False, "unfit": False}
+
+
+def helping(monkeypatch, *replies):
+    """Answers for the writer and the checker, in turn. Returns the prompts they were sent."""
+    prompts, waiting = [], iter(replies)
+    monkeypatch.setattr(ai, "ask", lambda model, prompt, **_: prompts.append(prompt) or next(waiting))
+    return prompts
+
+
+def test_a_stuck_child_gets_a_checked_explanation_that_is_kept(client, monkeypatch):
+    prompts = helping(monkeypatch, {"say": "2 + 1 = 4"}, {**FINE, "wrong": True}, {"say": "२ + 1 = 3"}, FINE)
+    assert client.post("/api/help?language=mr", json=STUCK).json() == {"say": "2 + 1 = 3"}
+    assert "something in it was wrong: 2 + 1 = 4" in prompts[2]
+    assert client.post("/api/help?language=mr", json=STUCK).json() == {"say": "2 + 1 = 3"}  # no more AI replies are left
+
+
+def test_a_child_hears_nothing_that_failed_the_check(client, monkeypatch):
+    helping(monkeypatch, {"say": "It is 7"}, {**FINE, "tells": True}, {"say": "Seven"}, {"wrong": False}, {})
+    assert client.post("/api/help?language=en", json=STUCK).status_code == 502
+
+
+def test_a_question_asked_aloud_is_answered_but_not_kept(client, monkeypatch):
+    prompts = helping(monkeypatch, {"say": "Because."}, FINE, {"say": "So."}, FINE)
+    ask = {**STUCK, "asked": "why do we add"}
+    assert [client.post("/api/help?language=en", json=ask).json()["say"] for _ in range(2)] == ["Because.", "So."]
+    assert "why do we add" in prompts[0]
+
+
+def test_a_home_gets_help_within_a_limit_but_cannot_send_a_question(client, monkeypatch):
+    monkeypatch.setattr(demo, "HELPS_A_DAY", 1)
+    helping(monkeypatch, {"say": "Try 2 + 1."}, FINE)
+    start_home(client)
+    assert client.post("/api/help?language=en", json={**STUCK, "asked": "why"}).status_code == 403
+    assert [client.post("/api/help?language=en", json={**STUCK, "shown": shown}).status_code
+            for shown in ("3 + 4 = ?", "3 + 4 = ?", "5 + 1 = ?")] == [200, 200, 429]
+
+
 def test_homes_have_limits(client, monkeypatch):
     monkeypatch.setattr(home, "ANSWERS_A_DAY", 5)
     student = start_home(client)

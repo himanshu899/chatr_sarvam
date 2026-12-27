@@ -29,6 +29,8 @@ One teacher may have a whole class of children at different levels, a basic phon
 
 Tap your picture, listen, and answer five questions. A wrong answer gets a hint. Two wrong answers bring an easier step first. Then pass the phone to a friend. All of this works without internet.
 
+With internet there is more help: **I don't understand** explains the question another way, with other numbers, and reads it aloud. At school, the child can then ask a question by voice. The reply is checked, so that it helps without giving the answer away. A recording is not sent from a home.
+
 **At home, with no teacher**
 
 A parent taps **घरी शिका** (Learn at home), gives a nickname and a class, and the child starts. A quick check of about nine questions finds where to begin. There is no password or code. The lessons are the same, and the next one comes from the child's own answers. A home can't scan notebooks or ask for new topics.
@@ -47,12 +49,12 @@ See [`learning/memory.py`](learning/memory.py) and [`app/topics.py`](app/topics.
 
 | Product | What it does here | Code |
 |---|---|---|
-| Token Factory | `gemma4` and `qwen38-27b` read each page. `glm5.3` works out how each mistake came about, maps topics and reviews lessons. `gemma4` checks those reasons, and writes lessons and activities. `clef` judges how likely each mark is, given the photo | [`app/pages.py`](app/pages.py), [`app/topics.py`](app/topics.py) |
+| Token Factory | `gemma4` and `qwen38-27b` read each page. `glm5.3` works out how each mistake came about, maps topics and reviews lessons. `gemma4` checks those reasons, and writes lessons and activities. `clef` judges how likely each mark is, given the photo. For a child who is stuck, `gemma4` explains and `glm5.3-flash` checks what it says | [`app/pages.py`](app/pages.py), [`app/topics.py`](app/topics.py), [`app/helper.py`](app/helper.py) |
 | Sarvam 105B | Solves every lesson question again, so a wrong one is dropped | [`app/topics.py`](app/topics.py) |
 | Bulbul | Reads lessons, instructions and messages for parents aloud | [`app/voice.py`](app/voice.py) |
-| Saaras | Lets a child say the answer, and a teacher say a name or a topic | [`app/voice.py`](app/voice.py) |
+| Saaras | Lets a child say the answer or ask a question, and a teacher say a name or a topic | [`app/voice.py`](app/voice.py) |
 
-**How mistakes by AI are kept out:** plain sums are marked by ordinary code, which overrules the AI. A lesson question is kept only if three models agree on the answer. A reason for a mistake is shown only if a second model finds that its steps lead to what the child wrote, and it is marked as a guess. Doubtful handwriting goes to the teacher.
+**How mistakes by AI are kept out:** plain sums are marked by ordinary code, which overrules the AI. A lesson question is kept only if three models agree on the answer. A reason for a mistake is shown only if a second model finds that its steps lead to what the child wrote, and it is marked as a guess. Doubtful handwriting goes to the teacher. A child who is stuck hears an explanation only if a second model finds nothing wrong with it.
 
 ## Made for slow phones and few rupees
 
@@ -73,6 +75,8 @@ It hasn't been tried in a classroom yet. This is what we could measure without o
 The hardest answer was a child's 721 in faint pencil, where 702 is right. Both readers often see the right answer there, so the mistake was hidden. Since a third model compares each mark with the photo, the app asked the teacher about it in all of the last six runs.
 
 This is a small test, and we used these photos to improve the reader, so expect some mistakes on other pages. The teacher sees every mark beside the photo, and can change it with one tap.
+
+**Helping a child who is stuck:** we asked for help with 48 questions from the lessons, in Marathi, Hindi and English. All 48 got an explanation, most in 3 to 5 seconds. Three first tries were refused by the checking model and written again. When we gave that model 33 explanations of ours to judge, some right and some wrong, it let one wrong sum through and gave no answer once, so it lowers the risk but does not remove it.
 
 **Finding the right place to start:** 1,000 simulated children, from [`scripts/measure.py`](scripts/measure.py). They answer right 9 times in 10 on what they know, and guess on the rest.
 
