@@ -36,7 +36,7 @@ LESSON = """You write lessons for a Class {level} child in an Indian village who
 {words}
 Reply with only JSON: {{"explain":[3 or 4 of {{"say":"one short step","show":"the sum or key words, up to 20 characters, or empty","picture":{picture}}}],
 "questions":[8 of {{"q":"the question","options":["","",""],"answer":0,"hint":"one short line that helps without giving the answer","picture":{picture}}}]}}
-The explanation works through one example. Questions go from easy to harder. Exactly one option is right, "answer" is its index, and the wrong options are mistakes children really make. Vary the position of the right option.
+The explanation works through one example: first real things a child can hold or see, then a picture of them, then the sum. Questions go from easy to harder. Exactly one option is right, "answer" is its index, and the wrong options are mistakes children really make. Vary the position of the right option.
 "picture" is null, or one of: {{"kind":"sticks","a":52}} for a number up to 99 as bundles of ten; {{"kind":"parts","a":3,"b":8}} for 3 of 8 equal parts, b up to 12; {{"kind":"rows","a":3,"b":4}} for 3 rows of 4 things, up to 10 by 10. Use one only when it helps to picture this question, and never to give away the answer."""
 PICTURE = "null or a picture"
 BOOK = """The children's NCERT textbook teaches it like this: {how}

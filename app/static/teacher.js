@@ -1,8 +1,8 @@
 // The teacher's side: scan the pile, settle doubts, see today's groups, and look at each child.
-import { activityPath, api, art, button, childOf, during, el, go, header, nameOf, notice, read, readIfPossible, saved, saveScan, state, sync } from "./core.js";
+import { activityPath, api, art, button, childOf, during, el, go, header, lessonPath, nameOf, notice, read, readIfPossible, saved, saveScan, state, sync } from "./core.js";
 import { openCamera, takePhoto } from "./camera.js";
 import * as home from "./home.js";
-import { face, icon, LOOKS, topicMap } from "./draw.js";
+import { face, icon, LOOKS, picture, topicMap } from "./draw.js";
 import { canListen, listen, stopListening, voiceUrl } from "./sound.js";
 import { language, spoken, t } from "./text.js";
 import { nextStep } from "./tour.js";
@@ -88,6 +88,15 @@ function askClass() {
   return el("section", { className: "talk" }, el("div", { className: "row" }, el("h2", { className: "grow" }, t("ask_class")), microphone(ask, t("ask_class"))), place);
 }
 
+// What each class is learning now, so the day's groups are seen as steps in a chapter.
+const plans = () => [...new Set(state.school.students.map((s) => s.class_level))].sort().filter((level) => state.school.chapters?.some((c) => c.class === level)).map((level) => {
+  const chapter = chapterOf(level), goal = goalsOf(level)[0];
+  return el("button", { type: "button", className: "card", onclick: () => go(`teach/${level}`) },
+    el("p", { className: "soft" }, t(goal ? "class_goal" : "class_n", { n: level })),
+    el("div", { className: "row" }, el("h3", { className: "grow" }, chapter ? chapter.topic[language] : goal ? nameOf(goal) : t("pick_chapter")), art(icon("play"))),
+    chapter ? bar(t("concepts_learnt"), chapter.skills.filter((skill) => mostKnow(skill, level)).length, chapter.skills.length) : null);
+});
+
 function today() {
   const { school } = state;
   const reading = school.scans.filter((scan) => scan.status === "reading").length;
@@ -96,6 +105,7 @@ function today() {
   const compared = school.students.filter((s) => s.gains.length).length;
   const groups = school.groups.map((group) => el("button", { type: "button", className: "card", onclick: () => go(`group/${groupId(group)}`) },
     el("div", { className: "row" }, el("h3", { className: "grow" }, nameOf(group.skill)), el("span", { className: `tag ${group.kind}` }, t(`kind_${group.kind}`))),
+    group.leads_to ? el("p", { className: "soft" }, t("needed_for", { skill: nameOf(group.leads_to) })) : null,
     el("div", { className: "row" }, el("span", { className: "faces" }, group.students.slice(0, 5).map((id) => art(face(childOf(id).look)))),
       el("span", { className: "soft" }, t("n_children", { n: group.students.length })))));
   const again = failed.length ? button("plain", `${t("unread", { n: failed.length })}. ${t("read_again")}`, () => during(again, async () => {
@@ -114,6 +124,7 @@ function today() {
       helpCard(),
       again,
       school.found?.length && !reading ? button("plain", t("found"), () => go("found"), "children") : null,
+      state.school.teacher.home ? null : [el("h2", {}, t("this_plan")), plans()],
       el("h2", {}, t("groups_today")), groups.length ? groups : el("p", { className: "soft" }, t("no_groups")),
       compared ? el("p", { className: "card" }, t("better", { n: better, all: compared })) : null, askClass()),
     nav("today")] };
@@ -490,41 +501,109 @@ function teach(level = usualClass()) {
     if (topic.value.trim().length > 1) choose(submit, topic.value.trim());
   } }, el("h2", {}, t("other_topic")), el("div", { className: "field" }, topic, microphone((text) => { topic.value = text; })), submit);
 
-  const goals = school.goals.filter((g) => g.class_level === level).map((g) => g.skill);
+  const goals = goalsOf(level), chapter = chapterOf(level);
   const chapters = (school.chapters ?? []).filter((c) => c.class === level);
-  const chapter = chapters.find((c) => c.skills.length === goals.length && c.skills.every((skill) => goals.includes(skill)));
-  const heading = (c) => `${t("chapter_n", { n: c.chapter })}. ${c.title}`;
   const goal = goals[0];
-  const members = school.students.filter((s) => s.class_level === level);
-  const known = (skill) => members.length && members.filter((s) => s.states[skill] === "known").length * 2 > members.length;
-  const stateOf = (skill) => (known(skill) ? "known" : school.skills[skill].needs.every((need) => !school.skills[need] || known(need)) ? "now" : "later");
-  const looks = { known: ["knows", "most_know"], now: ["start", "start_here"], later: ["", "later"] };
-  const map = chapter ? el("div", { className: "card" }, el("h2", {}, heading(chapter)), el("p", { className: "soft" }, `Maths Mela, NCERT. ${t("class_goal", { n: level })}`),
-    chapter.skills.map((skill) => {
-      const [look, words] = looks[stateOf(skill)];
-      return el("div", { className: "row" }, el("span", { className: "grow" }, nameOf(skill), " ", el("span", { className: "soft" }, t("book_page", { n: chapter.pages[skill] }))),
-        el("span", { className: `tag ${look}` }, t(words)));
-    })) : goal ? el("div", { className: "card" }, el("h2", {}, nameOf(goal)), el("p", { className: "soft" }, t("class_goal", { n: level })),
-    art(topicMap(goal, school.skills, nameOf, stateOf)),
-    el("div", { className: "row" }, el("span", { className: "tag knows" }, t("most_know")), el("span", { className: "tag start" }, t("start_here")), el("span", { className: "tag" }, t("later")))) : null;
-  const book = chapters.filter((c) => c !== chapter).map((c) => {
-    const one = button("plain", heading(c), () => during(one, async () => {
-      await api(`/chapter?${new URLSearchParams({ language })}`, { json: { chapter: c.chapter, class_level: level } });
-      await sync();
-      go(`teach/${level}`);
-      document.querySelector("main").scrollTo(0, 0);
-    }));
-    one.style.justifyContent = "start";
-    return one;
+  const teachChapter = (control, number) => during(control, async () => {
+    await api(`/chapter?${new URLSearchParams({ language })}`, { json: { chapter: number, class_level: level } });
+    await sync();
+    go(`teach/${level}`);
+    document.querySelector("main").scrollTo(0, 0);
   });
+  const stop = button("plain", t(chapter ? "remove_chapter" : "remove_topic"), () => during(stop, async () => {
+    await api("/goals/remove", { json: { class_level: level } });
+    await sync();
+    go(`teach/${level}`);
+    notice(t("removed"));
+  }));
+  let now = null;
+  if (chapter) {
+    const learnt = chapter.skills.filter((skill) => mostKnow(skill, level)).length;
+    const first = chapter.skills.find((skill) => !mostKnow(skill, level));
+    const before = [...new Set(chapter.skills.flatMap((skill) => school.skills[skill].needs))]
+      .filter((skill) => school.skills[skill] && !chapter.skills.includes(skill) && !mostKnow(skill, level)).slice(0, 3);
+    const after = chapters.find((c) => c.chapter === chapter.chapter + 1);
+    const following = after && button("go", `${t("next_chapter")}: ${after.topic[language]}`, () => teachChapter(following, after.chapter), "play");
+    now = el("section", { className: "card" }, el("p", { className: "soft" }, t("class_goal", { n: level })), el("h2", {}, chapter.topic[language]),
+      el("p", { className: "soft" }, `${bookName(chapter)}. Maths Mela, NCERT`),
+      bar(t("concepts_learnt"), learnt, chapter.skills.length),
+      before.length ? [el("h3", {}, t("before_chapter")), before.map((skill) => concept(skill, level, "•"))] : null,
+      el("h3", {}, t("in_chapter")), chapter.skills.map((skill, n) => concept(skill, level, String(n + 1), chapter.pages[skill], skill === first)),
+      first ? null : following, stop);
+  } else if (goal) {
+    const known = (skill) => mostKnow(skill, level);
+    const stateOf = (skill) => (known(skill) ? "known" : school.skills[skill].needs.every((need) => !school.skills[need] || known(need)) ? "now" : "later");
+    now = el("section", { className: "card" }, el("p", { className: "soft" }, t("class_goal", { n: level })), el("h2", {}, nameOf(goal)),
+      art(topicMap(goal, school.skills, nameOf, stateOf)),
+      el("div", { className: "row" }, el("span", { className: "tag knows" }, t("most_know")), el("span", { className: "tag start" }, t("start_here")), el("span", { className: "tag" }, t("later"))), stop);
+  }
+  // Chapters stand together by what they are about, because the book moves between numbers, shapes and measuring.
+  const areas = AREAS.map((area) => [area, chapters.filter((c) => c.area === area)]).filter(([, found]) => found.length).map(([area, found]) =>
+    el("details", { className: "card area" }, el("summary", {}, el("h3", { className: "grow" }, t(`area_${area}`)), el("span", { className: "tag" }, t("n_chapters", { n: found.length }))),
+      found.map((c) => {
+        const one = el("button", { type: "button", className: "plain chapter", disabled: c === chapter, onclick: () => teachChapter(one, c.chapter) },
+          el("span", { className: "grow" }, c.topic[language], el("small", { className: "soft" }, bookName(c))), c === chapter ? el("span", { className: "tag start" }, t("now")) : null);
+        return one;
+      })));
   const ready = chapters.length ? [] : Object.keys(school.skills).filter((skill) => school.skills[skill].level === level && skill !== goal).slice(0, 8).map((skill) => {
     const one = button("plain", nameOf(skill), () => choose(one, skill));
     return one;
   });
-  return { parts: [header(t("teach"), { back: "who", lines: () => [t("what_topic"), t("any_topic")] }), ...straps(), el("main", {}, pickClass, working, map, book.length ? el("h2", {}, t("pick_chapter")) : null, book, form, ready), nav("teach")] };
+  return { parts: [header(t("teach"), { back: "who", lines: () => [t("what_topic"), t("any_topic")] }), ...straps(), el("main", {}, pickClass, working, now,
+    areas.length ? el("h2", {}, t(chapter ? "other_chapter" : "pick_chapter")) : null, areas, form, ready), nav("teach")] };
+}
+
+const AREAS = ["numbers", "add", "times", "fractions", "shapes", "measures", "data"];
+const goalsOf = (level) => state.school.goals.filter((g) => g.class_level === level).map((g) => g.skill);
+const chapterOf = (level) => (state.school.chapters ?? []).find((c) => {
+  const goals = goalsOf(level);
+  return c.class === level && c.skills.length === goals.length && c.skills.every((skill) => goals.includes(skill));
+});
+const bookName = (c) => `${t("chapter_n", { n: c.chapter })}. ${c.title}`;
+const inClass = (level) => state.school.students.filter((s) => s.class_level === level);
+const knowing = (skill, level) => inClass(level).filter((s) => s.states[skill] === "known");
+const mostKnow = (skill, level) => knowing(skill, level).length * 2 > inClass(level).length;
+
+// One line of a chapter: tap it to see how to teach that concept and who needs it.
+function concept(skill, level, sign, page, first) {
+  const all = inClass(level).length, known = mostKnow(skill, level);
+  return el("button", { type: "button", className: "step", onclick: () => go(`concept/${skill}/${level}`) },
+    el("span", { className: `dot ${known ? "known" : first ? "now" : ""}` }, known ? "✓" : sign),
+    el("span", {}, nameOf(skill), el("small", { className: "soft" }, [page && t("book_page", { n: page }), all && t("n_know", { n: knowing(skill, level).length, all })].filter(Boolean).join(" · "))),
+    first ? el("span", { className: "tag start" }, t("start_here")) : art(icon("play")));
+}
+
+// What a concept is built on, how to teach it, and which children need it.
+function conceptPage(skill, level) {
+  level = Number(level);
+  const body = state.school.skills[skill];
+  if (!body) return teach();
+  const page = chapterOf(level)?.pages[skill];
+  const needs = body.needs.filter((need) => state.school.skills[need]);
+  const known = knowing(skill, level), others = inClass(level).filter((s) => !known.includes(s));
+  const box = el("div", { className: "card" }, el("p", { className: "soft" }, t("preparing")));
+  let lines = [];
+  const load = async () => {
+    try {
+      const { explain } = await saved(lessonPath(skill));
+      lines = explain.map((slide) => slide.say);
+      box.replaceChildren(el("h2", {}, t("how_teach")), ...explain.map((slide) => el("div", { className: "slide" }, art(picture(slide.picture)), slide.show ? el("p", { className: "sum" }, slide.show) : "", el("p", {}, slide.say))),
+        button("plain", t("hear"), () => read(...lines), "say"));
+    } catch (error) {
+      console.error(error);
+      box.replaceChildren(el("p", {}, t("needs_internet")), button("plain", t("try_again"), load));
+    }
+  };
+  load();
+  const faces = (students, place) => el("div", { className: "pick" }, students.map((s) => el("button", { type: "button", onclick: () => go(place(s)) }, art(face(s.look)), s.name)));
+  return { update: null, parts: [header(nameOf(skill), { back: `teach/${level}`, lines: () => [nameOf(skill), ...lines] }), ...straps(), el("main", {},
+    page ? el("p", { className: "soft" }, `${bookName(chapterOf(level))}, ${t("book_page", { n: page })}`) : null,
+    needs.length ? el("div", { className: "card" }, el("h2", {}, t("built_on")), needs.map((need) => concept(need, level, "•"))) : null, box,
+    others.length ? el("div", { className: "card" }, el("h2", {}, t("give_lesson")), faces(others, (s) => `lesson/${s.id}/${skill}`)) : null,
+    known.length ? el("div", { className: "card" }, el("h2", {}, t("they_know")), faces(known, (s) => `child/${s.id}`)) : null), nav("teach")] };
 }
 
 // A home has only the child's own page.
 const inSchool = (screen) => (...rest) => (state.school.teacher.home ? home.family() : screen(...rest));
-export const screens = { child, ...Object.fromEntries(Object.entries({ today, found, scan, doubts, group, children, add, page, teach })
+export const screens = { child, ...Object.fromEntries(Object.entries({ today, found, scan, doubts, group, children, add, page, teach, concept: conceptPage })
   .map(([name, screen]) => [name, inSchool(screen)])) };

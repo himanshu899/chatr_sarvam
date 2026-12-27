@@ -5,6 +5,8 @@ from learning import memory
 
 from . import pages, store
 
+REVIEW_AFTER_DAYS = 2  # a skill that was learnt comes back after a gap, because spaced practice is remembered longer
+
 
 def _groups(children):
     """Up to three groups for today, from the children who share a next step."""
@@ -14,13 +16,25 @@ def _groups(children):
             together.setdefault((child["next"]["skill"], child["next"]["kind"]), []).append(child)
     groups = [{"skill": skill, "kind": "check" if kind == "check" else
                "teach" if any(c["next"]["state"] == "weak" for c in members) else "practise",
-               "students": [c["id"] for c in members], "slip": next((c["next"]["slip"] for c in members if c["next"]["slip"]), "")}
+               "students": [c["id"] for c in members],
+               "leads_to": next((c["next"]["leads_to"] for c in members if c["next"]["leads_to"] != skill), None), "slip": next((c["next"]["slip"] for c in members if c["next"]["slip"]), "")}
               for (skill, kind), members in together.items()]
     urgency = {"teach": 0, "practise": 1, "check": 2}
     return sorted(groups, key=lambda g: (urgency[g["kind"]], -len(g["students"])))[:3]
 
 
-def _child(student, known, needs, levels, goals):
+def _review(known, needs, tried, step):
+    """Something the child knew days ago, to remember before today's lesson. The one left alone longest comes first,
+    so each skill comes back again and again, and further apart as the child knows more. A skill that a later known one
+    is built on is left out, because the later one practises it too."""
+    learnt = [skill for skill, seen in known.items() if seen.state == "known" and skill in needs]
+    practised = {need for skill in learnt for need in needs[skill]}
+    due = [skill for skill in learnt if skill not in practised and skill in tried
+           and tried[skill] < store.time_text(REVIEW_AFTER_DAYS) and not (step and step[0] == skill)]
+    return min(due, key=tried.get, default=None)
+
+
+def _child(student, known, needs, levels, goals, tried):
     step = memory.next_step(known, needs, levels, [g["skill"] for g in goals if g["class_level"] == student["class_level"]],
                             student["class_level"])
     current = known.get(step[0]) if step else None
@@ -35,7 +49,7 @@ def _child(student, known, needs, levels, goals):
     return {"id": student["id"], "name": student["name"], "class_level": student["class_level"], "look": student["look"],
             "next": step and {"skill": step[0], "kind": step[1], "leads_to": step[2],
                               "state": current.state if current else "new", "slip": current.slip if current else ""},
-            "then": then and then[0], "path": memory.path(known, needs, step) if step else [],
+            "then": then and then[0], "review": _review(known, needs, tried, step), "path": memory.path(known, needs, step) if step else [],
             "gains": sorted(gains, key=lambda g: (g["before"] - g["after"]) / g["size"])[:3],
             "states": {skill: seen.state for skill, seen in known.items()}}
 
@@ -79,6 +93,7 @@ def snapshot(teacher):
     with store.connect() as db:
         students = db.execute("SELECT * FROM students WHERE teacher_id = ? ORDER BY name", (teacher["id"],)).fetchall()
         evidence = store.class_evidence(db, teacher["id"])
+        tried = store.last_tried(db, teacher["id"])
         goals = db.execute("SELECT skill, class_level FROM goals WHERE teacher_id = ?", (teacher["id"],)).fetchall()
         scans = db.execute("""SELECT id, student_id, status, name, answers, created FROM scans
                               WHERE teacher_id = ? ORDER BY id DESC LIMIT 200""", (teacher["id"],)).fetchall()
@@ -90,7 +105,7 @@ def snapshot(teacher):
     needs = {skill: [n for n in body["needs"] if n in skills] for skill, body in skills.items()}
     levels = {skill: body["level"] for skill, body in skills.items()}
     memories = {s["id"]: memory.remember([e for e in evidence.get(s["id"], []) if e[0] in skills]) for s in students}
-    children = [_child(s, memories[s["id"]], needs, levels, goals) for s in students]
+    children = [_child(s, memories[s["id"]], needs, levels, goals, tried.get(s["id"], {})) for s in students]
     latest = {}
     for scan in scans:
         if scan["status"] == "read" and scan["student_id"]:

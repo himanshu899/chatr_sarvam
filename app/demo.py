@@ -58,5 +58,5 @@ def create():
                        for right in ("001111" if look % 2 else "0111")]
             answers += [(skill, right) for skill, results in zip(road[knows:], tries) for right in results]
             for n, (skill, right) in enumerate(answers):
-                store.add_evidence(db, student, skill, right == "1", "notebook", "", f"demo-{student}", n)
+                store.add_evidence(db, student, skill, right == "1", "notebook", "", f"demo-{student}", n, days_ago=7 - n // 6 % 7)
     return teacher_id

@@ -14,6 +14,12 @@
     "sorting_objects": 6,
     "number_names_to_99": 5,
     "counting_objects": 1
+   },
+   "area": "numbers",
+   "topic": {
+    "en": "Counting and sorting",
+    "mr": "मोजणी आणि वर्गीकरण",
+    "hi": "गिनती और छँटाई"
    }
   },
   {
@@ -35,6 +41,12 @@
     "position_words_shapes": 9,
     "count_shapes_in_model": 9,
     "identify_solids": 9
+   },
+   "area": "shapes",
+   "topic": {
+    "en": "Solid shapes",
+    "mr": "घन आकार",
+    "hi": "ठोस आकार"
    }
   },
   {
@@ -52,6 +64,12 @@
     "numbers_to_200": 21,
     "pairs_total_100": 19,
     "counting_objects": 16
+   },
+   "area": "numbers",
+   "topic": {
+    "en": "Numbers up to 200",
+    "mr": "200 पर्यंतच्या संख्या",
+    "hi": "200 तक की संख्याएँ"
    }
   },
   {
@@ -75,6 +93,12 @@
     "add_subtract_2digit_jumps": 32,
     "addition_within_20": 30,
     "missing_addend_within_20": 29
+   },
+   "area": "add",
+   "topic": {
+    "en": "Adding and subtracting up to 100",
+    "mr": "100 पर्यंतची बेरीज आणि वजाबाकी",
+    "hi": "100 तक जोड़ और घटाना"
    }
   },
   {
@@ -96,6 +120,12 @@
     "rectangle_properties": 49,
     "faces_edges_corners": 47,
     "curved_straight_shapes": 44
+   },
+   "area": "shapes",
+   "topic": {
+    "en": "Flat shapes and their sides",
+    "mr": "प्रतलीय आकार आणि त्यांच्या बाजू",
+    "hi": "समतल आकार और उनकी भुजाएँ"
    }
   },
   {
@@ -115,6 +145,12 @@
     "place_value_3digit": 67,
     "missing_numbers_200_400": 66,
     "count_tens_beyond_200": 64
+   },
+   "area": "numbers",
+   "topic": {
+    "en": "3-digit numbers",
+    "mr": "3-अंकी संख्या",
+    "hi": "3-अंकीय संख्याएँ"
    }
   },
   {
@@ -134,6 +170,12 @@
     "multiplication_tables_to_10": 94,
     "division_concept": 87,
     "multiplication_concept": 84
+   },
+   "area": "times",
+   "topic": {
+    "en": "Multiplying and sharing equally",
+    "mr": "गुणाकार आणि समान वाटणी",
+    "hi": "गुणा और समान बँटवारा"
    }
   },
   {
@@ -155,6 +197,12 @@
     "half_double_numbers": 111,
     "half_of_whole": 108,
     "fraction_concept": 107
+   },
+   "area": "fractions",
+   "topic": {
+    "en": "Halves and quarters",
+    "mr": "अर्धे आणि पाव",
+    "hi": "आधा और चौथाई"
    }
   },
   {
@@ -176,6 +224,12 @@
     "neighbouring_hundreds_tens": 119,
     "number_line_3digit": 118,
     "place_value_3digit": 118
+   },
+   "area": "numbers",
+   "topic": {
+    "en": "Numbers up to 1000",
+    "mr": "1000 पर्यंतच्या संख्या",
+    "hi": "1000 तक की संख्याएँ"
    }
   },
   {
@@ -193,6 +247,12 @@
     "measure_metre_standard": 134,
     "compare_lengths_indirect": 131,
     "compare_lengths_body_parts": 128
+   },
+   "area": "measures",
+   "topic": {
+    "en": "Measuring length",
+    "mr": "लांबी मोजणे",
+    "hi": "लंबाई मापना"
    }
   },
   {
@@ -216,6 +276,12 @@
     "compare_capacity_litre_fractions": 143,
     "measure_capacity_units": 142,
     "compare_capacity_more_less": 140
+   },
+   "area": "measures",
+   "topic": {
+    "en": "Weight and capacity",
+    "mr": "वजन आणि धारकता",
+    "hi": "भार और धारिता"
    }
   },
   {
@@ -237,6 +303,12 @@
     "add_subtract_grid_3digit": 155,
     "subtraction_borrowing_3digit": 152,
     "addition_carrying_3digit": 151
+   },
+   "area": "add",
+   "topic": {
+    "en": "Adding and subtracting 3-digit numbers",
+    "mr": "3-अंकी संख्यांची बेरीज आणि वजाबाकी",
+    "hi": "3-अंकीय संख्याओं का जोड़ और घटाना"
    }
   },
   {
@@ -258,6 +330,12 @@
     "age_from_birthdate": 168,
     "months_days_weeks_year": 167,
     "calendar_month_grid": 166
+   },
+   "area": "measures",
+   "topic": {
+    "en": "Time and calendar",
+    "mr": "वेळ आणि दिनदर्शिका",
+    "hi": "समय और कैलेंडर"
    }
   },
   {
@@ -275,6 +353,12 @@
     "tiling_no_gaps": 186,
     "mirror_image_reflection": 184,
     "half_of_whole": 178
+   },
+   "area": "shapes",
+   "topic": {
+    "en": "Mirror shapes, tiles and maps",
+    "mr": "आरशातील आकार, फरशा आणि नकाशे",
+    "hi": "दर्पण आकार, टाइल्स और मानचित्र"
    }
   },
   {
@@ -296,6 +380,12 @@
     "classify_angles_right_acute_obtuse": 10,
     "recognise_nets_of_solids": 9,
     "euler_formula_solids": 3
+   },
+   "area": "shapes",
+   "topic": {
+    "en": "Solids, angles and circles",
+    "mr": "घनाकृती, कोन आणि वर्तुळे",
+    "hi": "ठोस, कोण और वृत्त"
    }
   },
   {
@@ -311,6 +401,12 @@
     "map_directions_routes": 32,
     "rows_columns_position": 28,
     "top_front_side_views": 25
+   },
+   "area": "shapes",
+   "topic": {
+    "en": "Views from each side, and maps",
+    "mr": "प्रत्येक बाजूने दिसणारे दृश्य आणि नकाशे",
+    "hi": "विभिन्न दिशाओं से दृश्य और मानचित्र"
    }
   },
   {
@@ -330,6 +426,12 @@
     "even_odd_20": 36,
     "count_money_patterns": 35,
     "count_equal_groups": 34
+   },
+   "area": "numbers",
+   "topic": {
+    "en": "Patterns, even and odd numbers",
+    "mr": "नमुने, सम आणि विषम संख्या",
+    "hi": "पैटर्न, सम और विषम संख्याएँ"
    }
   },
   {
@@ -351,6 +453,12 @@
     "count_to_1000": 43,
     "form_order_3digit": 41,
     "place_value_clues": 39
+   },
+   "area": "numbers",
+   "topic": {
+    "en": "4-digit numbers",
+    "mr": "4-अंकी संख्या",
+    "hi": "4-अंकीय संख्याएँ"
    }
   },
   {
@@ -372,6 +480,12 @@
     "compare_fractions": 69,
     "quarter_of_whole": 64,
     "half_of_whole": 63
+   },
+   "area": "fractions",
+   "topic": {
+    "en": "Comparing and adding fractions",
+    "mr": "अपूर्णांकांची तुलना आणि बेरीज",
+    "hi": "भिन्नों की तुलना और जोड़"
    }
   },
   {
@@ -389,6 +503,12 @@
     "convert_metre_centimetre": 89,
     "measure_centimetre": 84,
     "measure_metre_standard": 80
+   },
+   "area": "measures",
+   "topic": {
+    "en": "Metres, centimetres and perimeter",
+    "mr": "मीटर, सेंटीमीटर आणि परिमिती",
+    "hi": "मीटर, सेंटीमीटर और परिमाप"
    }
   },
   {
@@ -408,6 +528,12 @@
     "addition_carrying_3digit": 101,
     "money_change_subtraction": 97,
     "add_money_3digit": 96
+   },
+   "area": "add",
+   "topic": {
+    "en": "3-digit adding, subtracting and money",
+    "mr": "3-अंकी बेरीज, वजाबाकी आणि पैसे",
+    "hi": "3-अंकीय जोड़, घटाना और पैसे"
    }
   },
   {
@@ -429,6 +555,12 @@
     "convert_grams_kilograms": 119,
     "relate_grams_kilogram": 116,
     "compare_weight_feel": 115
+   },
+   "area": "measures",
+   "topic": {
+    "en": "Weight and capacity",
+    "mr": "वजन आणि धारकता",
+    "hi": "भार और धारिता"
    }
   },
   {
@@ -448,6 +580,12 @@
     "multiply_2digit_1digit": 131,
     "common_multiples": 130,
     "skip_counting_5_6_9_10": 128
+   },
+   "area": "times",
+   "topic": {
+    "en": "Multiplying and dividing",
+    "mr": "गुणाकार आणि भागाकार",
+    "hi": "गुणा और भाग"
    }
   },
   {
@@ -461,6 +599,12 @@
    "pages": {
     "subtraction_borrowing_4digit": 155,
     "addition_carrying_4digit": 152
+   },
+   "area": "add",
+   "topic": {
+    "en": "Adding and subtracting 4-digit numbers",
+    "mr": "4-अंकी संख्यांची बेरीज आणि वजाबाकी",
+    "hi": "4-अंकीय संख्याओं का जोड़ और घटाना"
    }
   },
   {
@@ -480,6 +624,12 @@
     "count_lines_of_symmetry": 167,
     "predict_holes_unfolding": 166,
     "line_of_symmetry_folding": 164
+   },
+   "area": "shapes",
+   "topic": {
+    "en": "Symmetry",
+    "mr": "सममिती",
+    "hi": "सममिति"
    }
   },
   {
@@ -501,6 +651,12 @@
     "calendar_month_grid": 176,
     "date_format_day_month_year": 176,
     "leap_year_days": 175
+   },
+   "area": "measures",
+   "topic": {
+    "en": "Clock and calendar",
+    "mr": "घड्याळ आणि दिनदर्शिका",
+    "hi": "घड़ी और कैलेंडर"
    }
   },
   {
@@ -524,6 +680,12 @@
     "multiplication_tables_11_20_splitting": 185,
     "multiply_by_10_tens": 184,
     "multiplication_grid_puzzle": 184
+   },
+   "area": "times",
+   "topic": {
+    "en": "Multiplying and dividing bigger numbers",
+    "mr": "मोठ्या संख्यांचा गुणाकार आणि भागाकार",
+    "hi": "बड़ी संख्याओं का गुणा और भाग"
    }
   },
   {
@@ -541,6 +703,12 @@
     "make_frequency_table": 205,
     "tally_count_responses": 204,
     "choose_survey_question": 203
+   },
+   "area": "data",
+   "topic": {
+    "en": "Collecting information in tables",
+    "mr": "तक्त्यामध्ये माहिती गोळा करणे",
+    "hi": "तालिकाओं में जानकारी एकत्र करना"
    }
   },
   {
@@ -560,6 +728,12 @@
     "rounding_4digit": 7,
     "compare_5digit": 5,
     "place_value_5digit": 2
+   },
+   "area": "numbers",
+   "topic": {
+    "en": "5-digit numbers",
+    "mr": "5-अंकी संख्या",
+    "hi": "5-अंकीय संख्याएँ"
    }
   },
   {
@@ -577,6 +751,12 @@
     "improper_to_mixed": 24,
     "compare_fractions": 22,
     "equivalent_fractions": 18
+   },
+   "area": "fractions",
+   "topic": {
+    "en": "Equivalent fractions and comparing",
+    "mr": "सममूल्य अपूर्णांक आणि तुलना",
+    "hi": "तुल्य भिन्न और तुलना"
    }
   },
   {
@@ -596,6 +776,12 @@
     "measure_turns_as_fractions": 36,
     "classify_angles_right_acute_obtuse": 34,
     "turns_full_half_quarter": 32
+   },
+   "area": "shapes",
+   "topic": {
+    "en": "Angles and turns",
+    "mr": "कोन आणि फिरणे",
+    "hi": "कोण और घुमाव"
    }
   },
   {
@@ -619,6 +805,12 @@
     "fact_families_add_subtract": 44,
     "addition_carrying_3digit": 43,
     "equalise_sums_swapping": 42
+   },
+   "area": "add",
+   "topic": {
+    "en": "Adding and subtracting 5-digit numbers",
+    "mr": "5-अंकी संख्यांची बेरीज आणि वजाबाकी",
+    "hi": "5-अंकीय संख्याओं का जोड़ और घटाना"
    }
   },
   {
@@ -642,6 +834,12 @@
     "convert_kilometre_metre": 59,
     "convert_metre_centimetre": 58,
     "choose_length_units": 57
+   },
+   "area": "measures",
+   "topic": {
+    "en": "Units of length",
+    "mr": "लांबीची एकके",
+    "hi": "लंबाई की इकाइयाँ"
    }
   },
   {
@@ -663,6 +861,12 @@
     "multiply_nearest_multiple": 76,
     "multiply_halving_doubling": 75,
     "multiply_2digit_powers_10": 72
+   },
+   "area": "times",
+   "topic": {
+    "en": "Multiplying bigger numbers",
+    "mr": "मोठ्या संख्यांचा गुणाकार",
+    "hi": "बड़ी संख्याओं का गुणा"
    }
   },
   {
@@ -682,6 +886,12 @@
     "classify_triangles_by_sides": 97,
     "tessellating_shapes": 94,
     "repeating_weave_patterns": 92
+   },
+   "area": "shapes",
+   "topic": {
+    "en": "Triangles, four-sided shapes and patterns",
+    "mr": "त्रिकोण, चौकोन आणि नमुने",
+    "hi": "त्रिभुज, चतुर्भुज और पैटर्न"
    }
   },
   {
@@ -703,6 +913,12 @@
     "compare_weights_mixed_units": 107,
     "convert_grams_kilograms": 105,
     "choose_weight_units": 104
+   },
+   "area": "measures",
+   "topic": {
+    "en": "Units of weight and capacity",
+    "mr": "वजन आणि धारकतेची एकके",
+    "hi": "भार और धारिता की इकाइयाँ"
    }
   },
   {
@@ -724,6 +940,12 @@
     "mental_division_splitting": 123,
     "divide_by_10_100_tens": 121,
     "division_facts": 119
+   },
+   "area": "times",
+   "topic": {
+    "en": "Dividing bigger numbers",
+    "mr": "मोठ्या संख्यांचा भागाकार",
+    "hi": "बड़ी संख्याओं का भाग"
    }
   },
   {
@@ -739,6 +961,12 @@
     "classify_symmetry_types": 139,
     "rotational_symmetry_order": 137,
     "count_lines_of_symmetry": 136
+   },
+   "area": "shapes",
+   "topic": {
+    "en": "Symmetry and turning shapes",
+    "mr": "सममिती आणि फिरणारे आकार",
+    "hi": "सममिति और घूमने वाले आकार"
    }
   },
   {
@@ -758,6 +986,12 @@
     "compare_area_perimeter": 147,
     "area_tiling_unit_squares": 143,
     "perimeter_boundary": 142
+   },
+   "area": "measures",
+   "topic": {
+    "en": "Perimeter and area",
+    "mr": "परिमिती आणि क्षेत्रफळ",
+    "hi": "परिमाप और क्षेत्रफल"
    }
   },
   {
@@ -779,6 +1013,12 @@
     "seconds_as_unit": 157,
     "convert_12_24_hour": 156,
     "time_duration_minutes_hours": 155
+   },
+   "area": "measures",
+   "topic": {
+    "en": "Hours, minutes and seconds",
+    "mr": "तास, मिनिटे आणि सेकंद",
+    "hi": "घंटे, मिनट और सेकंड"
    }
   },
   {
@@ -798,6 +1038,12 @@
     "common_multiples": 165,
     "prime_numbers": 165,
     "factors_arrays": 164
+   },
+   "area": "times",
+   "topic": {
+    "en": "Factors, multiples and prime numbers",
+    "mr": "अवयव, विभाज्य आणि मूळ संख्या",
+    "hi": "गुणनखंड, गुणज और अभाज्य संख्याएँ"
    }
   },
   {
@@ -819,6 +1065,12 @@
     "map_directions_routes": 173,
     "object_directions_nsew": 172,
     "cardinal_directions": 171
+   },
+   "area": "shapes",
+   "topic": {
+    "en": "Maps and directions",
+    "mr": "नकाशे आणि दिशा",
+    "hi": "मानचित्र और दिशाएँ"
    }
   },
   {
@@ -836,6 +1088,12 @@
     "read_bar_graphs": 182,
     "read_pictographs_scale": 181,
     "compare_data_tables": 179
+   },
+   "area": "data",
+   "topic": {
+    "en": "Pictographs and bar graphs",
+    "mr": "चित्रलेख आणि स्तंभालेख",
+    "hi": "चित्रलेख और दंड आलेख"
    }
   }
  ],
