@@ -55,6 +55,9 @@ function lesson(id) {
     const questions = handful(plan.questions);
     const steps = slides.length + questions.length;
     const answers = [];
+    const result = { id: newId(), student_id: student.id, skill, answers };
+    let sent = false;
+    const send = () => saveResult(result).catch((error) => { console.error(error); notice(t("no_net")); });
     const done = (n) => { progress.style.width = `${100 * n / steps}%`; };
 
     const explain = (n) => {
@@ -74,7 +77,8 @@ function lesson(id) {
         student.next = student.then ? { ...student.next, skill: student.then, kind: "teach", state: "new", slip: "" } : null;
         student.then = null;
       } else if (student.next?.skill === skill) student.next = { ...student.next, kind: "teach" };
-      saveResult({ id: newId(), student_id: student.id, skill, answers }).catch((error) => { console.error(error); notice(t("no_net")); });
+      sent = true;
+      send();
       const words = t(right >= all - 1 ? "good" : "kept_trying");
       return { right, all, words };
     };
@@ -104,6 +108,7 @@ function lesson(id) {
         if (!correct && tries === 1) {
           help.replaceChildren(el("p", { className: "card sunny" }, `${t("try_again")} ${item.hint}`));
           readIfPossible(t("try_again"), item.hint);
+          if (canTalk()) help.append(next(t("lets_talk"), () => talkOver(item, item.options[place], help)));
           return;
         }
         options.forEach((o) => { o.disabled = true; });
@@ -121,6 +126,22 @@ function lesson(id) {
       show([item.q], el("h2", {}, t("show_know")), art(picture(item.picture)), el("p", { className: "sum" }, item.q), el("div", { className: "two" }, options), help,
         el("div", { className: "two" }, button("plain", t("hear"), () => read(item.q), "say"), speakAnswer(item.options, choose)), stuckHelp(skill, `${item.q} (${item.options.join(" / ")})`));
       if (questions[n + 1]) fetchVoice(questions[n + 1].q);
+    };
+    // What the talk shows is kept with the answer. It can arrive after the lesson was sent, and then it is sent again.
+    const talkOver = (item, chose, help) => {
+      const about = { student_id: student.id, skill, shown: item.q, right: item.options[item.answer], chose };
+      const answer = answers.at(-1);
+      const talk = talkAbout(about, async (said) => {
+        try {
+          const { slip } = await api(`/talk/reason?${new URLSearchParams({ language })}`, { json: { ...about, talk: said } });
+          answer.slip = slip;
+          if (slip && sent) send();
+        } catch (error) {
+          console.error(error);
+        }
+      });
+      help.replaceChildren(talk.place);
+      talk.begin();
     };
     explain(0);
   };
@@ -195,7 +216,7 @@ const fetchVoice = (line) => { if (!state.offline) fetch(voiceUrl(spoken(line)))
 
 // A button that listens to the child and gives what was heard to got().
 function listenButton(label, kind, got) {
-  if (!canListen || state.offline || state.school.teacher.home) return null; // a child's voice is never sent from a home
+  if (!canTalk()) return null;
   const control = button("plain", t(label), async () => {
     if (stopListening) return stopListening(true);
     try {
@@ -215,6 +236,71 @@ function listenButton(label, kind, got) {
   }, "mic");
   return control;
 }
+
+// A spoken talk about a wrong answer, to find out how the child thinks. Gives everything that was said to ended(),
+// also when the child stops early by choosing an answer or leaving.
+function talkAbout(about, ended) {
+  const place = el("div", { className: "talk", "aria-live": "polite" });
+  const turn = el("button", { type: "button", className: "go" });
+  const said = [];
+  const here = () => place.isConnected;
+  let over = false;
+  const end = () => {
+    if (over) return;
+    over = true;
+    watch.disconnect();
+    turn.remove();
+    if (said.length > 1) ended(said);
+  };
+  const watch = new MutationObserver(() => { if (!here()) { stopListening?.(false); end(); } });
+  watch.observe(document.getElementById("app"), { childList: true, subtree: true });
+
+  const label = (sign, key, working) => {
+    turn.classList.toggle("recording", working === "on");
+    turn.disabled = working === "busy";
+    turn.replaceChildren(sign ? art(icon(sign)) : "", t(key));
+  };
+  const add = (who, text) => {
+    said.push(text);
+    turn.before(el("p", { className: `card ${who}` }, text));
+    turn.scrollIntoView({ block: "end" });
+  };
+  const teach = async (text, last) => {
+    add("sunny", text);
+    if (last) end(); else label("mic", "speak");
+    await readIfPossible(text);
+    if (here() && !over && !stopListening && said.at(-1) === text) hear();
+  };
+  const hear = async () => {
+    if (stopListening) return stopListening(true);
+    try {
+      const text = await listen("name", (now) => (now === "on" ? label("stop", "listening", "on") : label("", "thinking", "busy")), true);
+      if (!here()) return;
+      if (!text) { // null: another button took the microphone
+        label("mic", "speak");
+        return text === null ? undefined : notice(t("not_heard"));
+      }
+      add("child", text.slice(0, 400));
+      await answer();
+    } catch (error) {
+      console.error(error);
+      if (!here()) return;
+      label("mic", "speak");
+      notice(t(["NotAllowedError", "NotFoundError"].includes(error.name) ? "no_mic" : "no_net"));
+    }
+  };
+  const answer = async () => {
+    label("", "thinking", "busy");
+    const { say, end: last } = await api(`/talk?${new URLSearchParams({ language })}`, { json: { ...about, talk: said } });
+    if (here()) teach(say, last);
+  };
+  // After a lost connection the child's words are still there, so only the reply is asked for again.
+  turn.onclick = () => (said.length % 2 ? hear() : answer().catch(() => { label("mic", "speak"); notice(t("no_net")); }));
+  place.append(turn);
+  return { place, begin: () => teach(t("how_got", { answer: about.chose })) };
+}
+
+const canTalk = () => canListen && !state.offline && !state.school.teacher.home; // a child's voice is never sent from a home
 
 const speakAnswer = (options, choose) => listenButton("say_answer", "maths", (text) => {
   const heard = text ? options.findIndex((option) => plain(option) === plain(text)) : -1;

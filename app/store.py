@@ -224,6 +224,13 @@ def add_evidence(db, student_id, skill, correct, source, slip, origin, item):
                (student_id, skill, int(correct), source, slip, origin, item, time_text()))
 
 
+def last_slip(db, student_id, skill):
+    """The latest wrong idea this child was found to have about a skill, if any."""
+    row = db.execute("SELECT slip FROM evidence WHERE student_id = ? AND skill = ? AND correct = 0 AND slip <> '' ORDER BY id DESC LIMIT 1",
+                     (student_id, skill)).fetchone()
+    return row["slip"] if row else ""
+
+
 def class_evidence(db, teacher_id):
     """Every answer from every child: {student: [(skill, marks, latest slip)]}. marks is one letter for each answer, oldest first."""
     result, slips = {}, {}

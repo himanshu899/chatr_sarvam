@@ -11,6 +11,7 @@ import requests
 
 URL = "https://api.sarvam.ai/v2/chat/completions"
 DECIDE = "https://api.sarvam.ai/v2/systemone"
+TRANSLATE = "https://api.sarvam.ai/translate"
 READER = "gemma4"          # reads pages and writes lessons
 SECOND = "qwen38-27b"      # reads each page again, so doubts can go to the teacher
 PLANNER = "glm5.3"         # maps topics
@@ -90,3 +91,15 @@ def how_likely(state, claims, photo):
         return [float(answers[str(n)]["noul"]) for n in range(len(claims))]
     except (requests.RequestException, ValueError, KeyError, TypeError) as error:
         raise AIError(f"{JUDGE}: {error}") from error
+
+
+def translate(text, language):
+    """English into Marathi or Hindi."""
+    try:
+        response = requests.post(TRANSLATE, timeout=20, headers={"api-subscription-key": os.environ.get("SARVAM_API_KEY", "")},
+                                 json={"input": text, "source_language_code": "en-IN", "target_language_code": f"{language}-IN",
+                                       "model": "sarvam-translate:v1"})
+        response.raise_for_status()
+        return response.json()["translated_text"]
+    except (requests.RequestException, ValueError, KeyError) as error:
+        raise AIError(f"translate: {error}") from error

@@ -55,12 +55,30 @@ async function isSilent(recording) {
   }
 }
 
-function record(microphone) {
+const PAUSE = 1800; // after speaking, this much quiet means that the child has finished
+
+// Calls done() once somebody has spoken and then stopped. Returns a function that ends the watch.
+function afterSpeech(microphone, done) {
+  const context = new AudioContext();
+  const meter = context.createAnalyser();
+  context.createMediaStreamSource(microphone).connect(meter);
+  const wave = new Float32Array(meter.fftSize);
+  let heard = 0;
+  const timer = setInterval(() => {
+    meter.getFloatTimeDomainData(wave);
+    if (wave.some((level) => Math.abs(level) > 0.06)) heard = Date.now();
+    else if (heard && Date.now() - heard > PAUSE) done();
+  }, 100);
+  return () => { clearInterval(timer); context.close(); };
+}
+
+function record(microphone, freely) {
   return new Promise((done) => {
     const recorder = new MediaRecorder(microphone, { mimeType: SPEECH, audioBitsPerSecond: 32000 });
     const parts = [];
     let keep = true;
-    const timer = setTimeout(() => stopListening(true), 10000);
+    const timer = setTimeout(() => stopListening(true), freely ? 20000 : 10000);
+    const rest = freely ? afterSpeech(microphone, () => stopListening?.(true)) : () => {};
     recorder.ondataavailable = (event) => parts.push(event.data);
     recorder.onstop = () => {
       microphone.getTracks().forEach((track) => track.stop());
@@ -68,6 +86,7 @@ function record(microphone) {
     };
     stopListening = (wanted) => {
       clearTimeout(timer);
+      rest();
       stopListening = null;
       keep = wanted;
       recorder.stop();
@@ -77,12 +96,13 @@ function record(microphone) {
 }
 
 // Returns what was said, "" if nothing was understood, or null if it was called off. onState: "on", "busy".
-export async function listen(kind, onState) {
+// freely: a longer answer, which ends by itself when the child stops speaking.
+export async function listen(kind, onState, freely = false) {
   stopListening?.(false);
   quiet();
   const microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
   onState("on");
-  const recording = await record(microphone);
+  const recording = await record(microphone, freely);
   if (!recording) return null;
   onState("busy");
   if (await isSilent(recording)) return "";
