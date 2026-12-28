@@ -232,14 +232,27 @@ def test_a_page_shows_its_result_before_it_has_a_name(client, student):
 
 
 def test_a_page_that_cannot_be_read_can_be_tried_again(client, student):
-    replies["first"] = {"readable": False}
+    replies["first"] = replies["second"] = {"readable": False}
     scan = upload(client).json()["id"]
     assert client.get(f"/api/scans/{scan}").json()["status"] == "failed"
+    replies["second"] = SECOND
     replies["first"] = PAGE
     assert client.post(f"/api/scans/{scan}/retry?language=en").status_code == 200
     reading.finish()
     assert client.get(f"/api/scans/{scan}").json()["status"] == "read"
     assert client.post(f"/api/scans/{scan}/retry?language=en").status_code == 409
+
+
+def test_a_second_reader_looks_when_the_first_finds_nothing(client, student, monkeypatch):
+    def ask(model, prompt, photo=None, **options):
+        if prompt.startswith("This is one child's homework page"):
+            return copy.deepcopy(PAGE) if model == ai.SECOND else {"readable": False}
+        return pretend_ai(model, prompt, photo, **options)
+
+    monkeypatch.setattr(ai, "ask", ask)
+    scan = upload(client).json()["id"]
+    page = client.get(f"/api/scans/{scan}").json()
+    assert page["status"] == "read" and len(page["answers"]) == 3
 
 
 def test_marks_do_not_wait_for_a_new_topic(client, student, monkeypatch):
