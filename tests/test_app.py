@@ -840,6 +840,7 @@ def test_a_talk_finds_how_a_child_thinks_and_remembers_it(client, student, monke
     result = {"id": "lesson-one", "student_id": student, "skill": "subtraction_borrowing_2_digit", "answers": [{"item": 0, "correct": False}]}
     client.post("/api/results", json=result)  # the lesson can end before the reason is known
     client.post("/api/results", json={**result, "answers": [{"item": 0, "correct": False, "slip": slip}]})
+    assert child(client, student)["thinks"] == [{"skill": result["skill"], "slip": slip}]
     assert answers_saved() == 1
     assert client.post("/api/talk?language=en", json=talk(student, *said)).json()["end"]
     assert "Earlier, this child was found to think: Takes the small digit from the big one" in prompts[2]
@@ -850,6 +851,17 @@ def test_a_reason_reaches_the_teacher_in_their_language(client, student, monkeyp
     monkeypatch.setattr(ai, "translate", lambda text, language: f"{language}: {text}")
     slip = client.post("/api/talk/reason?language=mr", json=talk(student, "How?", "seven take away two")).json()["slip"]
     assert slip == "mr: The student did 7 - 2 instead of 2 - 7."
+
+
+def test_the_sums_in_a_reason_are_never_translated(client, student, monkeypatch):
+    monkeypatch.setattr(ai, "translate", lambda text, language: f"{language}: {text}")
+    found = {"kind": "idea", "reason": "Taking the smaller digit from the bigger one."}
+    said = talk(student, "How?", "seven take away two")
+    helping(monkeypatch, {**found, "did": "7 - 2 = 5", "should": "12 - 7 = 5"})
+    slip = client.post("/api/talk/reason?language=mr", json=said).json()["slip"]
+    assert slip == "mr: Taking the smaller digit from the bigger one. 7 - 2 = 5 ✗, 12 - 7 = 5 ✓"
+    helping(monkeypatch, {**found, "did": "took two from seven", "should": "12 - 7 = 5"})  # words cannot be shown as they are
+    assert client.post("/api/talk/reason?language=mr", json=said).json()["slip"] == "mr: Taking the smaller digit from the bigger one."
 
 
 def test_a_careless_answer_is_not_called_a_wrong_idea(client, student, monkeypatch):

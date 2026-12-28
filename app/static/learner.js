@@ -48,7 +48,13 @@ function lesson(id, chosen) {
 
   // Shows the child where today's step stands on their road, before it begins.
   const road = (skill, kind) => {
-    const steps = student.path.some(([one]) => one === skill) ? student.path : [[skill, "now"]];
+    let steps = student.path;
+    if (!steps.some(([one, when]) => one === skill && when === "now")) { // a lesson the teacher chose
+      const { skills } = state.school;
+      const before = skills[skill].needs.filter((need) => student.states[need] === "known").at(-1);
+      const after = Object.keys(skills).find((one) => skills[one].needs.includes(skill));
+      steps = [[before, "known"], [skill, "now"], [after, "later"]].filter(([one]) => one);
+    }
     title.textContent = student.name;
     progress.style.width = "0";
     const words = t("today_learn", { skill: nameOf(skill) });

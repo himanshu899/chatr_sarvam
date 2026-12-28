@@ -3,6 +3,7 @@ export const LANGUAGES = { mr: "मराठी", hi: "हिन्दी", en: 
 
 const TEXT = {
   en: {
+    how_thinks: "How this child was thinking (AI's guess)",
     area_numbers: "Numbers",
     area_add: "Adding and subtracting",
     area_times: "Multiplying and dividing",
@@ -172,7 +173,6 @@ const TEXT = {
     now_teach: "Start here",
     now_check: "Check this first",
     later: "After that",
-    mixes_up: "Last mistake",
     helping: "Is it helping?",
     first_time: "First answers",
     latest: "Latest answers",
@@ -237,6 +237,7 @@ const TEXT = {
     read_again: "Read again",
   },
   mr: {
+    how_thinks: "हे मूल कसा विचार करत होते (AI चा अंदाज)",
     area_numbers: "संख्या",
     area_add: "बेरीज आणि वजाबाकी",
     area_times: "गुणाकार आणि भागाकार",
@@ -406,7 +407,6 @@ const TEXT = {
     now_teach: "इथून सुरू करा",
     now_check: "आधी हे तपासा",
     later: "त्यानंतर",
-    mixes_up: "शेवटची चूक",
     helping: "फायदा होतो आहे का?",
     first_time: "सुरुवातीची उत्तरे",
     latest: "आताची उत्तरे",
@@ -471,6 +471,7 @@ const TEXT = {
     read_again: "पुन्हा वाचा",
   },
   hi: {
+    how_thinks: "बच्चा कैसे सोच रहा था (AI का अंदाज़ा)",
     area_numbers: "संख्याएँ",
     area_add: "जोड़ना और घटाना",
     area_times: "गुणा और भाग",
@@ -640,7 +641,6 @@ const TEXT = {
     now_teach: "यहाँ से शुरू करें",
     now_check: "पहले यह जाँचें",
     later: "इसके बाद",
-    mixes_up: "पिछली गलती",
     helping: "क्या फ़ायदा हो रहा है?",
     first_time: "शुरू के उत्तर",
     latest: "अब के उत्तर",
