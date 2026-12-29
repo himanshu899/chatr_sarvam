@@ -421,11 +421,12 @@ function child(id) {
   const steps = student.path.map(([skill, when], n) => el("div", { className: "step" }, el("span", { className: `dot ${when}` }, when === "known" ? "✓" : String(n + 1)),
     el("div", {}, nameOf(skill), " ", when === "now" ? el("span", { className: "tag start" }, t(student.next.kind === "check" ? "now_check" : "now_teach"))
       : el("span", { className: "tag" }, t(when)))));
-  return { parts: [header(student.name, { back: isHome ? "parents" : "children", lines: () => [student.name, student.next ? nameOf(student.next.skill) : t("all_known"), student.next?.slip] }), ...straps(), el("main", {},
+  return { parts: [header(student.name, { back: isHome ? "parents" : "children", lines: () => [student.name, student.next ? nameOf(student.next.skill) : t("all_known"), ...(student.thinks ?? []).map((one) => one.slip)] }), ...straps(), el("main", {},
     el("div", { className: "row" }, art(face(student.look)), el("div", { className: "grow", style: "display: grid; gap: 8px" }, level,
       button("plain", t("change_picture"), () => { looks.hidden = !looks.hidden; }))), looks,
-    student.next ? el("div", { className: "card" }, el("h2", {}, t("needs_first")), steps,
-      student.next.slip ? el("p", { className: "soft" }, `${t("mixes_up")}: ${student.next.slip}`) : null) : el("p", { className: "card" }, t("all_known")),
+    student.next ? el("div", { className: "card" }, el("h2", {}, t("needs_first")), steps) : el("p", { className: "card" }, t("all_known")),
+    student.thinks?.length ? el("div", { className: "card" }, el("h2", {}, t("how_thinks")), student.thinks.map(({ skill, slip }) =>
+      el("div", {}, el("h3", {}, nameOf(skill), " ", student.states[skill] === "known" ? el("span", { className: "tag knows" }, t("known")) : null), el("p", {}, slip)))) : null,
     student.next ? button("go", t("five_minutes"), () => go(`lesson/${student.id}`), "play") : null,
     el("div", { className: "card" }, el("h2", {}, t("helping")), student.gains.length ? student.gains.map((gain) => el("div", { className: "card" }, el("h3", {}, nameOf(gain.skill)),
       bar(t("first_time"), gain.before, gain.size), bar(t("latest"), gain.after, gain.size))) : el("p", { className: "soft" }, t("not_yet"))),

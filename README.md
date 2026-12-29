@@ -4,7 +4,7 @@
 
 **Try it:** open [chatr-sarvam-b79m.onrender.com](https://chatr-sarvam-b79m.onrender.com) and tap **Try a made-up class**. Five short steps show you the whole app, starting with four sample notebooks. You don't need an account.
 
-**Watch it:** [a two-minute demo](docs/demo.mp4), with captions. The voice in it is Sarvam's Bulbul, and the children are made up.
+**Watch it:** [a two-and-a-half-minute demo](docs/demo.mp4), with captions. The voices in it, the child's too, are Sarvam's Bulbul, and the children are made up.
 
 ![The start screen, what each child got wrong, today's groups, a topic map and a lesson](docs/screens.png)
 

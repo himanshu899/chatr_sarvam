@@ -3,6 +3,8 @@
 Two children can write 35 for 52 - 27 for different reasons, and the answer alone does not tell which. One quick model
 does the talking. A careful one reads the whole talk afterwards and writes the reason down for the next lesson and the teacher.
 """
+import re
+
 from . import ai, store, topics
 
 TURNS = 4  # the most a child is asked in one talk
@@ -28,7 +30,7 @@ REASON = """A child of about {age}, learning "{skill}", saw: {shown}. The right 
 {talk}
 
 What do the CHILD's own words show about why they went wrong? What the teacher suggested proves nothing by itself, and a child who only agrees has shown nothing.
-Reply with only JSON: {{"evidence":"the child's words that show it","kind":"idea" if they hold a wrong idea or skip a step of the method, "slip" if they know the method and only miscounted or were careless, "new" if they do not know what the question means or guessed, "unclear" if their words do not show it,"reason":"a note in plain English for the teacher, at most 20 words, on how the child thinks. Start with a verb and never write he, she, child or student. Quote the sum that was done and the one it should be, such as: Takes the smaller digit from the bigger one, 7 - 2 instead of 2 - 7"}}"""
+Reply with only JSON: {{"evidence":"the child's words that show it","kind":"idea" if they hold a wrong idea or skip a step of the method, "slip" if they know the method and only miscounted or were careless, "new" if they do not know what the question means or guessed, "unclear" if their words do not show it,"reason":"the habit behind it, in plain English, at most 14 words, starting with a word that ends in -ing and naming no person, such as: Taking the smaller digit from the bigger one, without borrowing","did":"only the one step that went wrong, in digits, such as 7 - 2 = 5","should":"the same step done well, in digits, such as 12 - 7 = 5. Leave did and should empty if no short sum shows it"}}"""
 
 
 def _facts(skill, shown, right, chose, talk, language):
@@ -50,6 +52,9 @@ def reply(skill, shown, right, chose, talk, before, language):
     return {"say": say, "end": last or answer.get("end") is True}
 
 
+STEP = re.compile(r"[\d\s+\-−×÷*/=<>.]{3,30}")
+
+
 def reason(skill, shown, right, chose, talk, language):
     """Why the child went wrong, in their own words. kind is idea, slip, new or unclear."""
     found = ai.ask(ai.CHECKER, REASON.format(**_facts(skill, shown, right, chose, talk, language)), tries=3, max_tokens=4000, effort="low")
@@ -59,4 +64,8 @@ def reason(skill, shown, right, chose, talk, language):
     # Written in English and then translated, because models asked for Marathi or Hindi often swap what is taken from what.
     if reason and language != "en":
         reason = ai.translate(reason, language)
+    # The sums are shown as they are, because a translator turns "the right sum" into "the sum on the right".
+    did, should = (str(found.get(key) or "").strip() for key in ("did", "should"))
+    if reason and all(STEP.fullmatch(one) for one in (did, should)) and did != should:
+        reason = f"{reason.rstrip(' .।')}. {did} ✗, {should} ✓"
     return {"kind": found["kind"], "reason": topics.plain_digits(reason)[:200]}

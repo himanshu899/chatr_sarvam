@@ -46,10 +46,13 @@ def _child(student, known, needs, levels, goals, tried):
         then = memory.next_step(after, needs, levels, [step[2]], student["class_level"])
     gains = [{"skill": skill, "before": found[0], "after": found[1], "size": found[2]}
              for skill, seen in known.items() if (found := memory.before_and_after(seen.results))]
+    recent = sorted((skill for skill, seen in known.items() if seen.slip and tried.get(skill, "") > store.time_text(days_ago=7)),
+                    key=tried.get, reverse=True)
     return {"id": student["id"], "name": student["name"], "class_level": student["class_level"], "look": student["look"],
             "next": step and {"skill": step[0], "kind": step[1], "leads_to": step[2],
                               "state": current.state if current else "new", "slip": current.slip if current else ""},
-            "then": then and then[0], "review": _review(known, needs, tried, step), "path": memory.path(known, needs, step) if step else [],
+            "then": then and then[0], "thinks": [{"skill": skill, "slip": known[skill].slip} for skill in recent[:2]],
+            "review": _review(known, needs, tried, step), "path": memory.path(known, needs, step) if step else [],
             "gains": sorted(gains, key=lambda g: (g["before"] - g["after"]) / g["size"])[:3],
             "states": {skill: seen.state for skill, seen in known.items()}}
 

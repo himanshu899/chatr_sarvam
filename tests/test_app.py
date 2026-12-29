@@ -1,5 +1,6 @@
 import copy
 import io
+import json
 import os
 import re
 import sqlite3
@@ -232,14 +233,27 @@ def test_a_page_shows_its_result_before_it_has_a_name(client, student):
 
 
 def test_a_page_that_cannot_be_read_can_be_tried_again(client, student):
-    replies["first"] = {"readable": False}
+    replies["first"] = replies["second"] = {"readable": False}
     scan = upload(client).json()["id"]
     assert client.get(f"/api/scans/{scan}").json()["status"] == "failed"
+    replies["second"] = SECOND
     replies["first"] = PAGE
     assert client.post(f"/api/scans/{scan}/retry?language=en").status_code == 200
     reading.finish()
     assert client.get(f"/api/scans/{scan}").json()["status"] == "read"
     assert client.post(f"/api/scans/{scan}/retry?language=en").status_code == 409
+
+
+def test_a_second_reader_looks_when_the_first_finds_nothing(client, student, monkeypatch):
+    def ask(model, prompt, photo=None, **options):
+        if prompt.startswith("This is one child's homework page"):
+            return copy.deepcopy(PAGE) if model == ai.SECOND else {"readable": False}
+        return pretend_ai(model, prompt, photo, **options)
+
+    monkeypatch.setattr(ai, "ask", ask)
+    scan = upload(client).json()["id"]
+    page = client.get(f"/api/scans/{scan}").json()
+    assert page["status"] == "read" and len(page["answers"]) == 3
 
 
 def test_marks_do_not_wait_for_a_new_topic(client, student, monkeypatch):
@@ -827,6 +841,7 @@ def test_a_talk_finds_how_a_child_thinks_and_remembers_it(client, student, monke
     result = {"id": "lesson-one", "student_id": student, "skill": "subtraction_borrowing_2_digit", "answers": [{"item": 0, "correct": False}]}
     client.post("/api/results", json=result)  # the lesson can end before the reason is known
     client.post("/api/results", json={**result, "answers": [{"item": 0, "correct": False, "slip": slip}]})
+    assert child(client, student)["thinks"] == [{"skill": result["skill"], "slip": slip}]
     assert answers_saved() == 1
     assert client.post("/api/talk?language=en", json=talk(student, *said)).json()["end"]
     assert "Earlier, this child was found to think: Takes the small digit from the big one" in prompts[2]
@@ -837,6 +852,17 @@ def test_a_reason_reaches_the_teacher_in_their_language(client, student, monkeyp
     monkeypatch.setattr(ai, "translate", lambda text, language: f"{language}: {text}")
     slip = client.post("/api/talk/reason?language=mr", json=talk(student, "How?", "seven take away two")).json()["slip"]
     assert slip == "mr: The student did 7 - 2 instead of 2 - 7."
+
+
+def test_the_sums_in_a_reason_are_never_translated(client, student, monkeypatch):
+    monkeypatch.setattr(ai, "translate", lambda text, language: f"{language}: {text}")
+    found = {"kind": "idea", "reason": "Taking the smaller digit from the bigger one."}
+    said = talk(student, "How?", "seven take away two")
+    helping(monkeypatch, {**found, "did": "7 - 2 = 5", "should": "12 - 7 = 5"})
+    slip = client.post("/api/talk/reason?language=mr", json=said).json()["slip"]
+    assert slip == "mr: Taking the smaller digit from the bigger one. 7 - 2 = 5 ✗, 12 - 7 = 5 ✓"
+    helping(monkeypatch, {**found, "did": "took two from seven", "should": "12 - 7 = 5"})  # words cannot be shown as they are
+    assert client.post("/api/talk/reason?language=mr", json=said).json()["slip"] == "mr: Taking the smaller digit from the bigger one."
 
 
 def test_a_careless_answer_is_not_called_a_wrong_idea(client, student, monkeypatch):
@@ -993,3 +1019,20 @@ def test_a_live_database_from_before_the_redesign_is_updated(client, student):
     store.set_up()
     assert client.get("/api/me").json()["demo"] is False
     assert child(client, student)["look"] == 0
+
+
+def test_a_corrected_name_reaches_a_school_that_already_has_the_skill(client):
+    skill = "multiplication_concept"
+    with store.connect() as db:
+        body = json.loads(db.execute("SELECT body FROM skills WHERE skill = ?", (skill,)).fetchone()["body"])
+        old = body | {"hi": "गुणाव", "needs": ["counting_objects"]}
+        db.execute("UPDATE skills SET body = ? WHERE skill = ?", (json.dumps(old), skill))
+    store.set_up()
+    with store.connect() as db:
+        now = json.loads(db.execute("SELECT body FROM skills WHERE skill = ?", (skill,)).fetchone()["body"])
+    assert now == old | {"hi": "गुणा की अवधारणा"}  # what AI changed in the map stays
+
+
+def test_skill_names_are_ready_to_read_aloud():
+    for body in (store.starting_skills() | store.books()["skills"]).values():
+        assert not re.search(r"\d \d", body["en"]), body["en"]

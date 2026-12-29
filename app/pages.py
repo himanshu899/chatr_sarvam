@@ -176,10 +176,13 @@ def read(photo, media_type, roster, language):
     """Return {"name", "child", "answers"}. An answer has "doubt", the other possible reading, when the readers disagree."""
     url = f"data:{media_type};base64,{base64.b64encode(photo).decode()}"
     skills = store.skills()
-    first = ai.ask(ai.READER, READ.format(
-        roster="; ".join(f"{n + 1}. {name}" for n, name in enumerate(roster)) or "none yet",
-        skills="; ".join(f"{key} ({skill['en']})" for key, skill in skills.items()) or "none yet"), photo=url)
-    items = [item for item in first.get("answers") or [] if str(item.get("question") or "").strip()][:60]
+    prompt = READ.format(roster="; ".join(f"{n + 1}. {name}" for n, name in enumerate(roster)) or "none yet",
+                         skills="; ".join(f"{key} ({skill['en']})" for key, skill in skills.items()) or "none yet")
+    for model in (ai.READER, ai.SECOND):  # the second one looks only if the first finds nothing
+        first = ai.ask(model, prompt, photo=url)
+        items = [item for item in first.get("answers") or [] if str(item.get("question") or "").strip()][:60]
+        if items:
+            break
     if not items:  # a page the reader calls unreadable may still have clear answers
         raise ValueError("The photo cannot be read")
     for item in items:

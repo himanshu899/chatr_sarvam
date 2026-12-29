@@ -141,8 +141,12 @@ def set_up():
             _save_skills(db, seed["skills"])
             for kind, skill, language, body in seed["writings"]:
                 _save_writing(db, kind, skill, language, body)
-        saved = {row["skill"] for row in db.execute("SELECT skill FROM skills")}
+        saved = {row["skill"]: json.loads(row["body"]) for row in db.execute("SELECT skill, body FROM skills")}
         _save_skills(db, {skill: body for skill, body in books()["skills"].items() if skill not in saved})
+        for skill, body in (starting_skills() | books()["skills"]).items():  # a corrected name reaches the schools already here
+            names = {language: body[language] for language in ("en", "mr", "hi")}
+            if skill in saved and saved[skill] != saved[skill] | names:
+                db.execute("UPDATE skills SET body = ? WHERE skill = ?", (_text(saved[skill] | names), skill))
 
 
 def delete_accounts(db, which, values):
