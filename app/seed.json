@@ -17,7 +17,7 @@
    "hi": "100 तक संख्याओं की पहचान"
   },
   "place_value_tens_ones": {
-   "en": "Place value tens and ones",
+   "en": "Place value: tens and ones",
    "level": 2,
    "needs": [
     "number_recognition"
@@ -84,7 +84,7 @@
    "hi": "20 तक का जोड़"
   },
   "skip_counting_2_5_10": {
-   "en": "Skip count by 2 5 10",
+   "en": "Skip count by 2, 5 and 10",
    "level": 2,
    "needs": [
     "counting_objects",
@@ -110,7 +110,7 @@
     "repeated_addition"
    ],
    "mr": "गुणाकाराची संकल्पना",
-   "hi": "गुणाव की अवधारणा"
+   "hi": "गुणा की अवधारणा"
   },
   "tables_2_5": {
    "en": "Tables of 2 to 5",
@@ -173,7 +173,7 @@
    "hi": "भागफल अंक का अनुमान"
   },
   "long_division_one_digit": {
-   "en": "Long division one digit",
+   "en": "Long division by one digit",
    "level": 4,
    "needs": [
     "division_facts",

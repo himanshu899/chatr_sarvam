@@ -1,5 +1,6 @@
 import copy
 import io
+import json
 import os
 import re
 import sqlite3
@@ -1018,3 +1019,20 @@ def test_a_live_database_from_before_the_redesign_is_updated(client, student):
     store.set_up()
     assert client.get("/api/me").json()["demo"] is False
     assert child(client, student)["look"] == 0
+
+
+def test_a_corrected_name_reaches_a_school_that_already_has_the_skill(client):
+    skill = "multiplication_concept"
+    with store.connect() as db:
+        body = json.loads(db.execute("SELECT body FROM skills WHERE skill = ?", (skill,)).fetchone()["body"])
+        old = body | {"hi": "गुणाव", "needs": ["counting_objects"]}
+        db.execute("UPDATE skills SET body = ? WHERE skill = ?", (json.dumps(old), skill))
+    store.set_up()
+    with store.connect() as db:
+        now = json.loads(db.execute("SELECT body FROM skills WHERE skill = ?", (skill,)).fetchone()["body"])
+    assert now == old | {"hi": "गुणा की अवधारणा"}  # what AI changed in the map stays
+
+
+def test_skill_names_are_ready_to_read_aloud():
+    for body in (store.starting_skills() | store.books()["skills"]).values():
+        assert not re.search(r"\d \d", body["en"]), body["en"]
