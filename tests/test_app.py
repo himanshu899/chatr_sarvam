@@ -1036,3 +1036,9 @@ def test_a_corrected_name_reaches_a_school_that_already_has_the_skill(client):
 def test_skill_names_are_ready_to_read_aloud():
     for body in (store.starting_skills() | store.books()["skills"]).values():
         assert not re.search(r"\d \d", body["en"]), body["en"]
+
+
+def test_anyone_can_play_the_demo_video(client):
+    client.cookies.clear()
+    part = client.get("/demo.mp4", headers={"Range": "bytes=0-99"})  # phones ask for a video in parts
+    assert (part.status_code, part.headers["content-type"], len(part.content)) == (206, "video/mp4", 100)

@@ -1,5 +1,5 @@
 // Opens the app from the phone, so it starts at once and works without internet.
-const APP = "app-13";
+const APP = "app-14";
 const VOICE = "voice-1";
 const FILES = ["/", "/style.css", "/app.js", "/core.js", "/teacher.js", "/learner.js", "/home.js", "/tour.js", "/check.js", "/text.js", "/db.js", "/draw.js", "/camera.js", "/sound.js", "/baloo.woff2",
   "/manifest.webmanifest", "/icon-192.png"];
@@ -43,5 +43,5 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET" || url.origin !== location.origin) return;
   // A sound player asks for part of a file, which a saved copy cannot give, so the whole recording is sent.
   if (url.pathname === "/api/voice") event.respondWith(savedFirst(event.request, VOICE));
-  else if (!url.pathname.startsWith("/api/")) event.respondWith(savedThenFresh(event));
+  else if (!url.pathname.startsWith("/api/") && url.pathname !== "/demo.mp4") event.respondWith(savedThenFresh(event));
 });

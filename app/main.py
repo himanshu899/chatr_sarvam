@@ -9,6 +9,7 @@ from typing import Annotated, Literal
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -546,6 +547,12 @@ async def hear(teacher: School, request: Request, language: Language, kind: Lite
         log.exception("Could not hear speech")
         raise HTTPException(502, "Listening is not available") from None
     return {"text": text}
+
+
+@app.get("/demo.mp4")
+def demo_video():
+    """The demo plays here in the browser, because GitHub doesn't play a video of this size."""
+    return FileResponse(STATIC.parent.parent / "docs" / "demo.mp4", media_type="video/mp4", headers={"Cache-Control": "public, max-age=3600"})
 
 
 app.mount("/", StaticFiles(directory=STATIC, html=True))
