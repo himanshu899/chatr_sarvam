@@ -4,7 +4,7 @@
 
 **Try it:** open [chatr-sarvam-b79m.onrender.com](https://chatr-sarvam-b79m.onrender.com) and tap **Try a made-up class**. Five short steps show you the whole app, starting with four sample notebooks. You don't need an account.
 
-**Watch it:** [a two-and-a-half-minute demo](docs/demo.mp4), with captions. The voices in it, the child's too, are Sarvam's Bulbul, and the children are made up.
+**Watch it:** [a two-and-a-half-minute demo](https://chatr-sarvam-b79m.onrender.com/demo.mp4), with captions. The voices in it, the child's too, are Sarvam's Bulbul, and the children are made up.
 
 ![The start screen, what each child got wrong, today's groups, a topic map and a lesson](docs/screens.png)
 
@@ -135,8 +135,8 @@ If a lesson is still too hard, two wrong answers bring an easier step.
 
 ## What it doesn't do yet
 
-- The maps, and the Marathi and Hindi wording, still need a teacher's review.
-- It starts with 26 maths skills for Class 1 to 5. Other topics can be mapped, but are less tested.
+- The maps, and the Marathi and Hindi wording, still need a teacher's review. No child has used it in a class yet.
+- The 204 maths skills and 43 chapters cover Classes 3 to 5. Other topics can be mapped, but are less tested.
 - A new topic, a new lesson and the first listening each need internet once.
 - There is no password reset. A home belongs to one phone, so its history is lost with the phone.
 - The app asks a grown-up to say they are the parent, but can't check it.
