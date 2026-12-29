@@ -709,7 +709,7 @@ def test_a_home_cannot_send_photos_or_recordings_or_ask_ai(client):
 
 
 STUCK = {"skill": "counting_objects", "shown": "3 + 4 = ?"}
-FINE = {"wrong": False, "tells": False, "unfit": False}
+FINE = {"wrong": False, "tells": False, "unfit": False, "vague": False}
 
 
 def helping(monkeypatch, *replies):
@@ -724,6 +724,14 @@ def test_a_stuck_child_gets_a_checked_explanation_that_is_kept(client, monkeypat
     assert client.post("/api/help?language=mr", json=STUCK).json() == {"say": "2 + 1 = 3"}
     assert "something in it was wrong: 2 + 1 = 4" in prompts[2]
     assert client.post("/api/help?language=mr", json=STUCK).json() == {"say": "2 + 1 = 3"}  # no more AI replies are left
+
+
+def test_a_reply_without_an_example_is_written_again_and_never_kept(client, monkeypatch):
+    vague = {"say": "Look at my stones."}, {**FINE, "vague": True}
+    prompts = helping(monkeypatch, *vague, *vague, *vague, {"say": "3 + 5 = 8"}, FINE)
+    assert client.post("/api/help?language=en", json=STUCK).json() == vague[0]  # better than no help at all
+    assert "it had no example worked out" in prompts[2]
+    assert client.post("/api/help?language=en", json=STUCK).json() == {"say": "3 + 5 = 8"}
 
 
 def test_a_child_hears_nothing_that_failed_the_check(client, monkeypatch):
