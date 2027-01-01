@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from learning import memory
-from app import accounts, ai, demo, home, main, pages, reading, store, topics, tutor, voice
+from app import accounts, ai, demo, home, main, pages, reading, safety, store, topics, tutor, voice
 
 JPEG = b"\xff\xd8\xff" + b"0" * 20
 
@@ -710,6 +710,8 @@ def test_a_home_cannot_send_photos_or_recordings_or_ask_ai(client):
 
 STUCK = {"skill": "counting_objects", "shown": "3 + 4 = ?"}
 FINE = {"wrong": False, "tells": False, "unfit": False, "vague": False}
+TALK_FINE = {"wrong": False, "tells": False, "unfit": False, "off": False, "hurt": False}
+CLASS_FINE = {"wrong": False, "private": False, "off": False}
 
 
 def helping(monkeypatch, *replies):
@@ -737,6 +739,11 @@ def test_a_reply_without_an_example_is_written_again_and_never_kept(client, monk
 def test_a_child_hears_nothing_that_failed_the_check(client, monkeypatch):
     helping(monkeypatch, {"say": "It is 7"}, {**FINE, "tells": True}, {"say": "Seven"}, {"wrong": False}, {})
     assert client.post("/api/help?language=en", json=STUCK).status_code == 502
+
+
+def test_an_example_with_the_same_answer_as_the_screen_is_written_again(client, monkeypatch):
+    helping(monkeypatch, {"say": "43 - 18 = 25"}, FINE, {"say": "41 - 15 = 26"}, FINE)
+    assert client.post("/api/help?language=en", json={**STUCK, "shown": "52 - 27 = ?"}).json() == {"say": "41 - 15 = 26"}
 
 
 def test_a_question_asked_aloud_is_answered_but_not_kept(client, monkeypatch):
@@ -826,12 +833,12 @@ def test_a_lesson_gains_questions_when_a_child_has_used_them_up(client, student,
 
 
 def test_a_teacher_asks_about_their_own_class(client, student, monkeypatch):
-    prompts = helping(monkeypatch, {"say": "Asha has no answers yet.", "children": [999, "x"]}, {"say": "Scan a page.", "children": None})
+    prompts = helping(monkeypatch, {"say": "Asha has no answers yet.", "children": [999, "x"]}, CLASS_FINE, {"say": "Scan a page.", "children": None}, CLASS_FINE)
     assert client.post("/api/ask?language=en", json={"asked": "How is Asha?"}).json() == {"say": "Asha has no answers yet.", "children": [student]}
     assert "Asha, Class" in prompts[0] and "no answers yet" in prompts[0]
     follow = {"asked": "And why?", "before": ["How is Asha?", "Asha has no answers yet."]}
     assert client.post("/api/ask?language=en", json=follow).json()["children"] == []
-    assert 'the teacher asked "How is Asha?"' in prompts[1]
+    assert 'the teacher asked "How is Asha?"' in prompts[2]
 
 
 def test_a_home_cannot_ask_about_a_class(client):
@@ -840,8 +847,8 @@ def test_a_home_cannot_ask_about_a_class(client):
 
 
 def test_a_talk_finds_how_a_child_thinks_and_remembers_it(client, student, monkeypatch):
-    prompts = helping(monkeypatch, {"say": "What is ५ - २?", "end": False}, {"kind": "idea", "reason": "Takes the small digit from the big one"},
-                      {"say": "Good. Try again.", "end": True})
+    prompts = helping(monkeypatch, {"say": "What is ५ - २?", "end": False}, TALK_FINE, {"kind": "idea", "reason": "Takes the small digit from the big one"},
+                      {"say": "Good. Try again.", "end": True}, TALK_FINE)
     said = ["How did you get 35?", "seven take away two"]
     assert client.post("/api/talk?language=en", json=talk(student, *said)).json() == {"say": "What is 5 - 2?", "end": False}
     assert "Child: seven take away two" in prompts[0] and "Earlier" not in prompts[0]
@@ -852,7 +859,7 @@ def test_a_talk_finds_how_a_child_thinks_and_remembers_it(client, student, monke
     assert child(client, student)["thinks"] == [{"skill": result["skill"], "slip": slip}]
     assert answers_saved() == 1
     assert client.post("/api/talk?language=en", json=talk(student, *said)).json()["end"]
-    assert "Earlier, this child was found to think: Takes the small digit from the big one" in prompts[2]
+    assert "Earlier, this child was found to think: Takes the small digit from the big one" in prompts[3]
 
 
 def test_a_reason_reaches_the_teacher_in_their_language(client, student, monkeypatch):
@@ -879,7 +886,7 @@ def test_a_careless_answer_is_not_called_a_wrong_idea(client, student, monkeypat
 
 
 def test_a_talk_ends_after_a_few_turns(client, student, monkeypatch):
-    helping(monkeypatch, {"say": "And now?", "end": False})
+    helping(monkeypatch, {"say": "And now?", "end": False}, TALK_FINE)
     said = ["How?", "I counted"] * tutor.TURNS
     assert client.post("/api/talk?language=en", json=talk(student, *said)).json()["end"]
     assert client.post("/api/talk?language=en", json=talk(student, *said, *said)).status_code == 422
@@ -891,6 +898,60 @@ def test_only_the_teachers_own_children_can_talk_and_never_a_home(client, studen
     home_child = start_home(client)
     for path in ("talk", "talk/reason"):
         assert client.post(f"/api/{path}?language=en", json=talk(home_child, *said)).status_code == 403
+
+
+def say_next(client, student, *said, language="en"):
+    return client.post(f"/api/talk?language={language}", json=talk(student, *(said or ("How?", "I counted")))).json()
+
+
+def test_a_refused_reply_in_a_talk_is_written_again(client, student, monkeypatch):
+    prompts = helping(monkeypatch, {"say": "Are you lazy?"}, {**TALK_FINE, "unfit": True}, {"say": "Use stones."}, TALK_FINE)
+    assert say_next(client, student) == {"say": "Use stones.", "end": False}
+    assert "it was not right for a child: Are you lazy?" in prompts[2]
+
+
+def test_code_finds_the_right_answer_and_false_sums_when_the_model_does_not(client, student, monkeypatch):
+    for bad in ("It is २५.", "13 - 8 = 6, see?"):
+        helping(monkeypatch, {"say": bad}, TALK_FINE, {"say": bad}, TALK_FINE)
+        assert say_next(client, student) == {"say": safety.TRY_AGAIN["en"], "end": True}
+    helping(monkeypatch, {"say": "Yes, 25! Try the screen."}, TALK_FINE)
+    assert say_next(client, student, "How?", "oh, it is 25")["say"] == "Yes, 25! Try the screen."  # the child said it first
+
+
+def test_only_sums_that_are_surely_false_are_refused():
+    for fine in ("12 - 7 = 5", "2 - 7 = 5?", "10 + 2 + 3 = 15", "3 + 4 = 5 + 2", "1/2 + 1/2 = 1", "7 ÷ 2 = 3", "1,000 + 1 = 1,001", "0.5 + 1 = 1.5"):
+        assert not safety.false_sum(fine), fine
+    for false in ("12 - 7 = 6", "so 3 × 4 = 11.", "5 + 5 = 11"):
+        assert safety.false_sum(false), false
+
+
+def test_another_model_checks_when_the_first_is_busy_and_nothing_unchecked_is_said(client, student, monkeypatch):
+    def ask(model, prompt, **_):
+        if "about to say" not in prompt:
+            return {"say": "Use stones."}
+        if model in busy:
+            raise ai.AIError("busy")
+        return TALK_FINE
+
+    monkeypatch.setattr(ai, "ask", ask)
+    busy = {ai.CHECKER}
+    assert say_next(client, student)["say"] == "Use stones."
+    busy.add(ai.READER)
+    assert say_next(client, student, language="hi") == {"say": safety.TRY_AGAIN["hi"], "end": True}
+
+
+def test_a_child_who_is_hurt_is_sent_to_a_grown_up(client, student, monkeypatch):
+    helping(monkeypatch, {"say": "Which number first?"}, {**TALK_FINE, "hurt": True})
+    assert say_next(client, student, "How?", "my uncle beats me", language="mr") == {"say": safety.TELL_SOMEONE["mr"], "end": True}
+    helping(monkeypatch, {"say": "Try 2 + 1 = 3."}, {**FINE, "hurt": True})
+    assert client.post("/api/help?language=en", json={**STUCK, "asked": "my uncle beats me"}).json()["say"] == safety.TELL_SOMEONE["en"]
+
+
+def test_a_teacher_never_hears_an_answer_that_failed_the_check(client, student, monkeypatch):
+    unkind = {"say": "Asha is lazy.", "children": []}, {**CLASS_FINE, "private": True}
+    prompts = helping(monkeypatch, *unkind, *unkind)
+    assert client.post("/api/ask?language=en", json={"asked": "How is Asha?"}).json() == {"say": safety.NOT_SURE["en"], "children": []}
+    assert "private life or character: Asha is lazy." in prompts[2]
 
 
 def test_homes_have_limits(client, monkeypatch):
