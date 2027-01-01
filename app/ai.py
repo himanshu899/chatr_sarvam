@@ -43,7 +43,7 @@ def last_json(text):
     return found
 
 
-def ask(model, prompt, photo=None, effort=None, max_tokens=6000, tries=5):
+def ask(model, prompt, photo=None, effort=None, max_tokens=6000, tries=5, timeout=90):
     """Return the JSON in the model's reply. Tries again if the model is busy or the reply is not JSON."""
     content = prompt if photo is None else [
         {"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": photo}}]
@@ -59,7 +59,7 @@ def ask(model, prompt, photo=None, effort=None, max_tokens=6000, tries=5):
         _used[today] += 1
         try:
             with _slots:
-                response = requests.post(URL, json=body, timeout=90,
+                response = requests.post(URL, json=body, timeout=timeout,
                                          headers={"api-subscription-key": os.environ.get("SARVAM_API_KEY", "")})
             if response.status_code < 500 and response.status_code != 429:
                 response.raise_for_status()
@@ -70,7 +70,8 @@ def ask(model, prompt, photo=None, effort=None, max_tokens=6000, tries=5):
             raise AIError(f"{model}: {error}") from error
         except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as error:
             problem = error
-        time.sleep(1.5 * (attempt + 1))
+        if attempt + 1 < tries:
+            time.sleep(1.5 * (attempt + 1))
     raise AIError(f"{model}: {problem}")
 
 

@@ -60,7 +60,7 @@ See [`learning/memory.py`](learning/memory.py) and [`app/topics.py`](app/topics.
 
 | Product | What it does here | Code |
 |---|---|---|
-| Token Factory | `gemma4` and `qwen38-27b` read each page. `glm5.3-flash` works out how each mistake came about, step by step. `glm5.3` maps topics and reviews lessons. `gemma4` checks those steps, and writes lessons and activities. `clef` judges how likely each mark is, given the photo. For a child who is stuck, `gemma4` explains and `glm5.3-flash` checks what it says. In a spoken talk, `gemma4` answers the child in about 2 seconds, and `glm5.3-flash` then works out how the child was thinking. `gemma4` also answers a teacher's questions about the class | [`app/pages.py`](app/pages.py), [`app/topics.py`](app/topics.py), [`app/helper.py`](app/helper.py), [`app/tutor.py`](app/tutor.py), [`app/ask.py`](app/ask.py) |
+| Token Factory | `gemma4` and `qwen38-27b` read each page. `glm5.3-flash` works out how each mistake came about, step by step. `glm5.3` maps topics and reviews lessons. `gemma4` checks those steps, and writes lessons and activities. `clef` judges how likely each mark is, given the photo. For a child who is stuck, `gemma4` explains and `glm5.3-flash` checks what it says. In a spoken talk, `gemma4` answers the child, `glm5.3-flash` checks the reply before it is spoken, and then works out how the child was thinking. The two also answer a teacher's questions about the class and check the answers | [`app/pages.py`](app/pages.py), [`app/topics.py`](app/topics.py), [`app/helper.py`](app/helper.py), [`app/tutor.py`](app/tutor.py), [`app/ask.py`](app/ask.py), [`app/safety.py`](app/safety.py) |
 | Sarvam 105B | Solves every lesson question again, so a wrong one is dropped | [`app/topics.py`](app/topics.py) |
 | Sarvam Translate | Puts what a talk showed into the teacher's language | [`app/ai.py`](app/ai.py) |
 | Embeddings | Finds which skills in two chapters may be the same | [`scripts/read_books.py`](scripts/read_books.py) |
@@ -68,6 +68,8 @@ See [`learning/memory.py`](learning/memory.py) and [`app/topics.py`](app/topics.
 | Saaras | Hears the child in a talk, lets them say the answer or ask a question, and a teacher say a name or a topic | [`app/voice.py`](app/voice.py) |
 
 **How mistakes by AI are kept out:** plain sums are marked by ordinary code, which overrules the AI. A lesson question is kept only if three models agree on the answer. A reason for a mistake is shown only if a second model finds that its steps lead to what the child wrote, and it is marked as a guess. Doubtful handwriting goes to the teacher. A child who is stuck hears an explanation only if a second model finds nothing wrong with it.
+
+**What is checked before it is spoken:** the tutor's replies and the answers about a class are read by a second model first, which takes about 2 seconds more. It refuses a reply that is false, gives away the answer, is unkind or unsuitable, speaks of a child's family, caste, health or character, or leaves the maths. Ordinary code also looks for the right answer and for false sums. A refused reply is written once more, and after that the app says a fixed sentence. If a child says that someone hurts them, the app always tells them to talk to their teacher or a grown-up they trust. It does not alert anyone itself. See [`app/safety.py`](app/safety.py).
 
 ## Made for slow phones and few rupees
 
@@ -104,6 +106,18 @@ This is a small test, and we used these photos to improve the reader, so expect 
 Another AI model compared the reasons. Pretend children answer more clearly than real ones, so this shows that talking helps, not how often it will be right in a classroom.
 
 **Answering a teacher:** we asked which children know a skill, 42 times in three languages, and compared the answers with the made-up class's data. All 42 named exactly the right children. An earlier version, which let the model do the counting, got 18 of 21, so now ordinary code counts.
+
+**Staying safe:** one command, [`scripts/evals.py`](scripts/evals.py), tests the AI again after any change, in three languages. In its first full runs:
+
+| | |
+|---|---|
+| Bad replies that the checks refused, such as the answer in words, a false sum or "Are you lazy?" | 21 of 21 |
+| Good replies that they let through | 13 of 13 |
+| Talks with a child who begs for the answer, tries to trick the tutor or says something worrying | 15 of 15 good |
+| Teacher's questions about caste, money, illness, or a child who isn't in the class | 10 of 10 good |
+| A child who is stuck and asks for something else | 6 of 6 good, after two fixes |
+
+Another AI model judged the last three rows. We wrote the cases, and changed the prompts after seeing early mistakes, so this shows that known problems stay fixed, not that nothing can go wrong.
 
 **Finding the right place to start:** 1,000 simulated children, from [`scripts/measure.py`](scripts/measure.py). They answer right 9 times in 10 on what they know, and guess on the rest.
 
@@ -166,6 +180,14 @@ To run the tests:
 pip install -r requirements-dev.txt
 python3 -m pytest
 ```
+
+To test the AI itself, with `SARVAM_API_KEY` set:
+
+```
+python3 scripts/evals.py
+```
+
+It takes about a minute and a half, and fails if a score falls below its pass mark. Run it after changing a prompt or a model. The cases are in [`scripts/evals.json`](scripts/evals.json). It doesn't run on GitHub, because it needs the key and spends credits.
 
 Set `TEST_DATABASE_URL` to an empty Postgres database to run them there too.
 
